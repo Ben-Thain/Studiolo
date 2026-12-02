@@ -39,6 +39,15 @@ export type SnapResult = {
   readout: SnapReadout;
 };
 
+export function gridBoxesOverlap(a: GridBox, b: GridBox): boolean {
+  return !(
+    a.col + a.span <= b.col ||
+    b.col + b.span <= a.col ||
+    a.row + a.rows <= b.row ||
+    b.row + b.rows <= a.row
+  );
+}
+
 export function snapCol(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(GRID_COLUMNS, Math.max(1, Math.round(value)));

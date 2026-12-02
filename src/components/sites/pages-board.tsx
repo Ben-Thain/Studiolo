@@ -293,7 +293,7 @@ export function PagesBoard({
       <Table className="hidden max-w-[944px] table-fixed min-[900px]:table">
         <colgroup>
           <col className="w-10" />
-          <col />
+          <col className="w-[496px]" />
           <col className="w-[220px]" />
           <col className="w-[120px]" />
           <col className="w-12" />

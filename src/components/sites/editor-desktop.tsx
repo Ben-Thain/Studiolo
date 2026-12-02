@@ -18,6 +18,8 @@ import { Menu } from "@/components/ui/menu";
 import { Segmented } from "@/components/ui/segmented";
 import { inverseChanges, snapshotDoc } from "@/editor/changes";
 import { applyCommand } from "@/editor/commands";
+import { arrangeFromCode } from "@/editor/arrange-shortcuts";
+import { orderedSectionsForPage } from "@/editor/section-order";
 import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
@@ -36,12 +38,7 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { prepareImage } from "@/lib/images/prepare";
 import { cn } from "@/lib/utils";
 import type { EditorCommand } from "@/editor/command-types";
-import type {
-  EditorDoc,
-  EditorElement,
-  EditorSection,
-  SaveStatus,
-} from "@/editor/types";
+import type { EditorDoc, EditorElement, SaveStatus } from "@/editor/types";
 
 type LayoutName = "desktop" | "mobile";
 
@@ -73,12 +70,6 @@ function statusCopy(status: SaveStatus): string {
   if (status === "offline") return "Offline — changes kept on this device";
   if (status === "error") return "Couldn't save";
   return "Saved";
-}
-
-function sectionsForPage(doc: EditorDoc, pageId: string): EditorSection[] {
-  return doc.sections
-    .filter((section) => section.pageId === null || section.pageId === pageId)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 function elementsIn(doc: EditorDoc, sectionId: string): EditorElement[] {
@@ -246,7 +237,7 @@ export function EditorDesktop({
   }, []);
 
   const targetSection = useCallback(() => {
-    const sections = sectionsForPage(docRef.current, pageId);
+    const sections = orderedSectionsForPage(docRef.current, pageId);
     return sections.find((section) => section.pageId === pageId) ?? sections[0];
   }, [pageId]);
 
@@ -423,22 +414,18 @@ export function EditorDesktop({
         event.preventDefault();
         run({ type: "duplicateElement", elementId: selectedId });
       }
-      if (meta && (event.key === "]" || event.key === "[")) {
-        event.preventDefault();
-        const forward = event.key === "]";
-        run({
-          type: "arrange",
-          elementId: selectedId,
-          breakpoint: layout,
-          to: event.altKey
-            ? forward
-              ? "front"
-              : "back"
-            : forward
-              ? "forward"
-              : "backward",
-        });
-        return;
+      if (meta) {
+        const to = arrangeFromCode(event.code, event.altKey);
+        if (to) {
+          event.preventDefault();
+          run({
+            type: "arrange",
+            elementId: selectedId,
+            breakpoint: layout,
+            to,
+          });
+          return;
+        }
       }
       const deltas: Record<string, [number, number]> = {
         ArrowLeft: [-1, 0],
@@ -569,7 +556,7 @@ export function EditorDesktop({
         </button>
       </div>
       <ul aria-label="Layers" className="pb-2">
-        {sectionsForPage(doc, pageId).map((section) => (
+        {orderedSectionsForPage(doc, pageId).map((section) => (
           <li key={section.id}>
             <div
               className="flex h-8 cursor-grab items-center px-2 text-sm font-medium text-ink"
@@ -578,7 +565,10 @@ export function EditorDesktop({
                 const startOrder = section.sortOrder;
                 const move = (ev: PointerEvent) => {
                   if (Math.abs(ev.clientY - startY) < 12) return;
-                  const sections = sectionsForPage(docRef.current, pageId);
+                  const sections = orderedSectionsForPage(
+                    docRef.current,
+                    pageId,
+                  );
                   const index = sections.findIndex(
                     (item) => item.id === section.id,
                   );

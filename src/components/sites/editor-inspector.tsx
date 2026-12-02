@@ -417,7 +417,7 @@ function PositionFields({
       <p className="text-xs font-medium text-ink-2">Position</p>
       <div className="mt-2 grid grid-cols-4 gap-2">
         {(["X", "Y", "W", "H"] as const).map((field) => (
-          <label key={field} className="text-[11px] text-ink-3">
+          <label key={field} className="text-xs text-ink-3">
             {field}
             <input
               aria-label={field}

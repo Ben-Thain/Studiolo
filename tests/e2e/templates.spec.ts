@@ -22,6 +22,27 @@ async function signIn(page: Page, email: string) {
 }
 
 test.describe("templates", () => {
+  test("desktop preview centres the stage with side padding", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page, uniqueEmail("tpl-centre"));
+    await page.getByRole("radio", { name: "Still, Photographer" }).click();
+    await page.getByRole("link", { name: "Preview" }).click();
+    const viewport = page.locator("[data-template-stage-viewport]");
+    const stage = page.locator("[data-template-stage]");
+    await expect(viewport).toBeVisible();
+    const v = await viewport.boundingBox();
+    const s = await stage.boundingBox();
+    if (!v || !s) throw new Error("boxes");
+    const leftGap = s.x - v.x;
+    const rightGap = v.x + v.width - (s.x + s.width);
+    expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: testInfo.outputPath("template-preview-stage.png"),
+    });
+  });
+
   test("desktop: preview Still, create, replace a sample, then start blank", async ({
     page,
     request,
@@ -33,11 +54,10 @@ test.describe("templates", () => {
     await page.getByRole("link", { name: "Preview" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
     await expect(page.getByText("Inês Calado").first()).toBeVisible();
-    const pageSelect = page.getByLabel("Page");
-    await expect(pageSelect).toHaveAttribute("data-hydrated", "");
-    await pageSelect.selectOption({ label: "About" });
+    await page.locator("[data-page-picker]").click();
+    await page.getByRole("menuitem", { name: "About" }).click();
     await expect(page.getByText("I grew up in Viana")).toBeVisible();
-    await page.getByRole("button", { name: "Mobile", exact: true }).click();
+    await page.getByRole("radio", { name: "Mobile" }).click();
     await page.getByRole("button", { name: "Use this template" }).click();
     await page.getByRole("textbox", { name: "Site name" }).fill("Hollin Field");
     await page.getByRole("button", { name: "Create site" }).click();

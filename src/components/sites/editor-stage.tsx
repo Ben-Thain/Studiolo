@@ -15,9 +15,11 @@ import {
   sectionSnapTargets,
   snapPxBox,
   commitBox,
+  roundPxBox,
   type DragGuide,
   type PxBox,
 } from "@/editor/drag";
+import { orderedSectionsForPage } from "@/editor/section-order";
 import { GRID_COLUMNS, ROW_UNIT_PX } from "@/editor/grid";
 import { gridPlacement, GRID_TEMPLATE } from "@/editor/renderGrid";
 import { resizeBoxPx, type ResizeHandleName } from "@/editor/resize";
@@ -27,15 +29,14 @@ import { DESIGN_WIDTH, STAGE_PADDING_X } from "@/lib/editor/stage-coords";
 import { Icon } from "@/components/ui/icons";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { lineHeightForSizeStep } from "@/lib/editor/typography";
-import type { EditorDoc, EditorElement, EditorSection } from "@/editor/types";
+import type { EditorDoc, EditorElement } from "@/editor/types";
 import { cn } from "@/lib/utils";
 
 const MOBILE_WIDTH = 393;
 
-function sectionsForPage(doc: EditorDoc, pageId: string): EditorSection[] {
-  return doc.sections
-    .filter((section) => section.pageId === null || section.pageId === pageId)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+function sectionContentTop(section: HTMLElement): number {
+  const pad = Number.parseFloat(getComputedStyle(section).paddingTop) || 0;
+  return section.offsetTop + pad;
 }
 
 function elementsIn(doc: EditorDoc, sectionId: string): EditorElement[] {
@@ -131,6 +132,7 @@ export function EditorStage({
   const guidesHostRef = useRef<HTMLDivElement>(null);
   const guideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const raf = useRef<number | null>(null);
+  const dragMovedRef = useRef(false);
   const designWidth = layout === "mobile" ? MOBILE_WIDTH : DESIGN_WIDTH;
 
   useLayoutEffect(() => {
@@ -152,6 +154,8 @@ export function EditorStage({
   const unitX = (designWidth - STAGE_PADDING_X * 2) / GRID_COLUMNS;
   const livePx = useRef<PxBox | null>(null);
   const dropSection = useRef<string | null>(null);
+  const lastPointerRef = useRef({ x: 0, y: 0 });
+  const lastModifiersRef = useRef({ alt: false, shift: false });
 
   useLayoutEffect(() => {
     if (!onAutofit || dragRef.current) return;
@@ -173,9 +177,26 @@ export function EditorStage({
   }, [doc, layout, onAutofit]);
 
   const finishDrag = useCallback(() => {
-    const px = livePx.current;
+    if (raf.current !== null) {
+      cancelAnimationFrame(raf.current);
+      raf.current = null;
+    }
     const mode = dragRef.current;
+    if (mode) {
+      scheduleSnapRef.current(
+        mode,
+        lastPointerRef.current.x - mode.startX,
+        lastPointerRef.current.y - mode.startY,
+        lastModifiersRef.current.alt,
+        lastModifiersRef.current.shift,
+        lastPointerRef.current.x,
+        lastPointerRef.current.y,
+      );
+    }
+    const px = livePx.current;
     if (!mode) return;
+    const moved = dragMovedRef.current;
+    dragMovedRef.current = false;
     const node = frameRef.current?.querySelector<HTMLElement>(
       `[data-element-id="${mode.elementId}"]`,
     );
@@ -201,15 +222,32 @@ export function EditorStage({
     liveRef.current = null;
     livePx.current = null;
     setDrag(null);
-    if (!px) return;
-    const committed = commitBox(px, unitX, ROW_UNIT_PX);
+    if (!px || !moved) {
+      dropSection.current = null;
+      return;
+    }
+    let commitPx = px;
+    const target = dropSection.current;
+    dropSection.current = null;
+    if (mode.kind === "move" && target && target !== mode.sectionId) {
+      const frame = frameRef.current;
+      const originEl = frame?.querySelector<HTMLElement>(
+        `[data-section-id="${mode.sectionId}"]`,
+      );
+      const targetEl = frame?.querySelector<HTMLElement>(
+        `[data-section-id="${target}"]`,
+      );
+      if (originEl instanceof HTMLElement && targetEl instanceof HTMLElement) {
+        const delta = sectionContentTop(originEl) - sectionContentTop(targetEl);
+        commitPx = { ...px, y: px.y + delta };
+      }
+    }
+    const committed = commitBox(commitPx, unitX, ROW_UNIT_PX);
     const maxCol = GRID_COLUMNS - committed.span + 1;
     const box: GridBox = {
       ...committed,
       col: Math.min(maxCol, Math.max(1, committed.col)),
     };
-    const target = dropSection.current;
-    dropSection.current = null;
     if (
       mode.kind === "move" &&
       target &&
@@ -233,6 +271,9 @@ export function EditorStage({
       clientX: number,
       clientY: number,
     ) => {
+      lastPointerRef.current = { x: clientX, y: clientY };
+      lastModifiersRef.current = { alt, shift };
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) dragMovedRef.current = true;
       const designDx = dx / scale;
       const designDy = dy / scale;
       const threshold = 6 / scale;
@@ -276,6 +317,22 @@ export function EditorStage({
       const sectionEl = frameRef.current?.querySelector<HTMLElement>(
         `[data-section-id="${targetSectionId}"]`,
       );
+      let sectionDelta = 0;
+      if (
+        mode.kind === "move" &&
+        targetSectionId !== mode.sectionId &&
+        sectionEl instanceof HTMLElement
+      ) {
+        const originEl = frameRef.current?.querySelector<HTMLElement>(
+          `[data-section-id="${mode.sectionId}"]`,
+        );
+        if (originEl instanceof HTMLElement) {
+          sectionDelta =
+            sectionContentTop(originEl) - sectionContentTop(sectionEl);
+        }
+      }
+      const snapPx =
+        sectionDelta !== 0 ? { ...px, y: px.y + sectionDelta } : px;
       const contentWidth = Math.max(
         1,
         (sectionEl?.clientWidth ?? designWidth) - STAGE_PADDING_X * 2,
@@ -310,7 +367,7 @@ export function EditorStage({
       const snapped =
         mode.kind === "move"
           ? snapPxBox(
-              px,
+              snapPx,
               {
                 x: [...base.x, ...peersX],
                 y: [
@@ -324,17 +381,54 @@ export function EditorStage({
               alt,
             )
           : { box: px, guides: [] as DragGuide[] };
-      px = snapped.box;
+      px =
+        sectionDelta !== 0
+          ? {
+              ...snapped.box,
+              y: snapped.box.y - sectionDelta,
+            }
+          : snapped.box;
+      px = roundPxBox(px, unitX, ROW_UNIT_PX);
       livePx.current = px;
+      const frame = frameRef.current;
+      if (frame && mode.kind === "move") {
+        let hovered: string | null = null;
+        frame
+          .querySelectorAll<HTMLElement>("[data-section-id]")
+          .forEach((section) => {
+            const rect = section.getBoundingClientRect();
+            const hit =
+              clientX >= rect.left &&
+              clientX <= rect.right &&
+              clientY >= rect.top &&
+              clientY <= rect.bottom;
+            const id = section.dataset.sectionId ?? "";
+            const siteWide = section.dataset.siteWide === "true";
+            const originWide =
+              frame
+                .querySelector(`[data-section-id="${mode.sectionId}"]`)
+                ?.getAttribute("data-site-wide") === "true";
+            const allowed =
+              hit && siteWide === originWide && id !== mode.sectionId;
+            if (allowed) hovered = id;
+          });
+        dropSection.current = hovered;
+      } else if (mode.kind !== "move") {
+        dropSection.current = null;
+      }
       if (raf.current) cancelAnimationFrame(raf.current);
       raf.current = requestAnimationFrame(() => {
+        if (dragRef.current !== mode) return;
         const frame = frameRef.current;
         const node = frame?.querySelector<HTMLElement>(
           `[data-element-id="${mode.elementId}"]`,
         );
         if (node) {
           const shiftX = px.x - mode.startPx.x;
-          const shiftY = px.y - mode.startPx.y;
+          let shiftY = px.y - mode.startPx.y;
+          if (mode.kind === "move" && sectionDelta !== 0) {
+            shiftY = px.y + sectionDelta - mode.startPx.y;
+          }
           node.style.transform = `translate(${shiftX}px, ${shiftY}px)`;
           if (node.dataset.zRestore === undefined) {
             node.dataset.zRestore = node.style.zIndex;
@@ -345,7 +439,11 @@ export function EditorStage({
             node.style.height = `${px.h}px`;
           }
           if (mode.kind === "move") {
-            const section = node.closest("[data-section]");
+            const section =
+              targetSectionId !== mode.sectionId &&
+              sectionEl instanceof HTMLElement
+                ? sectionEl
+                : node.closest("[data-section]");
             if (section instanceof HTMLElement) {
               if (!section.dataset.rowCount) {
                 const match = /repeat\((\d+)/.exec(
@@ -369,12 +467,18 @@ export function EditorStage({
         if (host && chipRef.current && node) {
           const guides = snapped.guides.slice(0, 4);
           host.hidden = guides.length === 0;
-          const section = node.closest("[data-section]");
-          const pad = section
-            ? Number.parseFloat(getComputedStyle(section).paddingTop) || 0
+          const guideSection =
+            targetSectionId !== mode.sectionId &&
+            sectionEl instanceof HTMLElement
+              ? sectionEl
+              : node.closest("[data-section]");
+          const pad = guideSection
+            ? Number.parseFloat(getComputedStyle(guideSection).paddingTop) || 0
             : 0;
           const sectionTop =
-            section instanceof HTMLElement ? section.offsetTop + pad : 0;
+            guideSection instanceof HTMLElement
+              ? guideSection.offsetTop + pad
+              : 0;
           guideRefs.current.forEach((line, index) => {
             if (!line) return;
             const guide = guides[index];
@@ -397,8 +501,8 @@ export function EditorStage({
               line.style.left = `${STAGE_PADDING_X + guide.position}px`;
               line.style.width = thickness;
               line.style.height =
-                section instanceof HTMLElement
-                  ? `${section.clientHeight - pad * 2}px`
+                guideSection instanceof HTMLElement
+                  ? `${guideSection.clientHeight - pad * 2}px`
                   : "100%";
             }
           });
@@ -472,6 +576,7 @@ export function EditorStage({
         startY: origin?.y ?? event.clientY,
         pointerId: event.pointerId,
       };
+      dragMovedRef.current = false;
       dragRef.current = full;
       setDrag(full);
       scheduleSnap(
@@ -546,7 +651,7 @@ export function EditorStage({
             }
           }}
         >
-          {sectionsForPage(doc, pageId).map((section) => (
+          {orderedSectionsForPage(doc, pageId).map((section) => (
             <div
               key={section.id}
               data-section={section.name}
@@ -585,6 +690,7 @@ export function EditorStage({
                     focused={element.id === focusedId}
                     editing={element.id === editingId}
                     layout={layout}
+                    unitX={unitX}
                     navTitles={navTitles}
                     onSelect={() => {
                       onSelect(element.id);
@@ -687,14 +793,22 @@ export function EditorStage({
 function ResizeHandle({
   corner,
   scale,
+  boxW,
+  boxH,
   onPointerDown,
 }: {
   corner: ResizeHandleName;
   scale: number;
+  boxW: number;
+  boxH: number;
   onPointerDown: (event: ReactPointerEvent) => void;
 }) {
-  const hit = 24 / scale;
+  const hitOut = 12 / scale;
+  const hitIn = 4 / scale;
+  const hit = hitOut + hitIn;
   const visible = 8 / scale;
+  if ((corner === "n" || corner === "s") && boxH * scale < 32) return null;
+  if ((corner === "e" || corner === "w") && boxW * scale < 32) return null;
   const cursor =
     corner === "n" || corner === "s"
       ? "ns-resize"
@@ -705,20 +819,20 @@ function ResizeHandle({
           : "nesw-resize";
   const edge =
     corner === "nw"
-      ? { left: -hit / 2, top: -hit / 2 }
+      ? { left: -hitOut, top: -hitOut }
       : corner === "ne"
-        ? { right: -hit / 2, top: -hit / 2 }
+        ? { right: -hitOut, top: -hitOut }
         : corner === "sw"
-          ? { left: -hit / 2, bottom: -hit / 2 }
+          ? { left: -hitOut, bottom: -hitOut }
           : corner === "se"
-            ? { right: -hit / 2, bottom: -hit / 2 }
+            ? { right: -hitOut, bottom: -hitOut }
             : corner === "n"
-              ? { left: `calc(50% - ${hit / 2}px)`, top: -hit / 2 }
+              ? { left: `calc(50% - ${hit / 2}px)`, top: -hitOut }
               : corner === "s"
-                ? { left: `calc(50% - ${hit / 2}px)`, bottom: -hit / 2 }
+                ? { left: `calc(50% - ${hit / 2}px)`, bottom: -hitOut }
                 : corner === "w"
-                  ? { left: -hit / 2, top: `calc(50% - ${hit / 2}px)` }
-                  : { right: -hit / 2, top: `calc(50% - ${hit / 2}px)` };
+                  ? { left: -hitOut, top: `calc(50% - ${hit / 2}px)` }
+                  : { right: -hitOut, top: `calc(50% - ${hit / 2}px)` };
   return (
     <span
       data-resize-handle=""
@@ -751,6 +865,7 @@ function CanvasItem({
   focused,
   editing,
   layout,
+  unitX,
   navTitles,
   onSelect,
   onEdit,
@@ -769,6 +884,7 @@ function CanvasItem({
   focused: boolean;
   editing: boolean;
   layout: LayoutName;
+  unitX: number;
   navTitles: string[];
   onSelect: () => void;
   onEdit: () => void;
@@ -869,6 +985,8 @@ function CanvasItem({
                 key={corner}
                 corner={corner}
                 scale={scale}
+                boxW={box.span * unitX}
+                boxH={box.rows * ROW_UNIT_PX}
                 onPointerDown={(event) => {
                   event.stopPropagation();
                   event.preventDefault();

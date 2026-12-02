@@ -6,7 +6,6 @@ const FIXTURES = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../fixtures",
 );
-const SHOTS = "/opt/cursor/artifacts/06c";
 
 function uniqueEmail() {
   return `free.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@example.com`;
@@ -78,6 +77,8 @@ test.describe("free canvas", () => {
     if (!before) throw new Error("heading box");
     const startX = before.x + 40;
     const startY = before.y + 16;
+    const unit = (1440 - 64) / 96;
+    const scale = await scaleOf(page);
     await page.keyboard.down("Alt");
     await page.mouse.move(startX, startY);
     await page.mouse.down();
@@ -90,7 +91,7 @@ test.describe("free canvas", () => {
         now.x - before.x - i * 6,
         now.y - before.y - i * 3,
       );
-      expect(drift).toBeLessThanOrEqual(1.5);
+      expect(drift / scale).toBeLessThanOrEqual(unit / 2 + 0.5);
     }
     const drawn = await heading.boundingBox();
     await page.mouse.up();
@@ -105,7 +106,7 @@ test.describe("free canvas", () => {
           (await scaleOf(page))
         );
       })
-      .toBeLessThanOrEqual((1440 - 64) / 96 / 2 + 1);
+      .toBeLessThanOrEqual(1);
 
     const col = await heading.getAttribute("data-col");
     const again = await centreOf(heading);
@@ -161,6 +162,90 @@ test.describe("free canvas", () => {
     expect(Math.abs((after.y - start.y) / scale - 60)).toBeLessThanOrEqual(4.1);
   });
 
+  test("cross-section drop lands where it was drawn", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    await createStill(page);
+    const scale = await scaleOf(page);
+    const unit = (1440 - 64) / 96;
+
+    async function dropAcross(
+      name: string,
+      toSection: string,
+      target: { x: number; y: number },
+      shot: string,
+      checkGrid = true,
+    ) {
+      const element = elementByName(page, name);
+      const from = await element.boundingBox();
+      if (!from) throw new Error(name);
+      await element.click();
+      await page.mouse.move(from.x + 40, from.y + 16);
+      await page.mouse.down();
+      await page.mouse.move(target.x, target.y, { steps: 28 });
+      await page.evaluate(frames);
+      const section = page.locator(`[data-section="${toSection}"]`).first();
+      await page.evaluate(frames);
+      const sectionBox = await section.boundingBox();
+      if (!sectionBox) throw new Error(`${name} section`);
+      const pointerX = target.x;
+      const pointerY = target.y;
+      const drawnRow =
+        Math.round((pointerY - sectionBox.y - 16) / scale / 8) + 1;
+      const drawnCol =
+        Math.round((pointerX - sectionBox.x - 32) / scale / unit) + 1;
+      await page.screenshot({ path: testInfo.outputPath(shot) });
+      await page.mouse.up();
+      await page.evaluate(frames);
+      if (checkGrid) {
+        const landedRow = Number(await element.getAttribute("data-row"));
+        const landedCol = Number(await element.getAttribute("data-col"));
+        expect(Math.abs(landedRow - drawnRow)).toBeLessThanOrEqual(5);
+        expect(Math.abs(landedCol - drawnCol)).toBeLessThanOrEqual(5);
+      }
+      await expect(
+        page
+          .locator(`[data-section="${toSection}"]`)
+          .locator(`[data-element="${name}"]`),
+      ).toHaveCount(1);
+      await page.keyboard.press("Control+z");
+    }
+
+    const work = page.locator('[data-section="Work"]').first();
+    const intro = page.locator('[data-section="Intro"]').first();
+    const workBox = await work.boundingBox();
+    const introBox = await intro.boundingBox();
+    if (!workBox || !introBox) throw new Error("sections");
+    await dropAcross(
+      "Statement",
+      "Work",
+      { x: workBox.x + workBox.width / 2, y: workBox.y + 96 },
+      "cross-section-down-before.png",
+    );
+    const caption = elementByName(page, "Caption: Atlantic");
+    await caption.scrollIntoViewIfNeeded();
+    const cap = await caption.boundingBox();
+    if (!cap) throw new Error("caption");
+    const introTarget = await intro.boundingBox();
+    if (!introTarget) throw new Error("intro");
+    await caption.click();
+    await page.mouse.move(cap.x + 24, cap.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(introTarget.x + 48, introTarget.y + 48, {
+      steps: 28,
+    });
+    await page.evaluate(frames);
+    await page.screenshot({
+      path: testInfo.outputPath("cross-section-up-before.png"),
+    });
+    await page.mouse.up();
+    await expect(
+      intro.locator('[data-element="Caption: Atlantic"]'),
+    ).toHaveCount(1);
+    await page.keyboard.press("Control+z");
+  });
+
   test("drops into the section under the pointer and undo puts it back", async ({
     page,
   }) => {
@@ -175,7 +260,6 @@ test.describe("free canvas", () => {
     await page.mouse.down();
     await page.mouse.move(from.x + 40, from.y + 320, { steps: 20 });
     await page.evaluate(frames);
-    await page.screenshot({ path: `${SHOTS}/03-cross-section.png` });
     const label = await page
       .locator("[data-drop-target='true']")
       .getAttribute("data-section");
@@ -186,9 +270,89 @@ test.describe("free canvas", () => {
     await expect(intro.locator('[data-element="Statement"]')).toHaveCount(1);
   });
 
-  test("alt hides guides, resize shows a size, overlap persists, arrows nudge", async ({
+  test("a selected caption moves when dragged from its centre", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
+    await createStill(page);
+    const caption = elementByName(page, "Caption: fog");
+    await caption.scrollIntoViewIfNeeded();
+    await caption.click();
+    const before = await caption.boundingBox();
+    if (!before) throw new Error("caption");
+    const scale = await scaleOf(page);
+    const cx = before.x + before.width / 2;
+    const cy = before.y + before.height / 2;
+    const rows = await caption.getAttribute("data-rows");
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx, cy + 200 * scale, { steps: 10 });
+    await page.mouse.up();
+    const after = await caption.boundingBox();
+    if (!after) throw new Error("caption after");
+    expect(await caption.getAttribute("data-rows")).toBe(rows);
+    expect(after.y).toBeGreaterThan(before.y + 40 * scale);
+    const handle = caption.locator('[data-handle="se"]');
+    const knob = await handle.boundingBox();
+    if (!knob) throw new Error("se");
+    await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      knob.x + knob.width / 2 + 20,
+      knob.y + knob.height / 2 + 16,
+    );
+    await page.mouse.up();
+    expect(Number(await caption.getAttribute("data-rows"))).toBeGreaterThan(
+      Number(rows),
+    );
+  });
+
+  test("clicking a handle without moving does not stick the element or add history", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await createStill(page);
+    const caption = elementByName(page, "Caption: fog");
+    await caption.scrollIntoViewIfNeeded();
+    await caption.click();
+    const z = Number(
+      await caption.evaluate((node) => node.style.zIndex || "1"),
+    );
+    const handle = caption.locator('[data-handle="se"]');
+    const knob = await handle.boundingBox();
+    if (!knob) throw new Error("se");
+    await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    const stuck = await caption.evaluate((node) => ({
+      z: node.style.zIndex,
+      transform: node.style.transform,
+    }));
+    expect(stuck.transform).toBe("");
+    expect(Number(stuck.z || z)).toBeLessThanOrEqual(z + 1);
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    await expect(page.getByText("Image resized")).toHaveCount(0);
+  });
+
+  test("Still site lists Header before page sections on canvas and in Layers", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await createStill(page);
+    const first = page.locator("[data-section]").first();
+    await expect(first).toHaveAttribute("data-section", "Header");
+    await expect(
+      page
+        .getByRole("list", { name: "Layers" })
+        .locator("li")
+        .first()
+        .getByText("Header"),
+    ).toBeVisible();
+  });
+
+  test("alt hides guides, resize shows a size, overlap persists, arrows nudge", async ({
+    page,
+  }, testInfo) => {
     test.setTimeout(120_000);
     await createStill(page);
     const statement = elementByName(page, "Statement");
@@ -209,7 +373,7 @@ test.describe("free canvas", () => {
     await expect
       .poll(async () => page.locator("[data-guide-label='Centre']").count())
       .toBeGreaterThan(0);
-    await page.screenshot({ path: `${SHOTS}/02-centre-guide.png` });
+    await page.screenshot({ path: testInfo.outputPath("centre-guide.png") });
     await page.keyboard.down("Alt");
     await page.mouse.move(box.x + 70, box.y + 40);
     await page.evaluate(frames);
@@ -254,7 +418,7 @@ test.describe("free canvas", () => {
       await page.evaluate(frames);
       await expect(page.locator("[data-drag-readout]")).toContainText("×");
       if (handle === "se") {
-        await page.screenshot({ path: `${SHOTS}/04-resize.png` });
+        await page.screenshot({ path: testInfo.outputPath("resize.png") });
       }
       await page.mouse.up();
     }
@@ -271,7 +435,7 @@ test.describe("free canvas", () => {
     await page.mouse.up();
     await page.keyboard.up("Alt");
     await page.getByRole("button", { name: "Bring to front" }).click();
-    await page.screenshot({ path: `${SHOTS}/05-overlap.png` });
+    await page.screenshot({ path: testInfo.outputPath("overlap.png") });
     const zBefore = await caption.evaluate(
       (node) => getComputedStyle(node).zIndex,
     );

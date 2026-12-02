@@ -153,6 +153,23 @@ describe("applyCommand", () => {
     expect(deleted.changes.elements?.delete).toContain(heading.id);
   });
 
+  it("raises z when a move overlaps another element in the same section", () => {
+    const photo = rivertonHomeDoc.elements.find(
+      (e) => e.name === "Hero image",
+    )!;
+    const heading = rivertonHomeDoc.elements.find((e) => e.name === "Heading")!;
+    const moved = applyCommand(rivertonHomeDoc, {
+      type: "move",
+      elementId: heading.id,
+      breakpoint: "desktop",
+      col: 7,
+      row: 1,
+    });
+    const nextZ = layoutFor(moved.doc, heading.id, "desktop")?.z ?? 0;
+    const photoZ = layoutFor(moved.doc, photo.id, "desktop")?.z ?? 0;
+    expect(nextZ).toBeGreaterThan(photoZ);
+  });
+
   it("site-wide section uses pageId null on elements", () => {
     const siteName = rivertonHomeDoc.elements.find(
       (e) => e.name === "Site name",

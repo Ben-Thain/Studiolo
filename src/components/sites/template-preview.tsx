@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
-import { useClient } from "@/components/ui/use-client";
+import { Menu } from "@/components/ui/menu";
+import { Segmented } from "@/components/ui/segmented";
 import { CanvasPreview } from "@/components/sites/canvas-preview";
 import { legacy12To96 } from "@/editor/grid";
 import type { CanvasSection } from "@/lib/sites/data";
 import { cn } from "@/lib/utils";
 import type { TemplateFile } from "@/templates/schema";
+import { DESIGN_WIDTH } from "@/lib/editor/stage-coords";
 
 type PageRef = { id: string; title: string; slug: string };
 
@@ -105,8 +107,7 @@ export function TemplatePreview({
     initialLayout === "mobile" ? "mobile" : "desktop",
   );
   const [narrow, setNarrow] = useState(false);
-  const hydrated = useClient();
-  const frameRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   useEffect(() => {
@@ -118,19 +119,19 @@ export function TemplatePreview({
   }, []);
 
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
     const apply = () => {
       if (layout === "mobile" || narrow) {
         setScale(1);
         return;
       }
-      const inner = Math.max(320, frame.clientWidth - 192);
-      setScale(Math.min(1, inner / 1440));
+      const inner = Math.max(320, viewport.clientWidth - 192);
+      setScale(Math.min(1, inner / DESIGN_WIDTH));
     };
     apply();
     const observer = new ResizeObserver(apply);
-    observer.observe(frame);
+    observer.observe(viewport);
     return () => observer.disconnect();
   }, [layout, narrow]);
 
@@ -200,88 +201,98 @@ export function TemplatePreview({
         </Button>
       </header>
       <div className="flex h-12 shrink-0 items-center gap-3 px-4 min-[900px]:justify-center">
-        <label className="text-sm">
-          <span className="sr-only">Page</span>
-          <select
-            aria-label="Page"
-            data-hydrated={hydrated ? "" : undefined}
-            value={current.slug}
-            onChange={(event) => {
-              const next = pages.find(
-                (page) => page.slug === event.target.value,
-              );
-              if (next) setPageId(next.id);
-            }}
-            className="h-8 rounded-control border border-line bg-bg px-2 text-sm"
-          >
-            {pages.map((page) => (
-              <option key={page.id} value={page.slug}>
-                {page.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div
-          className="hidden rounded-control border border-line bg-bg p-0.5 min-[900px]:inline-flex"
-          role="group"
-          aria-label="Layout"
-        >
-          {(["desktop", "mobile"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={layout === item}
-              onClick={() => setLayout(item)}
-              className={cn(
-                "h-7 rounded-control px-3 text-sm capitalize",
-                layout === item && "bg-surface-2",
-              )}
-            >
-              {item === "desktop" ? "Desktop" : "Mobile"}
-            </button>
-          ))}
+        <div className="flex h-8 w-fit items-center rounded-control border border-line bg-bg">
+          <Menu
+            align="start"
+            trigger={
+              <button
+                type="button"
+                data-page-picker=""
+                aria-label="Page"
+                className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
+              >
+                {current.title}
+                <Icon name="chevron-down" size={12} />
+              </button>
+            }
+            items={pages.map((page) => ({
+              id: page.id,
+              label: page.title,
+              icon:
+                page.id === pageId ? (
+                  <Icon name="check" size={14} />
+                ) : undefined,
+              onSelect: () => setPageId(page.id),
+            }))}
+          />
+          <span className="hidden h-4 w-px bg-line min-[900px]:block" />
+          <div className="hidden px-1 min-[900px]:block">
+            <Segmented
+              bare
+              compact
+              label="Layout"
+              value={layout}
+              options={[
+                { value: "desktop", label: "Desktop" },
+                { value: "mobile", label: "Mobile" },
+              ]}
+              onChange={(value) =>
+                setLayout(value === "mobile" ? "mobile" : "desktop")
+              }
+            />
+          </div>
         </div>
         <span className="ml-auto text-[13px] text-ink-3 min-[900px]:hidden">
           {template.audience}
         </span>
       </div>
       <div
-        ref={frameRef}
-        className="min-h-0 flex-1 overflow-auto px-6 py-6 min-[900px]:px-24"
+        ref={viewportRef}
+        data-template-stage-viewport=""
+        className="flex min-h-0 flex-1 justify-center overflow-auto px-6 py-6 min-[900px]:px-[96px]"
       >
         <div
-          className={cn(
-            "mx-auto bg-bg shadow-float",
-            shownLayout === "mobile" ? "w-[393px]" : "origin-top",
-          )}
-          style={
-            shownLayout === "desktop"
-              ? {
-                  width: 1440,
-                  transform: `scale(${scale})`,
-                  transformOrigin: "top center",
-                }
-              : undefined
-          }
+          className="relative"
+          style={{
+            width:
+              shownLayout === "mobile" ? 393 : Math.round(DESIGN_WIDTH * scale),
+          }}
         >
-          <CanvasPreview
-            sections={sections}
-            navTitles={navPages.map((page) => page.title)}
-            navPages={navPages}
-            label={`${template.name} preview`}
-            breakpoint={shownLayout}
-            framed={false}
-            resolveAsset={(assetId) =>
-              assetId ? files.get(assetId) : undefined
+          <div
+            data-template-stage=""
+            className={cn(
+              "bg-bg shadow-float",
+              shownLayout === "mobile" ? "w-[393px]" : "origin-top-left",
+            )}
+            style={
+              shownLayout === "desktop"
+                ? {
+                    width: DESIGN_WIDTH,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left",
+                  }
+                : undefined
             }
-            onPageLink={(id) => {
-              if (pages.some((page) => page.id === id)) setPageId(id);
-            }}
-          />
-          <footer className="flex items-center justify-between border-t border-line px-8 py-6 text-xs text-ink-3">
-            <span>{template.sampleSiteName}</span>
-            <span>Made with Studiolo</span>
-          </footer>
+          >
+            <CanvasPreview
+              sections={sections}
+              navTitles={navPages.map((page) => page.title)}
+              navPages={navPages}
+              label={`${template.name} preview`}
+              breakpoint={shownLayout}
+              framed={false}
+              resolveAsset={(assetId) =>
+                assetId ? files.get(assetId) : undefined
+              }
+              onPageLink={(id) => {
+                if (pages.some((page) => page.id === id)) setPageId(id);
+              }}
+            />
+            <footer className="flex items-center justify-between border-t border-line px-8 py-6 text-xs text-ink-3">
+              <span>{template.sampleSiteName}</span>
+              <span>Made with Studiolo</span>
+            </footer>
+          </div>
         </div>
       </div>
       <div className="sticky bottom-0 border-t border-line bg-bg p-4 min-[900px]:hidden">

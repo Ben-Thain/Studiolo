@@ -1,5 +1,5 @@
 /**
- * Corner resize on the 12-column grid. The opposite corner stays put.
+ * Corner resize on the 96-column grid. The opposite corner stays put.
  */
 
 import { GRID_COLUMNS } from "./grid";
@@ -59,11 +59,43 @@ export function resizeBoxPx(
       const nextH = w / aspect;
       if (movesTop) y = y + h - nextH;
       h = Math.max(minH, nextH);
+      if (y < 0) {
+        h += y;
+        y = 0;
+        h = Math.max(minH, h);
+        w = h * aspect;
+        if (movesLeft) x = start.x + start.w - w;
+      }
     } else if (movesTop || movesBottom) {
       const nextW = h * aspect;
       if (movesLeft) x = x + w - nextW;
       w = Math.max(minW, nextW);
+      if (x + w > maxRight) {
+        w = Math.max(minW, maxRight - x);
+        h = w / aspect;
+        if (movesTop) y = start.y + start.h - h;
+      }
+      if (x < 0) {
+        w = w + x;
+        x = 0;
+        w = Math.max(minW, w);
+        h = w / aspect;
+        if (movesTop) y = start.y + start.h - h;
+      }
+      if (y < 0) {
+        h = h + y;
+        y = 0;
+        h = Math.max(minH, h);
+        w = h * aspect;
+        if (movesLeft) x = start.x + start.w - w;
+        if (x + w > maxRight) {
+          w = Math.max(minW, maxRight - x);
+          h = w / aspect;
+        }
+      }
     }
+  } else if (x + w > maxRight) {
+    w = Math.max(minW, maxRight - x);
   }
   return { x, y, w: Math.max(minW, w), h: Math.max(minH, h) };
 }

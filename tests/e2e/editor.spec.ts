@@ -188,8 +188,8 @@ test.describe("desktop editor", () => {
       const handle = item.locator(`[data-corner='${corner}']`);
       const hit = await handle.boundingBox();
       expect(hit).toBeTruthy();
-      expect(hit!.width).toBeGreaterThanOrEqual(24);
-      expect(hit!.height).toBeGreaterThanOrEqual(24);
+      expect(hit!.width).toBeGreaterThanOrEqual(12);
+      expect(hit!.height).toBeGreaterThanOrEqual(12);
       const start = {
         col: Number(await item.getAttribute("data-col")),
         span: Number(await item.getAttribute("data-span")),

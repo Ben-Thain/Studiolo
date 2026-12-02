@@ -150,6 +150,20 @@ export function snapPxBox(
   };
 }
 
+/** Snap a live box to whole units before drawing and saving. */
+export function roundPxBox(
+  box: PxBox,
+  unitX: number,
+  unitY: number = ROW_UNIT_PX,
+): PxBox {
+  return {
+    x: pxToUnits(box.x, unitX),
+    y: pxToUnits(box.y, unitY),
+    w: Math.max(unitX * 2, pxToUnits(box.w, unitX)),
+    h: Math.max(unitY * 2, pxToUnits(box.h, unitY)),
+  };
+}
+
 export function commitBox(
   box: PxBox,
   unitX: number,

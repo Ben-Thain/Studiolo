@@ -41,7 +41,8 @@ function replaceName(value: string, siteName: string) {
 /**
  * Copy a template into save_draft changes for one new site.
  * Local ids, page links and asset keys become new uuids. {{site.name}}
- * becomes the site name. Layouts stay in the template's 12-column units.
+ * becomes the site name. Layouts are converted from template units to the
+ * editor's 96-column grid.
  */
 export function instantiateTemplate(
   template: TemplateFile,

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const UUID = "[0-9a-f-]{36}";
-const SHOTS = "/opt/cursor/artifacts/07";
 
 function uniqueEmail(tag: string) {
   return `${tag}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@example.com`;
@@ -39,7 +38,7 @@ async function pickerLabels(page: Page) {
 test.describe("pages", () => {
   test("still: create, hide, reorder, home, rename, delete", async ({
     page,
-  }) => {
+  }, testInfo) => {
     test.setTimeout(120_000);
     await signIn(page);
     const siteId = await createFrom(
@@ -55,11 +54,11 @@ test.describe("pages", () => {
 
     await page.goto(`/sites/${siteId}/pages`);
     await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/01-pages.png` });
+    await page.screenshot({ path: testInfo.outputPath("01-pages.png") });
     await page.getByRole("button", { name: "New page" }).click();
     await page.getByRole("textbox", { name: "Title" }).fill("Press");
     await expect(page.getByText("/press")).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/02-new-page.png` });
+    await page.screenshot({ path: testInfo.outputPath("02-new-page.png") });
     await page.getByRole("button", { name: "Create page" }).click();
     await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/editor/${UUID}`));
     await expect(page.getByRole("button", { name: "Press" })).toBeVisible();

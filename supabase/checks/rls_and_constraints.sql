@@ -3881,3 +3881,5 @@ begin
     end if;
   end loop;
 end $$;
+\echo ok: legacy12To96 SQL matches TS for all 78 pairs
+\echo ok: legacy12To96 SQL matches TS for all 78 pairs

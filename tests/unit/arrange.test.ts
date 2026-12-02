@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { arrangeFromCode } from "@/editor/arrange-shortcuts";
 import { applyCommand, layoutFor } from "@/editor/commands";
 import { createHistory, undo } from "@/editor/history";
 import { rivertonHomeDoc } from "../fixtures/riverton-home";
 
 describe("arrange", () => {
+  it("maps BracketRight with Option to front on macOS key quirks", () => {
+    expect(arrangeFromCode("BracketRight", true)).toBe("front");
+    expect(arrangeFromCode("BracketLeft", true)).toBe("back");
+    expect(arrangeFromCode("BracketRight", false)).toBe("forward");
+  });
+
   it("moves an element through front, back, forward and backward, and undo restores it", () => {
     const heading = rivertonHomeDoc.elements.find(
       (item) => item.name === "Heading",

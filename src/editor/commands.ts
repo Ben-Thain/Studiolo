@@ -15,6 +15,7 @@ import {
   GRID_COLUMNS,
   defaultDesktopRows,
   defaultDesktopSpan,
+  gridBoxesOverlap,
   rowBelow,
   snapBox,
 } from "./grid";
@@ -533,10 +534,30 @@ function moveLayout(
   row: number,
 ) {
   const layout = layoutOf(doc, elementId, breakpoint);
+  const element = elementOf(doc, elementId);
   const maxCol = GRID_COLUMNS - layout.span + 1;
   layout.col = Math.min(maxCol, Math.max(1, Math.round(col)));
   layout.row = Math.max(1, Math.round(row));
   layout.placementSource = "manual";
+  const moved: GridBox = {
+    col: layout.col,
+    span: layout.span,
+    row: layout.row,
+    rows: layout.rows,
+  };
+  const overlaps = doc.layouts.some((other) => {
+    if (
+      other.breakpoint !== breakpoint ||
+      other.elementId === elementId ||
+      other.hidden
+    ) {
+      return false;
+    }
+    const owner = doc.elements.find((item) => item.id === other.elementId);
+    if (owner?.sectionId !== element.sectionId) return false;
+    return gridBoxesOverlap(moved, other);
+  });
+  if (overlaps) layout.z = topZ(doc, element.sectionId, breakpoint) + 1;
 }
 
 function setHidden(

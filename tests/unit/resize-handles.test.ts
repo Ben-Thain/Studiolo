@@ -45,6 +45,20 @@ describe("resize handles", () => {
     expect(free.w).toBe(start.w + 40);
   });
 
+  it("keeps aspect-locked south resize within maxRight", () => {
+    const full = { x: 0, y: 40, w: 1374, h: 672 };
+    const aspect = full.w / full.h;
+    const next = resizeBoxPx(full, 0, 200, "s", {
+      lockAspect: true,
+      aspect,
+      minW: 32,
+      minH: 16,
+      maxRight: 1376,
+    });
+    expect(next.x + next.w).toBeLessThanOrEqual(1376);
+    expect(next.w / next.h).toBeCloseTo(aspect, 2);
+  });
+
   it("clamps to the section and the minimum", () => {
     const next = resizeBoxPx(start, 500, 0, "e", {
       minW: 16,
