@@ -170,80 +170,99 @@ test.describe("free canvas", () => {
     const scale = await scaleOf(page);
     const unit = (1440 - 64) / 96;
 
-    async function dropAcross(
+    async function dropWithAlt(
       name: string,
       toSection: string,
       target: { x: number; y: number },
-      shot: string,
-      checkGrid = true,
+      beforeShot: string,
+      afterShot: string,
     ) {
       const element = elementByName(page, name);
-      const from = await element.boundingBox();
-      if (!from) throw new Error(name);
+      await element.scrollIntoViewIfNeeded();
       await element.click();
-      await page.mouse.move(from.x + 40, from.y + 16);
+      const fromSection =
+        (await element.evaluate((node) =>
+          node.closest("[data-section]")?.getAttribute("data-section"),
+        )) ?? "";
+      const startBox = await element.boundingBox();
+      if (!startBox) throw new Error(`${name} start`);
+      const grabX = startBox.x + Math.min(startBox.width - 4, 40);
+      const grabY = startBox.y + Math.min(startBox.height - 2, 12);
+      await page.keyboard.down("Alt");
+      await page.mouse.move(grabX, grabY);
       await page.mouse.down();
-      await page.mouse.move(target.x, target.y, { steps: 28 });
+      await page.mouse.move(target.x, target.y, { steps: 20 });
       await page.evaluate(frames);
-      const section = page.locator(`[data-section="${toSection}"]`).first();
-      await page.evaluate(frames);
-      const sectionBox = await section.boundingBox();
-      if (!sectionBox) throw new Error(`${name} section`);
-      const pointerX = target.x;
-      const pointerY = target.y;
-      const drawnRow =
-        Math.round((pointerY - sectionBox.y - 16) / scale / 8) + 1;
-      const drawnCol =
-        Math.round((pointerX - sectionBox.x - 32) / scale / unit) + 1;
-      await page.screenshot({ path: testInfo.outputPath(shot) });
+      await expect
+        .poll(async () =>
+          page
+            .locator("[data-drop-target='true']")
+            .getAttribute("data-section"),
+        )
+        .toBe(toSection);
+      const drawn = await element.boundingBox();
+      if (!drawn) throw new Error(`${name} drawn`);
+      await page.screenshot({ path: testInfo.outputPath(beforeShot) });
       await page.mouse.up();
+      await page.keyboard.up("Alt");
       await page.evaluate(frames);
-      if (checkGrid) {
-        const landedRow = Number(await element.getAttribute("data-row"));
-        const landedCol = Number(await element.getAttribute("data-col"));
-        expect(Math.abs(landedRow - drawnRow)).toBeLessThanOrEqual(5);
-        expect(Math.abs(landedCol - drawnCol)).toBeLessThanOrEqual(5);
-      }
+      const landed = await element.boundingBox();
+      if (!landed) throw new Error(`${name} landed`);
+      await page.screenshot({ path: testInfo.outputPath(afterShot) });
+      const dyDesign = Math.abs(landed.y - drawn.y) / scale;
+      const dxDesign = Math.abs(landed.x - drawn.x) / scale;
+      expect(dyDesign).toBeLessThanOrEqual(4);
+      expect(dxDesign).toBeLessThanOrEqual(unit / 2 + 0.5);
+
       await expect(
         page
           .locator(`[data-section="${toSection}"]`)
           .locator(`[data-element="${name}"]`),
       ).toHaveCount(1);
       await page.keyboard.press("Control+z");
+      await expect(
+        page
+          .locator(`[data-section="${fromSection}"]`)
+          .locator(`[data-element="${name}"]`),
+      ).toHaveCount(1);
+      const restored = await element.boundingBox();
+      if (!restored) throw new Error(`${name} restored`);
+      expect(Math.abs(restored.y - startBox.y) / scale).toBeLessThanOrEqual(4);
+      expect(Math.abs(restored.x - startBox.x) / scale).toBeLessThanOrEqual(
+        unit / 2 + 0.5,
+      );
+
+      return { dyDesign, dxDesign };
     }
 
-    const work = page.locator('[data-section="Work"]').first();
     const intro = page.locator('[data-section="Intro"]').first();
-    const workBox = await work.boundingBox();
-    const introBox = await intro.boundingBox();
-    if (!workBox || !introBox) throw new Error("sections");
-    await dropAcross(
+
+    const statement = elementByName(page, "Statement");
+    const stmtStart = await statement.boundingBox();
+    if (!stmtStart) throw new Error("statement");
+    await dropWithAlt(
       "Statement",
       "Work",
-      { x: workBox.x + workBox.width / 2, y: workBox.y + 96 },
+      { x: stmtStart.x + 40, y: stmtStart.y + 320 },
       "cross-section-down-before.png",
+      "cross-section-down-after.png",
     );
+
+    await intro.scrollIntoViewIfNeeded();
+    const introBox = await intro.boundingBox();
+    if (!introBox) throw new Error("intro box");
     const caption = elementByName(page, "Caption: Atlantic");
     await caption.scrollIntoViewIfNeeded();
-    const cap = await caption.boundingBox();
-    if (!cap) throw new Error("caption");
-    const introTarget = await intro.boundingBox();
-    if (!introTarget) throw new Error("intro");
-    await caption.click();
-    await page.mouse.move(cap.x + 24, cap.y + 12);
-    await page.mouse.down();
-    await page.mouse.move(introTarget.x + 48, introTarget.y + 48, {
-      steps: 28,
-    });
-    await page.evaluate(frames);
-    await page.screenshot({
-      path: testInfo.outputPath("cross-section-up-before.png"),
-    });
-    await page.mouse.up();
-    await expect(
-      intro.locator('[data-element="Caption: Atlantic"]'),
-    ).toHaveCount(1);
-    await page.keyboard.press("Control+z");
+    await dropWithAlt(
+      "Caption: Atlantic",
+      "Intro",
+      {
+        x: introBox.x + introBox.width / 2,
+        y: introBox.y + introBox.height / 2,
+      },
+      "cross-section-up-before.png",
+      "cross-section-up-after.png",
+    );
   });
 
   test("drops into the section under the pointer and undo puts it back", async ({

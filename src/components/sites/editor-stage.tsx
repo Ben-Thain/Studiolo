@@ -425,10 +425,7 @@ export function EditorStage({
         );
         if (node) {
           const shiftX = px.x - mode.startPx.x;
-          let shiftY = px.y - mode.startPx.y;
-          if (mode.kind === "move" && sectionDelta !== 0) {
-            shiftY = px.y + sectionDelta - mode.startPx.y;
-          }
+          const shiftY = px.y - mode.startPx.y;
           node.style.transform = `translate(${shiftX}px, ${shiftY}px)`;
           if (node.dataset.zRestore === undefined) {
             node.dataset.zRestore = node.style.zIndex;

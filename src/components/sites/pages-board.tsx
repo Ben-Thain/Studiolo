@@ -293,7 +293,7 @@ export function PagesBoard({
       <Table className="hidden max-w-[944px] table-fixed min-[900px]:table">
         <colgroup>
           <col className="w-10" />
-          <col className="w-[496px]" />
+          <col className="w-[472px]" />
           <col className="w-[220px]" />
           <col className="w-[120px]" />
           <col className="w-12" />
@@ -305,7 +305,9 @@ export function PagesBoard({
             </TableHead>
             <TableHead>{AREA_COPY.page}</TableHead>
             <TableHead>{AREA_COPY.pageAddress}</TableHead>
-            <TableHead>{AREA_COPY.inMenu}</TableHead>
+            <TableHead className="relative -left-1.5">
+              {AREA_COPY.inMenu}
+            </TableHead>
             <TableHead>
               <span className="sr-only">Menu</span>
             </TableHead>

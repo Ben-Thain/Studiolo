@@ -36,6 +36,34 @@ async function pickerLabels(page: Page) {
 }
 
 test.describe("pages", () => {
+  test("desktop table column starts match ref at 1440", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+    const siteId = await createFrom(
+      page,
+      "Still, Photographer",
+      `Cols ${Math.random().toString(36).slice(2, 6)}`,
+    );
+    await page.goto(`/sites/${siteId}/pages`);
+    const address = page.getByRole("columnheader", { name: "Address" });
+    const inMenu = page.getByRole("columnheader", { name: "In menu" });
+    const addrX = (await address.boundingBox())?.x;
+    const menuX = (await inMenu.boundingBox())?.x;
+    if (addrX === undefined || menuX === undefined) {
+      throw new Error("column headers not visible");
+    }
+    expect(addrX).toBeGreaterThanOrEqual(822);
+    expect(addrX).toBeLessThanOrEqual(826);
+    expect(menuX).toBeGreaterThanOrEqual(1046);
+    expect(menuX).toBeLessThanOrEqual(1050);
+    await page.screenshot({
+      path: testInfo.outputPath("pages-table-1440.png"),
+      fullPage: false,
+    });
+  });
+
   test("still: create, hide, reorder, home, rename, delete", async ({
     page,
   }, testInfo) => {
