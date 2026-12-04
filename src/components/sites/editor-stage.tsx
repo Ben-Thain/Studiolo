@@ -39,6 +39,36 @@ function sectionContentTop(section: HTMLElement): number {
   return section.offsetTop + pad;
 }
 
+/** Section that contains the drawn top edge. Stays on the origin when that
+ *  top is still inside it, or when converting would clamp the box away. */
+function resolveDrop(
+  frame: HTMLElement,
+  originId: string,
+  px: PxBox,
+): { sectionId: string; commitPx: PxBox } {
+  const originEl = frame.querySelector<HTMLElement>(
+    `[data-section-id="${originId}"]`,
+  );
+  if (!originEl) return { sectionId: originId, commitPx: px };
+  const drawnTop = sectionContentTop(originEl) + px.y;
+  const originWide = originEl.dataset.siteWide === "true";
+  let host: HTMLElement = originEl;
+  frame
+    .querySelectorAll<HTMLElement>("[data-section-id]")
+    .forEach((section) => {
+      if ((section.dataset.siteWide === "true") !== originWide) return;
+      const top = section.offsetTop;
+      const bottom = top + section.offsetHeight;
+      if (drawnTop >= top && drawnTop < bottom) host = section;
+    });
+  const sectionId = host.dataset.sectionId ?? originId;
+  if (sectionId === originId) return { sectionId, commitPx: px };
+  const commitY =
+    px.y + (sectionContentTop(originEl) - sectionContentTop(host));
+  if (commitY < 0) return { sectionId: originId, commitPx: px };
+  return { sectionId, commitPx: { ...px, y: commitY } };
+}
+
 function elementsIn(doc: EditorDoc, sectionId: string): EditorElement[] {
   return doc.elements
     .filter((element) => element.sectionId === sectionId)
@@ -226,20 +256,18 @@ export function EditorStage({
       dropSection.current = null;
       return;
     }
-    let commitPx = px;
-    const target = dropSection.current;
     dropSection.current = null;
-    if (mode.kind === "move" && target && target !== mode.sectionId) {
-      const frame = frameRef.current;
-      const originEl = frame?.querySelector<HTMLElement>(
-        `[data-section-id="${mode.sectionId}"]`,
-      );
-      const targetEl = frame?.querySelector<HTMLElement>(
-        `[data-section-id="${target}"]`,
-      );
-      if (originEl instanceof HTMLElement && targetEl instanceof HTMLElement) {
-        const delta = sectionContentTop(originEl) - sectionContentTop(targetEl);
-        commitPx = { ...px, y: px.y + delta };
+    let commitPx = px;
+    let target: string | null = null;
+    const frame = frameRef.current;
+    if (mode.kind === "move" && mode.sectionId && frame) {
+      const resolved = resolveDrop(frame, mode.sectionId, px);
+      const landedY = (row: number) => (row - 1) * ROW_UNIT_PX;
+      const preview = commitBox(resolved.commitPx, unitX, ROW_UNIT_PX);
+      const clampJump = Math.abs(landedY(preview.row) - resolved.commitPx.y);
+      if (resolved.sectionId !== mode.sectionId && clampJump <= 4) {
+        target = resolved.sectionId;
+        commitPx = resolved.commitPx;
       }
     }
     const committed = commitBox(commitPx, unitX, ROW_UNIT_PX);
@@ -296,25 +324,16 @@ export function EditorStage({
               w: mode.startPx.w,
               h: mode.startPx.h,
             };
-      const originEl = frameRef.current?.querySelector<HTMLElement>(
-        `[data-section-id="${mode.sectionId}"]`,
-      );
-      const originWide = originEl?.dataset.siteWide === "true";
+      const frameNow = frameRef.current;
       let targetSectionId = mode.sectionId ?? "";
-      frameRef.current
-        ?.querySelectorAll<HTMLElement>("[data-section-id]")
-        .forEach((section) => {
-          const rect = section.getBoundingClientRect();
-          const hit =
-            clientX >= rect.left &&
-            clientX <= rect.right &&
-            clientY >= rect.top &&
-            clientY <= rect.bottom;
-          if (!hit) return;
-          if ((section.dataset.siteWide === "true") !== originWide) return;
-          targetSectionId = section.dataset.sectionId ?? targetSectionId;
-        });
-      const sectionEl = frameRef.current?.querySelector<HTMLElement>(
+      if (
+        mode.kind === "move" &&
+        mode.sectionId &&
+        frameNow instanceof HTMLElement
+      ) {
+        targetSectionId = resolveDrop(frameNow, mode.sectionId, px).sectionId;
+      }
+      const sectionEl = frameNow?.querySelector<HTMLElement>(
         `[data-section-id="${targetSectionId}"]`,
       );
       let sectionDelta = 0;
@@ -323,7 +342,7 @@ export function EditorStage({
         targetSectionId !== mode.sectionId &&
         sectionEl instanceof HTMLElement
       ) {
-        const originEl = frameRef.current?.querySelector<HTMLElement>(
+        const originEl = frameNow?.querySelector<HTMLElement>(
           `[data-section-id="${mode.sectionId}"]`,
         );
         if (originEl instanceof HTMLElement) {
@@ -391,28 +410,12 @@ export function EditorStage({
       px = roundPxBox(px, unitX, ROW_UNIT_PX);
       livePx.current = px;
       const frame = frameRef.current;
-      if (frame && mode.kind === "move") {
-        let hovered: string | null = null;
-        frame
-          .querySelectorAll<HTMLElement>("[data-section-id]")
-          .forEach((section) => {
-            const rect = section.getBoundingClientRect();
-            const hit =
-              clientX >= rect.left &&
-              clientX <= rect.right &&
-              clientY >= rect.top &&
-              clientY <= rect.bottom;
-            const id = section.dataset.sectionId ?? "";
-            const siteWide = section.dataset.siteWide === "true";
-            const originWide =
-              frame
-                .querySelector(`[data-section-id="${mode.sectionId}"]`)
-                ?.getAttribute("data-site-wide") === "true";
-            const allowed =
-              hit && siteWide === originWide && id !== mode.sectionId;
-            if (allowed) hovered = id;
-          });
-        dropSection.current = hovered;
+      let moveToId: string | null = null;
+      if (frame && mode.kind === "move" && mode.sectionId) {
+        const resolved = resolveDrop(frame, mode.sectionId, px);
+        moveToId =
+          resolved.sectionId !== mode.sectionId ? resolved.sectionId : null;
+        dropSection.current = moveToId;
       } else if (mode.kind !== "move") {
         dropSection.current = null;
       }
@@ -516,32 +519,17 @@ export function EditorStage({
         }
         const sections =
           frame?.querySelectorAll<HTMLElement>("[data-section-id]") ?? [];
-        let hovered: string | null = null;
         sections.forEach((section) => {
-          const rect = section.getBoundingClientRect();
-          const hit =
-            clientX >= rect.left &&
-            clientX <= rect.right &&
-            clientY >= rect.top &&
-            clientY <= rect.bottom;
           const id = section.dataset.sectionId ?? "";
-          const siteWide = section.dataset.siteWide === "true";
-          const originWide = mode.sectionId
-            ? frame
-                ?.querySelector(`[data-section-id="${mode.sectionId}"]`)
-                ?.getAttribute("data-site-wide") === "true"
-            : false;
-          const allowed =
-            hit && siteWide === originWide && id !== mode.sectionId;
+          const allowed = moveToId !== null && id === moveToId;
           section.dataset.dropTarget = allowed ? "true" : "false";
           section.style.outline = allowed ? "1px solid var(--ink)" : "";
-          if (allowed) hovered = id;
         });
-        dropSection.current = mode.kind === "move" ? hovered : null;
+        if (mode.kind === "move") dropSection.current = moveToId;
         if (moveChipRef.current) {
-          const target = hovered
+          const target = moveToId
             ? frame?.querySelector<HTMLElement>(
-                `[data-section-id="${hovered}"]`,
+                `[data-section-id="${moveToId}"]`,
               )
             : null;
           moveChipRef.current.hidden = !target;
