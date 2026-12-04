@@ -830,7 +830,9 @@ test.describe("site areas (seeded account)", () => {
       page.getByText(/Victorian terrace in Harrogate/),
     ).toBeVisible();
     await page.goto(`/sites/${RIVERTON}/settings`);
-    await expect(page.getByText("rivertonhouse.example.com")).toBeVisible();
+    await expect(page.getByLabel("Custom domain")).toHaveValue(
+      "rivertonhouse.example.com",
+    );
     await page.getByRole("link", { name: "Manage" }).click();
     await expect(page).toHaveURL(`/sites/${RIVERTON}/settings/domain`);
     await expect(

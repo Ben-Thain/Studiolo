@@ -125,3 +125,48 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     blurDataUrl: blurDataUrl(canvas, size.width, size.height),
   };
 }
+
+/** Centre-crop to a square and scale to 512×512. Rejects images under 64px. */
+export async function prepareFavicon(
+  file: File,
+  tooSmall: string,
+): Promise<PreparedImage> {
+  let source: Blob = file;
+  if (isHeic(file)) {
+    try {
+      source = await convertHeic(file);
+    } catch {
+      throw new Error(UNSUPPORTED_PHOTO);
+    }
+  } else if (!isRaster(file)) {
+    throw new Error(UNSUPPORTED_PHOTO);
+  }
+  if (typeof createImageBitmap !== "function") {
+    throw new Error(UNSUPPORTED_PHOTO);
+  }
+  const bitmap = await createImageBitmap(source);
+  if (bitmap.width < 64 || bitmap.height < 64) {
+    bitmap.close?.();
+    throw new Error(tooSmall);
+  }
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.floor((bitmap.width - side) / 2);
+  const sy = Math.floor((bitmap.height - side) / 2);
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error(UNSUPPORTED_PHOTO);
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 512, 512);
+  bitmap.close?.();
+  const encoded = await encode(canvas);
+  assertEncodedSize(encoded.blob.size);
+  return {
+    blob: encoded.blob,
+    mime: encoded.mime,
+    width: 512,
+    height: 512,
+    bytes: encoded.blob.size,
+    blurDataUrl: blurDataUrl(canvas, 512, 512),
+  };
+}
