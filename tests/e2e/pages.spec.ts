@@ -47,13 +47,17 @@ test.describe("pages", () => {
       `Cols ${Math.random().toString(36).slice(2, 6)}`,
     );
     await page.goto(`/sites/${siteId}/pages`);
-    const address = page.getByRole("columnheader", { name: "Address" });
-    const inMenu = page.getByRole("columnheader", { name: "In menu" });
+    const table = page.locator("table");
+    const address = table.getByRole("columnheader", { name: "Address" });
+    const inMenu = table.getByRole("columnheader", { name: "In menu" });
+    const toggle = table.getByRole("switch").first();
     const addrX = (await address.boundingBox())?.x;
     const menuX = (await inMenu.boundingBox())?.x;
-    if (addrX === undefined || menuX === undefined) {
+    const toggleX = (await toggle.boundingBox())?.x;
+    if (addrX === undefined || menuX === undefined || toggleX === undefined) {
       throw new Error("column headers not visible");
     }
+    expect(Math.abs(menuX - toggleX)).toBeLessThanOrEqual(2);
     expect(addrX).toBeGreaterThanOrEqual(822);
     expect(addrX).toBeLessThanOrEqual(826);
     expect(menuX).toBeGreaterThanOrEqual(1046);

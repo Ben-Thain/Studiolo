@@ -305,7 +305,7 @@ export function PagesBoard({
             </TableHead>
             <TableHead>{AREA_COPY.page}</TableHead>
             <TableHead>{AREA_COPY.pageAddress}</TableHead>
-            <TableHead className="relative -left-1.5">
+            <TableHead className="relative -left-2">
               {AREA_COPY.inMenu}
             </TableHead>
             <TableHead>
@@ -339,7 +339,7 @@ export function PagesBoard({
               <TableCell className="h-12 text-sm leading-5 text-ink-3">
                 {pagePath(page)}
               </TableCell>
-              <TableCell className="h-12">
+              <TableCell className="relative -left-2 h-12">
                 <Toggle
                   size="desktop"
                   checked={page.inNav}
