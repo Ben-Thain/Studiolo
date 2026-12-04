@@ -155,10 +155,15 @@ test.describe("free canvas", () => {
     await page.mouse.move(start.x + 20, start.y + 12 + 60 * scale, {
       steps: 6,
     });
+    await page.evaluate(frames);
+    const drawn = await text.boundingBox();
+    if (!drawn) throw new Error("about line drawn");
     await page.mouse.up();
     await page.keyboard.up("Alt");
     const after = await text.boundingBox();
     if (!after) throw new Error("about line after");
+    expect(Math.abs((after.y - drawn.y) / scale)).toBeLessThanOrEqual(4);
+    expect(Math.abs((after.x - drawn.x) / scale)).toBeLessThanOrEqual(7.2);
     expect(Math.abs((after.y - start.y) / scale - 60)).toBeLessThanOrEqual(4.1);
   });
 
@@ -263,6 +268,80 @@ test.describe("free canvas", () => {
       "cross-section-up-before.png",
       "cross-section-up-after.png",
     );
+  });
+
+  test("snapping and a straddling box land where they were drawn", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await createStill(page);
+    const scale = await scaleOf(page);
+    const half = (1440 - 64) / 96 / 2;
+
+    async function drag(
+      name: string,
+      by: { x: number; y: number },
+      alt: boolean,
+    ) {
+      const element = elementByName(page, name);
+      await element.scrollIntoViewIfNeeded();
+      await element.click();
+      const start = await element.boundingBox();
+      if (!start) throw new Error(`${name} start`);
+      const grabX = start.x + Math.min(start.width - 4, 40);
+      const grabY = start.y + Math.min(start.height - 2, 12);
+      if (alt) await page.keyboard.down("Alt");
+      await page.mouse.move(grabX, grabY);
+      await page.mouse.down();
+      await page.mouse.move(grabX + by.x, grabY + by.y, { steps: 20 });
+      await page.evaluate(frames);
+      const drawn = await element.boundingBox();
+      if (!drawn) throw new Error(`${name} drawn`);
+      await page.mouse.up();
+      if (alt) await page.keyboard.up("Alt");
+      await page.evaluate(frames);
+      const landed = await element.boundingBox();
+      if (!landed) throw new Error(`${name} landed`);
+      const dy = Math.abs(landed.y - drawn.y) / scale;
+      const dx = Math.abs(landed.x - drawn.x) / scale;
+      expect(dy).toBeLessThanOrEqual(4);
+      expect(dx).toBeLessThanOrEqual(half + 0.5);
+      const section =
+        (await element.evaluate((node) =>
+          node.closest("[data-section]")?.getAttribute("data-section"),
+        )) ?? "";
+      test.info().annotations.push({
+        type: "measure",
+        description: `${name} alt=${alt} section=${section} dy=${dy.toFixed(2)} dx=${dx.toFixed(2)}`,
+      });
+      return { dy, dx, section };
+    }
+
+    const down = await drag("Statement", { x: 0, y: 320 }, false);
+    expect(down.section).toBe("Work");
+
+    const intro = page.locator('[data-section="Intro"]').first();
+    await intro.scrollIntoViewIfNeeded();
+    const introBox = await intro.boundingBox();
+    if (!introBox) throw new Error("intro");
+    const caption = elementByName(page, "Caption: Atlantic");
+    await caption.scrollIntoViewIfNeeded();
+    const capBox = await caption.boundingBox();
+    if (!capBox) throw new Error("caption");
+    const up = await drag(
+      "Caption: Atlantic",
+      { x: 0, y: introBox.y + introBox.height / 2 - (capBox.y + 12) },
+      false,
+    );
+    expect(up.section).toBe("Intro");
+
+    const about = elementByName(page, "About line");
+    await about.scrollIntoViewIfNeeded();
+    const aboutBox = await about.boundingBox();
+    if (!aboutBox) throw new Error("about");
+    const straddle = await drag("About line", { x: 0, y: 60 * scale }, true);
+    expect(straddle.dy).toBeLessThanOrEqual(4);
+    await drag("About line", { x: 0, y: 60 * scale }, false);
   });
 
   test("drops into the section under the pointer and undo puts it back", async ({
