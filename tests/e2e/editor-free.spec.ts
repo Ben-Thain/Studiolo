@@ -344,6 +344,89 @@ test.describe("free canvas", () => {
     await drag("About line", { x: 0, y: 60 * scale }, false);
   });
 
+  test("header reject and down-up drops land where they were drawn", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await createStill(page);
+    const scale = await scaleOf(page);
+    const caption = elementByName(page, "Caption: Atlantic");
+    await caption.scrollIntoViewIfNeeded();
+    await caption.click();
+    const capStart = await caption.boundingBox();
+    if (!capStart) throw new Error("caption");
+    const grabX = capStart.x + 40;
+    const grabY = capStart.y + 12;
+    await page.keyboard.down("Alt");
+    await page.mouse.move(grabX, grabY);
+    await page.mouse.down();
+    await page.mouse.move(grabX, grabY - 412, { steps: 24 });
+    await page.evaluate(frames);
+    const drawn = await caption.boundingBox();
+    if (!drawn) throw new Error("header drawn");
+    await page.mouse.up();
+    await page.keyboard.up("Alt");
+    await page.evaluate(frames);
+    const landed = await caption.boundingBox();
+    if (!landed) throw new Error("header landed");
+    expect(Math.abs(landed.y - drawn.y) / scale).toBeLessThanOrEqual(4);
+    expect(Math.abs(landed.x - drawn.x) / scale).toBeLessThanOrEqual(7.2);
+    expect(
+      await caption.evaluate((node) =>
+        node.closest("[data-section]")?.getAttribute("data-section"),
+      ),
+    ).toBe("Work");
+
+    const statement = elementByName(page, "Statement");
+    await statement.scrollIntoViewIfNeeded();
+    const stmtStart = await statement.boundingBox();
+    if (!stmtStart) throw new Error("statement");
+    await statement.click();
+    const sx = stmtStart.x + 40;
+    const sy = stmtStart.y + 12;
+    await page.keyboard.down("Alt");
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    await page.mouse.move(sx, sy + 320, { steps: 20 });
+    await page.evaluate(frames);
+    const downDrawn = await statement.boundingBox();
+    if (!downDrawn) throw new Error("down drawn");
+    await page.mouse.up();
+    await page.keyboard.up("Alt");
+    await page.evaluate(frames);
+    const downLanded = await statement.boundingBox();
+    if (!downLanded) throw new Error("down landed");
+    expect(Math.abs(downLanded.y - downDrawn.y) / scale).toBeLessThanOrEqual(4);
+    expect(Math.abs(downLanded.x - downDrawn.x) / scale).toBeLessThanOrEqual(
+      7.2,
+    );
+
+    const intro = page.locator('[data-section="Intro"]').first();
+    await intro.scrollIntoViewIfNeeded();
+    const introBox = await intro.boundingBox();
+    if (!introBox) throw new Error("intro");
+    await caption.scrollIntoViewIfNeeded();
+    await caption.click();
+    const capBox = await caption.boundingBox();
+    if (!capBox) throw new Error("cap2");
+    const cx = capBox.x + 40;
+    const cy = capBox.y + 12;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx, introBox.y + introBox.height * 0.4, {
+      steps: 20,
+    });
+    await page.evaluate(frames);
+    const upDrawn = await caption.boundingBox();
+    if (!upDrawn) throw new Error("up drawn");
+    await page.mouse.up();
+    await page.evaluate(frames);
+    const upLanded = await caption.boundingBox();
+    if (!upLanded) throw new Error("up landed");
+    expect(Math.abs(upLanded.y - upDrawn.y) / scale).toBeLessThanOrEqual(4);
+    expect(Math.abs(upLanded.x - upDrawn.x) / scale).toBeLessThanOrEqual(7.2);
+  });
+
   test("drops into the section under the pointer and undo puts it back", async ({
     page,
   }) => {

@@ -180,3 +180,18 @@ export function commitBox(
     rows: Math.max(2, Math.round(h / unitY)),
   };
 }
+
+/** Commit a dragged box without snapping the row to 1 when that jumps away from y. */
+export function commitMoveBox(
+  box: PxBox,
+  unitX: number,
+  unitY: number = ROW_UNIT_PX,
+): { col: number; span: number; row: number; rows: number } {
+  const y = pxToUnits(box.y, unitY);
+  const rawRow = Math.round(y / unitY) + 1;
+  const committed = commitBox(box, unitX, unitY);
+  const landedY = (committed.row - 1) * unitY;
+  if (Math.abs(landedY - box.y) <= 4) return committed;
+  if (rawRow >= 1) return { ...committed, row: rawRow };
+  return committed;
+}

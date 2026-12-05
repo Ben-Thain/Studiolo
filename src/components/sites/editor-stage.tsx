@@ -15,6 +15,7 @@ import {
   sectionSnapTargets,
   snapPxBox,
   commitBox,
+  commitMoveBox,
   roundPxBox,
   type DragGuide,
   type PxBox,
@@ -212,7 +213,7 @@ export function EditorStage({
       raf.current = null;
     }
     const mode = dragRef.current;
-    if (mode) {
+    if (mode && !livePx.current) {
       scheduleSnapRef.current(
         mode,
         lastPointerRef.current.x - mode.startX,
@@ -225,7 +226,11 @@ export function EditorStage({
     }
     const px = livePx.current;
     if (!mode) return;
-    const moved = dragMovedRef.current;
+    const moved =
+      dragMovedRef.current ||
+      (px !== null &&
+        (Math.abs(px.x - mode.startPx.x) > 0.5 ||
+          Math.abs(px.y - mode.startPx.y) > 0.5));
     dragMovedRef.current = false;
     const node = frameRef.current?.querySelector<HTMLElement>(
       `[data-element-id="${mode.elementId}"]`,
@@ -270,12 +275,23 @@ export function EditorStage({
         commitPx = resolved.commitPx;
       }
     }
-    const committed = commitBox(commitPx, unitX, ROW_UNIT_PX);
-    const maxCol = GRID_COLUMNS - committed.span + 1;
-    const box: GridBox = {
-      ...committed,
-      col: Math.min(maxCol, Math.max(1, committed.col)),
+    const commit =
+      mode.kind === "move"
+        ? commitMoveBox(commitPx, unitX, ROW_UNIT_PX)
+        : commitBox(commitPx, unitX, ROW_UNIT_PX);
+    const maxCol = GRID_COLUMNS - commit.span + 1;
+    let box: GridBox = {
+      ...commit,
+      col: Math.min(maxCol, Math.max(1, commit.col)),
     };
+    if (mode.kind === "move" && !target) {
+      const shiftY = commitPx.y - mode.startPx.y;
+      const rowDelta = Math.round(shiftY / ROW_UNIT_PX);
+      box = {
+        ...box,
+        row: Math.max(1, mode.startBox.row + rowDelta),
+      };
+    }
     if (
       mode.kind === "move" &&
       target &&
@@ -287,7 +303,7 @@ export function EditorStage({
     }
     if (mode.kind === "move") onMove(mode.elementId, box.col, box.row);
     else onResize(mode.elementId, box);
-  }, [onMove, onMoveToSection, onResize, unitX]);
+  }, [onMove, onMoveToSection, onResize, unitX, scale]);
 
   const scheduleSnap = useCallback(
     (
