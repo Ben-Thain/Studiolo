@@ -285,6 +285,10 @@ export function EditorStage({
       col: Math.min(maxCol, Math.max(1, commit.col)),
     };
     if (mode.kind === "move" && !target) {
+      // A drop above the section (the site-wide Header, or no section at all)
+      // is rejected. Clamping it to row 1 would land the box somewhere it was
+      // never drawn, so the move is cancelled and no history entry is written.
+      if (commitPx.y < 0) return;
       const shiftY = commitPx.y - mode.startPx.y;
       const rowDelta = Math.round(shiftY / ROW_UNIT_PX);
       box = {
