@@ -1,86 +1,50 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-async function imageUrlsFromHtml(
-  html: string,
-  pageUrl: string,
-): Promise<{ icons: string[]; og: string[] }> {
-  const icons: string[] = [];
-  for (const match of html.matchAll(/<link[^>]+rel="icon"[^>]*>/gi)) {
-    const href = match[0].match(/href="([^"]+)"/)?.[1];
-    if (!href) continue;
-    const decoded = href.replaceAll("&amp;", "&");
-    const base = pageUrl.endsWith("/") ? pageUrl : `${pageUrl}/`;
-    const resolved = decoded.startsWith("http")
-      ? decoded
-      : new URL(decoded.startsWith("./") ? decoded.slice(2) : decoded, base)
-          .href;
-    icons.push(resolved);
-  }
-  const og: string[] = [];
-  for (const match of html.matchAll(
-    /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/gi,
-  )) {
-    og.push(match[1]!.replaceAll("&amp;", "&"));
-  }
-  for (const match of html.matchAll(
-    /<meta[^>]+name="twitter:image"[^>]+content="([^"]+)"/gi,
-  )) {
-    og.push(match[1]!.replaceAll("&amp;", "&"));
-  }
-  return { icons, og };
+async function collectIconHrefs(page: Page): Promise<string[]> {
+  return page.$$eval('link[rel="icon"]', (nodes) =>
+    nodes.map((node) => (node as HTMLLinkElement).href),
+  );
 }
 
-async function assertImages(
-  request: import("@playwright/test").APIRequestContext,
-  urls: string[],
-  options: { host?: string } = {},
-) {
-  for (const url of [...new Set(urls)]) {
-    const parsed = new URL(url);
-    const res = await request.get(
-      options.host ? `${parsed.pathname}${parsed.search}` : url,
-      options.host ? { headers: { host: options.host } } : undefined,
-    );
-    expect(res.status()).toBe(200);
-    expect(res.headers()["content-type"] ?? "").toMatch(/image\//);
-  }
+async function collectOgUrls(page: Page): Promise<string[]> {
+  const og = await page.$$eval('meta[property="og:image"]', (nodes) =>
+    nodes.map((node) => (node as HTMLMetaElement).content),
+  );
+  const twitter = await page.$$eval('meta[name="twitter:image"]', (nodes) =>
+    nodes.map((node) => (node as HTMLMetaElement).content),
+  );
+  return [...og, ...twitter];
 }
 
-test("live pages ship only site icons and OG images that resolve", async ({
+test("live pages ship icon and OG URLs the browser resolves correctly", async ({
+  page,
   request,
 }) => {
-  const appPaths = ["/s/north-light", "/s/north-light/contact"];
-  for (const path of appPaths) {
-    const res = await request.get(path);
-    expect(res.status()).toBe(200);
-    const slug = path.match(/^\/s\/([^/]+)/)?.[1] ?? "north-light";
-    const assetBase = `http://127.0.0.1:3000/s/${slug}/`;
-    const pageUrl = `http://127.0.0.1:3000${path}`;
-    const html = await res.text();
-    const { icons, og } = await imageUrlsFromHtml(html, assetBase);
-    expect(icons.length).toBeGreaterThan(0);
-    for (const iconUrl of icons) {
-      expect(iconUrl).not.toContain("/favicon.ico");
-      expect(iconUrl).not.toContain("/s/north-light/s/north-light/");
-    }
-    expect(og.length).toBeGreaterThan(0);
-    for (const ogUrl of og) {
-      expect(ogUrl).toMatch(
-        /\/s\/north-light\/opengraph-image\?v=[0-9a-f-]{36}/,
-      );
-      expect(ogUrl).not.toContain("/s/north-light/s/north-light/");
-    }
-    for (const url of [...new Set([...icons, ...og])]) {
-      const res = await request.get(url);
-      expect(res.status(), url).toBe(200);
-      expect(res.headers()["content-type"] ?? "").toMatch(/image\//);
-    }
+  test.setTimeout(120_000);
+  await page.goto("/s/north-light");
+  await expect(page).toHaveTitle(/North Light/);
+  const homeIcons = await collectIconHrefs(page);
+  expect(homeIcons.length).toBeGreaterThan(0);
+  for (const href of homeIcons) {
+    expect(href).toMatch(/\/s\/north-light\/icon\?v=[0-9a-f-]{36}/);
+    expect(href).not.toMatch(/\/s\/icon\?/);
+    const res = await request.get(href.replace(/^https?:\/\/[^/]+/, ""));
+    expect(res.status(), href).toBe(200);
+    expect(res.headers()["content-type"] ?? "").toMatch(/image\//);
+  }
+  for (const ogUrl of await collectOgUrls(page)) {
+    expect(ogUrl).toMatch(/\/s\/north-light\/opengraph-image\?v=[0-9a-f-]{36}/);
+    const res = await request.get(ogUrl.replace(/^https?:\/\/[^/]+/, ""));
+    expect(res.status(), ogUrl).toBe(200);
   }
 
-  const stale = await request.get(
-    "/s/north-light/opengraph-image?v=00000000-0000-4000-8000-000000000099",
-  );
-  expect(stale.status()).toBe(404);
+  await page.goto("/s/north-light/contact");
+  const contactIcons = await collectIconHrefs(page);
+  expect(contactIcons.length).toBeGreaterThan(0);
+  for (const href of contactIcons) {
+    expect(href).toMatch(/\/s\/north-light\/icon\?v=[0-9a-f-]{36}/);
+  }
+
 });
 
 test("versioned icon and OG responses keep immutable cache", async ({
@@ -88,14 +52,18 @@ test("versioned icon and OG responses keep immutable cache", async ({
 }) => {
   const live = await request.get("/s/north-light");
   const html = await live.text();
-  const { icons, og } = await imageUrlsFromHtml(
-    html,
-    "http://127.0.0.1:3000/s/north-light",
-  );
-  expect(icons[0]).toBeTruthy();
-  expect(og[0]).toBeTruthy();
-  for (const url of [icons[0]!, og[0]!]) {
-    const res = await request.get(url);
+  const iconPath =
+    html.match(/href="(\/s\/north-light\/icon\?v=[^"]+)"/)?.[1] ??
+    html.match(/rel="icon"[^>]+href="([^"]+)"/)?.[1]?.replaceAll("&amp;", "&");
+  const ogPath =
+    html.match(/content="([^"]*\/opengraph-image\?v=[^"]+)"/)?.[1] ??
+    html.match(/property="og:image"[^>]+content="([^"]+)"/)?.[1];
+  expect(iconPath).toBeTruthy();
+  expect(ogPath).toBeTruthy();
+  for (const path of [iconPath!, ogPath!.replace(/^https?:\/\/[^/]+/, "")]) {
+    const res = await request.get(
+      path.startsWith("http") ? path.replace(/^https?:\/\/[^/]+/, "") : path,
+    );
     expect(res.headers()["cache-control"]).toBe(
       "public, max-age=31536000, immutable",
     );

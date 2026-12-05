@@ -3,8 +3,9 @@
 Run after deploying a preview that includes publish and live-site cache changes.
 
 1. Pick a public live URL (for example `https://<preview>/s/<slug>`).
-2. `curl -sI <url>` twice. The second response should include `x-vercel-cache: HIT`.
-3. Turn the site password on in Settings.
-4. `curl -s <url>` once. The body should be the password gate, not the published page HTML.
-5. Turn the password off, unpublish the site, then `curl -s <url>` once. The response should be a 404 with the no-site or missing-site copy.
-6. Repeat publish, then `curl -sI <image-url>` for a live image after password-on, unpublish, and delete. Each should be `403` or `404` with `Cache-Control: private, no-store`, never `200` from a stale optimizer or CDN entry.
+2. Live HTML is deliberately **not** CDN-cached (`Cache-Control: private, no-cache, no-store`). Each page view renders at the origin. Do **not** expect `x-vercel-cache: HIT` on `/s/<slug>` HTML.
+3. Instead, `curl -sI` twice on a versioned icon (`/s/<slug>/icon?v=<publishId>`) and once on an image variant (`/api/assets/<publishId>/<assetId>?w=640&q=75`). The **second** request for each should include `x-vercel-cache: HIT`.
+4. Turn the site password on in Settings.
+5. `curl -s <url>` once. The body should be the password gate, not the published page HTML.
+6. Turn the password off, unpublish the site, then `curl -s <url>` once. The response should be a 404 with the no-site or missing-site copy.
+7. Repeat publish, then `curl -sI <image-url>` for a live image after password-on, unpublish, and delete. Each should be `403` or `404` with `Cache-Control: private, no-store`, never `200` from a stale optimizer or CDN entry.

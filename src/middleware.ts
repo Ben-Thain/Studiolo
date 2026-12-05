@@ -60,10 +60,22 @@ function privateNoStore(response: NextResponse) {
   response.headers.delete("Vercel-Cache-Tag");
 }
 
-function rscPreflightRedirect(request: NextRequest): NextResponse | null {
+function rscPreflightRedirect(
+  request: NextRequest,
+  onAppHost: boolean,
+): NextResponse | null {
   if (request.headers.get("RSC") !== "1") return null;
   if (request.nextUrl.searchParams.has("_rsc")) return null;
   const url = request.nextUrl.clone();
+  const tenantRewrite =
+    !onAppHost &&
+    url.pathname.startsWith("/s/") &&
+    url.searchParams.has(TENANT_QUERY);
+  if (tenantRewrite) {
+    const rest = url.pathname.replace(/^\/s\/[^/]+/, "");
+    url.pathname = rest || "/";
+  }
+  url.searchParams.delete(TENANT_QUERY);
   url.searchParams.set("_rsc", "");
   const response = NextResponse.redirect(url, 307);
   privateNoStore(response);
@@ -95,6 +107,21 @@ function nextWithoutClientPath(
   });
 }
 
+function tenantLiveHeaders(
+  request: NextRequest,
+  resolved: { slug: string },
+  host: string | null,
+) {
+  const headers = liveRequestHeaders(request, {
+    tenant: true,
+    basePath: "",
+  });
+  const clientHost = host?.split(":")[0]?.trim();
+  if (clientHost) headers.set(CLIENT_HOST_HEADER, clientHost);
+  headers.set(SLUG_HEADER, resolved.slug);
+  return headers;
+}
+
 /** App screens and APIs are not served on a tenant or custom host. */
 export function blockedOnTenantHost(pathname: string): boolean {
   if (pathname.startsWith("/api/assets/")) return false;
@@ -108,7 +135,12 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get("host");
   const { pathname, search } = request.nextUrl;
 
-  const rscRedirect = rscPreflightRedirect(request);
+  const onAppHost = isAppHost(host, {
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+    rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
+  });
+
+  const rscRedirect = rscPreflightRedirect(request, onAppHost);
 
   if (pathname === "/_next/image") {
     const src = request.nextUrl.searchParams.get("url") ?? "";
@@ -123,14 +155,14 @@ export async function middleware(request: NextRequest) {
     return nextWithoutClientPath(request);
   }
 
-  const onAppHost = isAppHost(host, {
-    appUrl: env.NEXT_PUBLIC_APP_URL,
-    rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
-  });
-
   if (rscRedirect) {
-    if (pathname.startsWith("/s/")) return rscRedirect;
+    const tenantRewrite =
+      !onAppHost &&
+      pathname.startsWith("/s/") &&
+      request.nextUrl.searchParams.has(TENANT_QUERY);
+    if (onAppHost && pathname.startsWith("/s/")) return rscRedirect;
     if (!onAppHost && !blockedOnTenantHost(pathname)) return rscRedirect;
+    if (tenantRewrite) return rscRedirect;
   }
 
   if (onAppHost && pathname.startsWith("/s/")) {
@@ -161,6 +193,13 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!onAppHost) {
+    if (
+      request.headers.get("RSC") === "1" &&
+      !request.nextUrl.searchParams.has("_rsc") &&
+      !blockedOnTenantHost(pathname)
+    ) {
+      return rscPreflightRedirect(request, onAppHost)!;
+    }
     const lookup = resolveHostLookupKey(host, env);
     const resolved = lookup ? await resolveHost(lookup) : null;
     if (!resolved || blockedOnTenantHost(pathname)) {
@@ -174,6 +213,7 @@ export async function middleware(request: NextRequest) {
       headers.set(SLUG_HEADER, "__none");
       return NextResponse.rewrite(url, { request: { headers } });
     }
+
     const url = request.nextUrl.clone();
     const extra =
       pathname === "/"
@@ -183,13 +223,7 @@ export async function middleware(request: NextRequest) {
           : pathname;
     url.pathname = `/s/${resolved.slug}${extra}`;
     url.searchParams.set(TENANT_QUERY, "1");
-    const headers = liveRequestHeaders(request, {
-      tenant: true,
-      basePath: "",
-    });
-    const clientHost = host?.split(":")[0]?.trim();
-    if (clientHost) headers.set(CLIENT_HOST_HEADER, clientHost);
-    headers.set(SLUG_HEADER, resolved.slug);
+    const headers = tenantLiveHeaders(request, resolved, host);
     const response = NextResponse.rewrite(url, { request: { headers } });
     applyLiveHtmlCache(request, response, resolved);
     return response;
