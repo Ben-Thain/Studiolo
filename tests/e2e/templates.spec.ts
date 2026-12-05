@@ -31,6 +31,7 @@ test.describe("templates", () => {
     await page.getByRole("link", { name: "Preview" }).click();
     const viewport = page.locator("[data-template-stage-viewport]");
     const stage = page.locator("[data-template-stage]");
+    await expect(stage).toHaveAttribute("data-ready", "");
     await expect(viewport).toBeVisible();
     const v = await viewport.boundingBox();
     const s = await stage.boundingBox();
@@ -54,6 +55,10 @@ test.describe("templates", () => {
     await page.getByRole("link", { name: "Preview" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
     await expect(page.getByText("Inês Calado").first()).toBeVisible();
+    await expect(page.locator("[data-template-stage]")).toHaveAttribute(
+      "data-ready",
+      "",
+    );
     await page.locator("[data-page-picker]").click();
     const aboutItem = page.getByRole("menuitem", { name: "About" });
     await expect(aboutItem).toBeVisible();
