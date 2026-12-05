@@ -24,6 +24,12 @@ function publicPath(segments: string[] | undefined): string {
   return `/${segments.join("/")}`;
 }
 
+function canonicalHref(base: URL, pagePath: string): string {
+  const root = base.href.endsWith("/") ? base.href.slice(0, -1) : base.href;
+  if (pagePath === "/") return root;
+  return `${root}${pagePath}`;
+}
+
 function metadataBaseFor(
   live: NonNullable<Awaited<ReturnType<typeof getLiveSiteBySlug>>>,
 ) {
@@ -37,7 +43,7 @@ function metadataBaseFor(
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, path } = await params;
   const live = await getLiveSiteBySlug(slug);
   if (!live)
     return { title: "Not found", robots: { index: false, follow: false } };
@@ -65,7 +71,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : undefined,
     icons: favicon ? { icon: favicon } : undefined,
     robots: { index: true, follow: true },
-    alternates: { canonical: metadataBase.href },
+    alternates: {
+      canonical: canonicalHref(metadataBase, publicPath(path)),
+    },
   };
 }
 

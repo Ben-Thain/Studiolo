@@ -54,7 +54,11 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
 
   const appAbout = await request.get(`/s/${slug}/about`);
   expect(appAbout.status()).toBe(200);
-  expect(await appAbout.text()).toContain(`href="/s/${slug}/about"`);
+  const appHtml = await appAbout.text();
+  expect(appHtml).toContain(`href="/s/${slug}/about"`);
+  expect(appHtml).toContain(
+    `rel="canonical" href="http://127.0.0.1:3000/s/${slug}/about"`,
+  );
 
   const host = `atlas-${slug}.example`;
   const pg = await import("pg");
@@ -77,4 +81,5 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   const customHtml = await customAbout.text();
   expect(customHtml).toContain('href="/about"');
   expect(customHtml).not.toContain(`/s/${slug}/about`);
+  expect(customHtml).toContain(`rel="canonical" href="https://${host}/about"`);
 });
