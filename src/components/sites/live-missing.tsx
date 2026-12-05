@@ -13,7 +13,7 @@ export function NoSiteMissing() {
           Page not found
         </h1>
         <p className="mt-2 text-sm leading-5 text-ink-2">
-          There&apos;s no live site at this address.
+          There’s no live site at this address.
         </p>
       </main>
     </>
@@ -54,8 +54,8 @@ export function LiveMissing({
           Page not found
         </h1>
         <p className="mt-6 max-w-[480px] text-base leading-[26px] text-ink-2">
-          There&apos;s nothing at this address on {snapshot.name}. The page may
-          have moved or been taken down.
+          There’s nothing at this address on {snapshot.name}. The page may have
+          moved or been taken down.
         </p>
         <a
           href={home}

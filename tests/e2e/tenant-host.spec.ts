@@ -28,7 +28,7 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   });
   expect(evil.status()).toBe(404);
   const evilHtml = await evil.text();
-  expect(evilHtml).toContain("There's no live site at this address.");
+  expect(evilHtml).toContain("no live site at this address.");
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("host"));
@@ -55,7 +55,7 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   const missing = await request.get(`/s/${slug}/nope`);
   expect(missing.status()).toBe(404);
   const missingHtml = await missing.text();
-  expect(missingHtml).toContain("There's nothing at this address on");
+  expect(missingHtml).toContain("nothing at this address on");
   expect(missingHtml).toContain("Go to the home page");
   expect(missingHtml).toContain("Made with Studiolo");
   expect(missingHtml).toContain(`/s/${slug}`);
@@ -63,7 +63,7 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   const none = await request.get("/s/no-such-site-r31");
   expect(none.status()).toBe(404);
   const noneHtml = await none.text();
-  expect(noneHtml).toContain("There's no live site at this address.");
+  expect(noneHtml).toContain("no live site at this address.");
 
   const appAbout = await request.get(`/s/${slug}/about`);
   expect(appAbout.status()).toBe(200);
@@ -95,4 +95,28 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   expect(customHtml).toContain('href="/about"');
   expect(customHtml).not.toContain(`/s/${slug}/about`);
   expect(customHtml).toContain(`rel="canonical" href="https://${host}/about"`);
+});
+
+test("spoofed forwarded host cannot change the canonical address", async ({
+  request,
+}) => {
+  const res = await request.get("/s/north-light", {
+    headers: { "x-forwarded-host": "evil.example" },
+  });
+  expect(res.status()).toBe(200);
+  const html = await res.text();
+  expect(html).toContain(
+    'rel="canonical" href="http://127.0.0.1:3000/s/north-light"',
+  );
+  expect(html).not.toContain("evil.example");
+});
+
+test("studioloTenant on an app host keeps /s/ link prefixes", async ({
+  request,
+}) => {
+  const res = await request.get("/s/north-light?studioloTenant=1");
+  expect(res.status()).toBe(200);
+  const html = await res.text();
+  expect(html).toContain('href="/s/north-light/about"');
+  expect(html).not.toMatch(/href="\/about"/);
 });
