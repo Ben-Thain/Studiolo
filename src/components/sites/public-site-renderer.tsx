@@ -13,11 +13,13 @@ export function PublicSiteRenderer({
   snapshot,
   pageId,
   basePath,
+  creditHref,
 }: {
   snapshot: SiteSnapshot;
   pageId: string;
   /** App-host prefix (`/s/slug`) or empty on custom domains. */
   basePath: string;
+  creditHref?: string;
 }) {
   const router = useRouter();
   const page = snapshot.pages.find((item) => item.id === pageId);
@@ -31,6 +33,7 @@ export function PublicSiteRenderer({
       navPages={navPages}
       pageTitle={page?.title ?? snapshot.name}
       framed={false}
+      creditHref={creditHref}
       onPageLink={(id) => {
         const target = snapshot.pages.find((item) => item.id === id);
         if (!target) return;

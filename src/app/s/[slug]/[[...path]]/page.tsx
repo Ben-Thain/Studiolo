@@ -58,6 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : undefined,
     icons: favicon ? { icon: favicon } : undefined,
     robots: { index: true, follow: true },
+    alternates: { canonical: metadataBase.href },
   };
 }
 
@@ -102,6 +103,7 @@ export default async function PublicSitePage({ params }: Props) {
       snapshot={live.snapshot}
       pageId={page.id}
       basePath={`/s/${live.slug}`}
+      creditHref={addressUrl(address)}
     />
   );
 }

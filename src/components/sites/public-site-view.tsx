@@ -15,6 +15,7 @@ export function PublicSiteView({
   resolveAsset,
   framed = false,
   showCredit = true,
+  creditHref,
 }: {
   sections: CanvasSection[];
   navTitles: string[];
@@ -26,6 +27,7 @@ export function PublicSiteView({
   resolveAsset?: (assetId: string | null) => string | undefined;
   framed?: boolean;
   showCredit?: boolean;
+  creditHref?: string;
 }) {
   const framedWidth =
     breakpoint === "mobile"
@@ -52,7 +54,7 @@ export function PublicSiteView({
           />
         </div>
       </div>
-      {showCredit ? <StudioloCredit /> : null}
+      {showCredit ? <StudioloCredit href={creditHref} /> : null}
     </div>
   );
 }

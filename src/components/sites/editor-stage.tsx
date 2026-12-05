@@ -307,7 +307,7 @@ export function EditorStage({
     }
     if (mode.kind === "move") onMove(mode.elementId, box.col, box.row);
     else onResize(mode.elementId, box);
-  }, [onMove, onMoveToSection, onResize, unitX, scale]);
+  }, [onMove, onMoveToSection, onResize, unitX]);
 
   const scheduleSnap = useCallback(
     (
