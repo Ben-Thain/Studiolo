@@ -5,6 +5,7 @@ import {
   blockedAssetHeaders,
   publishedAssetHeaders,
 } from "@/lib/publish/asset-cache";
+import { resolveHost } from "@/lib/publish/host-map";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -50,8 +51,8 @@ export async function GET(
     getPublicEnv(),
   );
   if (lookup) {
-    const resolved = await admin.rpc("resolve_host", { h: lookup });
-    const resolvedSiteId = resolved.data?.[0]?.site_id ?? null;
+    const resolved = await resolveHost(lookup);
+    const resolvedSiteId = resolved?.siteId ?? null;
     if (
       !assetHostMatches({
         tenantHost: true,

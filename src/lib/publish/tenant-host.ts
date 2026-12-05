@@ -4,6 +4,9 @@ import { getPublicEnv, type PublicEnv } from "@/lib/env";
 /** Set on tenant and custom-host rewrites. Never trusted from the client. */
 export const TENANT_HEADER = "x-studiolo-tenant";
 
+/** Slug of the live page being rendered. Set by middleware, never from the client. */
+export const SLUG_HEADER = "x-studiolo-slug";
+
 /**
  * Rewrite query flag. Middleware adds it on a tenant rewrite because the
  * render request does not always keep the request header.

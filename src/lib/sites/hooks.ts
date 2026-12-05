@@ -1,7 +1,8 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import { invalidateByTag } from "@vercel/functions";
+import { getCache, invalidateByTag } from "@vercel/functions";
+import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -30,6 +31,11 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
     // Local and dev runs have no Vercel cache to purge.
   }
   try {
+    await getCache().expireTag([`site:${siteId}`]);
+  } catch {
+    /* no runtime cache in local dev */
+  }
+  try {
     const admin = createAdminClient();
     const { data: site } = await admin
       .from("sites")
@@ -40,6 +46,10 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
       expire(`site-slug:${site.slug}`);
       expire(`host:${site.slug.toLowerCase()}`);
       expire(`host:${studioloAddress(site.slug).toLowerCase()}`);
+      forgetHostKeys([
+        site.slug.toLowerCase(),
+        studioloAddress(site.slug).toLowerCase(),
+      ]);
       revalidatePath(`/s/${site.slug}`, "layout");
     }
     const { data: domain } = await admin
@@ -47,12 +57,16 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
       .select("hostname, alias_hostname, status")
       .eq("site_id", siteId)
       .maybeSingle();
+    const hostKeys: string[] = [];
     if (domain?.hostname) {
       expire(`host:${domain.hostname.toLowerCase()}`);
+      hostKeys.push(domain.hostname.toLowerCase());
     }
     if (domain?.alias_hostname) {
       expire(`host:${domain.alias_hostname.toLowerCase()}`);
+      hostKeys.push(domain.alias_hostname.toLowerCase());
     }
+    if (hostKeys.length) forgetHostKeys(hostKeys);
     if (site?.slug) {
       void canonicalAddress(
         site,

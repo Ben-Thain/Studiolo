@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, type CSSProperties } from "react";
 import { ensureFontFace } from "@/lib/editor/load-font";
@@ -44,12 +45,16 @@ function Element({
   resolveAsset,
   onPageLink,
   navPages,
+  liveForm,
+  priorityImage,
 }: {
   element: CanvasElement;
   navTitles: string[];
   mobile: boolean;
   resolveAsset?: (assetId: string | null) => string | undefined;
   onPageLink?: (pageId: string) => void;
+  liveForm?: boolean;
+  priorityImage?: boolean;
   navPages?: {
     id: string;
     title: string;
@@ -134,10 +139,32 @@ function Element({
     );
   }
   if (element.type === "image") {
-    const asset = c.asset as { url?: string } | undefined;
+    const asset = c.asset as
+      | {
+          url?: string;
+          width?: number | null;
+          height?: number | null;
+          blurDataUrl?: string | null;
+        }
+      | undefined;
     const src =
       asset?.url ??
       resolveAsset?.(typeof c.assetId === "string" ? c.assetId : null);
+    const layout = mobile ? element.mobile : element.desktop;
+    if (src?.startsWith("/api/assets/") && asset?.width && asset.height) {
+      return (
+        <Image
+          src={src}
+          alt={String(c.alt ?? "")}
+          fill
+          sizes={`${Math.max(1, Math.round(((layout?.span ?? 96) / 96) * 100))}vw`}
+          priority={priorityImage}
+          placeholder={asset.blurDataUrl ? "blur" : "empty"}
+          blurDataURL={asset.blurDataUrl ?? undefined}
+          className="object-cover"
+        />
+      );
+    }
     if (src) {
       return (
         <img
@@ -168,9 +195,19 @@ function Element({
           />
         </div>
       ))}
-      <span className="inline-flex h-8 w-fit items-center rounded-control bg-ink px-3 text-[13px] font-medium text-bg">
-        {label}
-      </span>
+      {liveForm ? (
+        <button
+          type="button"
+          disabled
+          className="inline-flex h-8 w-fit items-center rounded-control bg-ink px-3 text-[13px] font-medium text-bg disabled:opacity-100"
+        >
+          Form coming soon
+        </button>
+      ) : (
+        <span className="inline-flex h-8 w-fit items-center rounded-control bg-ink px-3 text-[13px] font-medium text-bg">
+          {label}
+        </span>
+      )}
     </div>
   );
 }
@@ -182,12 +219,16 @@ function SectionGrid({
   resolveAsset,
   onPageLink,
   navPages,
+  liveForm,
+  priorityId,
 }: {
   section: CanvasSection;
   navTitles: string[];
   mobile: boolean;
   resolveAsset?: (assetId: string | null) => string | undefined;
   onPageLink?: (pageId: string) => void;
+  liveForm?: boolean;
+  priorityId?: string;
   navPages?: {
     id: string;
     title: string;
@@ -222,6 +263,8 @@ function SectionGrid({
             resolveAsset={resolveAsset}
             onPageLink={onPageLink}
             navPages={navPages}
+            liveForm={liveForm}
+            priorityImage={element.id === priorityId}
           />
         </div>
       ))}
@@ -238,6 +281,7 @@ export function CanvasPreview({
   breakpoint,
   framed = true,
   navPages,
+  liveForm = false,
 }: {
   sections: CanvasSection[];
   navTitles: string[];
@@ -253,8 +297,18 @@ export function CanvasPreview({
     href?: string;
     current?: boolean;
   }[];
+  /** Live sites disable the contact button until submissions exist. */
+  liveForm?: boolean;
 }) {
   const mobile = breakpoint ? breakpoint === "mobile" : undefined;
+  const priorityFor = (useMobile: boolean) =>
+    sections
+      .flatMap((section) => section.elements)
+      .find((element) => {
+        if (element.type !== "image") return false;
+        const layout = useMobile ? element.mobile : element.desktop;
+        return layout && !layout.hidden;
+      })?.id;
   const grids = (useMobile: boolean) =>
     sections.map((section) => (
       <SectionGrid
@@ -265,6 +319,8 @@ export function CanvasPreview({
         resolveAsset={resolveAsset}
         onPageLink={onPageLink}
         navPages={navPages}
+        liveForm={liveForm}
+        priorityId={priorityFor(useMobile)}
       />
     ));
   return (

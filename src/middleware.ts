@@ -6,10 +6,11 @@ import {
   isAppRoute,
   isAuthRoute,
 } from "@/lib/auth/routes";
-import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
+import { resolveHost } from "@/lib/publish/host-map";
 import { METHOD_HEADER } from "@/lib/publish/page-view";
 import {
   resolveHostLookupKey,
+  SLUG_HEADER,
   TENANT_HEADER,
   TENANT_QUERY,
 } from "@/lib/publish/tenant-host";
@@ -26,9 +27,20 @@ export function liveRequestHeaders(request: NextRequest, tenant = false) {
   headers.delete(PATH_HEADER);
   headers.delete(TENANT_HEADER);
   headers.delete(METHOD_HEADER);
+  headers.delete(SLUG_HEADER);
   headers.set(METHOD_HEADER, request.method);
+  const slug = request.nextUrl.pathname.match(/^\/s\/([^/]+)/)?.[1];
+  if (slug) headers.set(SLUG_HEADER, slug);
   if (tenant) headers.set(TENANT_HEADER, "1");
   return headers;
+}
+
+function publicCache(response: NextResponse, siteId: string, slug: string) {
+  response.headers.set(
+    "Cache-Control",
+    "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+  );
+  response.headers.set("Vercel-Cache-Tag", `site:${siteId},site-slug:${slug}`);
 }
 
 function nextWithoutClientPath(request: NextRequest) {
@@ -63,9 +75,11 @@ export async function middleware(request: NextRequest) {
     const slug = pathname.split("/")[2];
     const response = nextWithoutClientPath(request);
     if (slug) {
-      const resolved = await resolveHostInMiddleware(slug);
+      const resolved = await resolveHost(slug);
       if (resolved?.passwordEnabled) {
         response.headers.set("Cache-Control", "private, no-store");
+      } else if (resolved) {
+        publicCache(response, resolved.siteId, resolved.slug);
       }
     }
     return response;
@@ -73,12 +87,14 @@ export async function middleware(request: NextRequest) {
 
   if (!onAppHost) {
     const lookup = resolveHostLookupKey(host, env);
-    const resolved = lookup ? await resolveHostInMiddleware(lookup) : null;
-    if (!resolved) {
-      return new NextResponse(null, { status: 404 });
-    }
-    if (blockedOnTenantHost(pathname)) {
-      return new NextResponse(null, { status: 404 });
+    const resolved = lookup ? await resolveHost(lookup) : null;
+    if (!resolved || blockedOnTenantHost(pathname)) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/s/__none";
+      url.search = "";
+      const headers = liveRequestHeaders(request, true);
+      headers.set(SLUG_HEADER, "__none");
+      return NextResponse.rewrite(url, { request: { headers } });
     }
     const url = request.nextUrl.clone();
     const extra =
@@ -89,9 +105,15 @@ export async function middleware(request: NextRequest) {
           : pathname;
     url.pathname = `/s/${resolved.slug}${extra}`;
     url.searchParams.set(TENANT_QUERY, "1");
-    return NextResponse.rewrite(url, {
-      request: { headers: liveRequestHeaders(request, true) },
-    });
+    const headers = liveRequestHeaders(request, true);
+    headers.set(SLUG_HEADER, resolved.slug);
+    const response = NextResponse.rewrite(url, { request: { headers } });
+    if (resolved.passwordEnabled) {
+      response.headers.set("Cache-Control", "private, no-store");
+    } else {
+      publicCache(response, resolved.siteId, resolved.slug);
+    }
+    return response;
   }
 
   if (!isAppRoute(pathname)) return nextWithoutClientPath(request);

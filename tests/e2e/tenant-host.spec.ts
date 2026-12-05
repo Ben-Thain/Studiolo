@@ -27,6 +27,8 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
     headers: { host: "evil.example" },
   });
   expect(evil.status()).toBe(404);
+  const evilHtml = await evil.text();
+  expect(evilHtml).toContain("There's no live site at this address.");
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("host"));
@@ -50,7 +52,18 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   });
 
   expect((await request.get(`/s/${slug}`)).status()).toBe(200);
-  expect((await request.get(`/s/${slug}/nope`)).status()).toBe(404);
+  const missing = await request.get(`/s/${slug}/nope`);
+  expect(missing.status()).toBe(404);
+  const missingHtml = await missing.text();
+  expect(missingHtml).toContain("There's nothing at this address on");
+  expect(missingHtml).toContain("Go to the home page");
+  expect(missingHtml).toContain("Made with Studiolo");
+  expect(missingHtml).toContain(`/s/${slug}`);
+
+  const none = await request.get("/s/no-such-site-r31");
+  expect(none.status()).toBe(404);
+  const noneHtml = await none.text();
+  expect(noneHtml).toContain("There's no live site at this address.");
 
   const appAbout = await request.get(`/s/${slug}/about`);
   expect(appAbout.status()).toBe(200);

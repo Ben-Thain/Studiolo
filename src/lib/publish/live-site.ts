@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseSiteSnapshot } from "@/lib/publish/parse-snapshot";
 import type { SiteSnapshot } from "@/lib/publish/types";
@@ -56,10 +57,15 @@ async function loadLiveBySlugRaw(slug: string): Promise<LiveSite | null> {
 }
 
 /**
- * Read on every request. A 60s cache kept serving the previous publish, the
- * unpublished site, or the unlocked pages on the very next visit. Tag
- * invalidation still runs for anything else keyed by these tags.
+ * Tag-cached snapshot read. invalidateSiteCaches expires `site-slug:<slug>`
+ * with `{ expire: 0 }`, so the next request after publish, unpublish,
+ * password or delete loads again. A hit does no database work.
+ * Page views run only on that miss: a CDN hit does not reach this function.
  */
 export function getLiveSiteBySlug(slug: string): Promise<LiveSite | null> {
-  return loadLiveBySlugRaw(slug.trim().toLowerCase());
+  const key = slug.trim().toLowerCase();
+  return unstable_cache(() => loadLiveBySlugRaw(key), ["live-site", key], {
+    revalidate: 3600,
+    tags: [`site-slug:${key}`],
+  })();
 }

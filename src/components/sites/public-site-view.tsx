@@ -51,6 +51,7 @@ export function PublicSiteView({
             framed={framed}
             onPageLink={onPageLink}
             resolveAsset={resolveAsset}
+            liveForm
           />
         </div>
       </div>

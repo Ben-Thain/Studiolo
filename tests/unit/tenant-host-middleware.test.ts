@@ -5,6 +5,7 @@ vi.mock("@/lib/publish/middleware-resolve", () => ({
   resolveHostInMiddleware: vi.fn(),
 }));
 
+import { resetHostMap } from "@/lib/publish/host-map";
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
 import {
   blockedOnTenantHost,
@@ -23,6 +24,7 @@ function request(path: string, host: string, pathHeader?: string) {
 describe("tenant host middleware", () => {
   beforeEach(() => {
     resolve.mockReset();
+    resetHostMap();
   });
 
   it("blocks app routes and non-asset APIs on a tenant host", () => {
@@ -39,7 +41,7 @@ describe("tenant host middleware", () => {
     const unknown = await middleware(
       request("/login", "evil.example", "/sites/secret"),
     );
-    expect(unknown.status).toBe(404);
+    expect(unknown.headers.get("x-middleware-rewrite")).toContain("/s/__none");
 
     resolve.mockResolvedValue({
       siteId: "site",
@@ -51,7 +53,7 @@ describe("tenant host middleware", () => {
     const sites = await middleware(
       request("/sites", "rivertonhouse.example.com", "/sites/secret"),
     );
-    expect(sites.status).toBe(404);
+    expect(sites.headers.get("x-middleware-rewrite")).toContain("/s/__none");
 
     const homeRequest = request(
       "/",
