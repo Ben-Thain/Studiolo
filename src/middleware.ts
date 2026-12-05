@@ -43,6 +43,12 @@ function publicCache(response: NextResponse, siteId: string, slug: string) {
   response.headers.set("Vercel-Cache-Tag", `site:${siteId},site-slug:${slug}`);
 }
 
+/** RSC flight redirects must not be shared on the CDN without Vary. */
+function maySharePublicHtml(request: NextRequest): boolean {
+  if (request.headers.get("RSC") !== "1") return true;
+  return request.nextUrl.searchParams.has("_rsc");
+}
+
 function nextWithoutClientPath(request: NextRequest) {
   return NextResponse.next({
     request: { headers: liveRequestHeaders(request) },
@@ -62,6 +68,15 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get("host");
   const { pathname, search } = request.nextUrl;
 
+  if (pathname === "/_next/image") {
+    const src = request.nextUrl.searchParams.get("url") ?? "";
+    if (src.includes("/api/assets/")) {
+      return new NextResponse("Published assets cannot use the optimizer", {
+        status: 400,
+      });
+    }
+  }
+
   if (pathname.startsWith("/api/assets/")) {
     return nextWithoutClientPath(request);
   }
@@ -72,13 +87,18 @@ export async function middleware(request: NextRequest) {
   });
 
   if (onAppHost && pathname.startsWith("/s/")) {
+    if (request.nextUrl.searchParams.has(TENANT_QUERY)) {
+      const url = request.nextUrl.clone();
+      url.searchParams.delete(TENANT_QUERY);
+      return NextResponse.redirect(url);
+    }
     const slug = pathname.split("/")[2];
     const response = nextWithoutClientPath(request);
     if (slug) {
       const resolved = await resolveHost(slug);
       if (resolved?.passwordEnabled) {
         response.headers.set("Cache-Control", "private, no-store");
-      } else if (resolved) {
+      } else if (resolved && maySharePublicHtml(request)) {
         publicCache(response, resolved.siteId, resolved.slug);
       }
     }
@@ -110,7 +130,7 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.rewrite(url, { request: { headers } });
     if (resolved.passwordEnabled) {
       response.headers.set("Cache-Control", "private, no-store");
-    } else {
+    } else if (maySharePublicHtml(request)) {
       publicCache(response, resolved.siteId, resolved.slug);
     }
     return response;
@@ -145,6 +165,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|txt|xml|css|js|map|woff2?)$).*)",
+    "/((?!_next/static|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|txt|xml|css|js|map|woff2?)$).*)",
   ],
 };

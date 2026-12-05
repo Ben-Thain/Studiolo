@@ -74,6 +74,21 @@ describe("tenant host middleware", () => {
     expect(rewritten.get("x-studiolo-path")).toBeNull();
   });
 
+  it("does not mark RSC redirect flights as publicly cacheable", async () => {
+    resolve.mockResolvedValue({
+      siteId: "site",
+      slug: "north-light",
+      passwordEnabled: false,
+      gateVersion: 1,
+      canonicalHost: null,
+    });
+    const flight = new NextRequest("http://127.0.0.1:3000/s/north-light", {
+      headers: { host: "127.0.0.1:3000", RSC: "1" },
+    });
+    const res = await middleware(flight);
+    expect(res.headers.get("cache-control") ?? "").not.toContain("s-maxage=3600");
+  });
+
   it("strips a client-supplied tenant header unless this rewrite sets it", () => {
     const spoofed = request("/about", "atlas.example");
     spoofed.headers.set("x-studiolo-tenant", "1");
