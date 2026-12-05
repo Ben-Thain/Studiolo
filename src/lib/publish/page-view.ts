@@ -14,6 +14,7 @@ export function shouldCountPageView(header: {
   if (method !== "GET") return false;
   if (header.get("RSC") === "1") return false;
   if (header.get("Next-Router-Prefetch") === "1") return false;
+  if (header.get("Next-Router-Segment-Prefetch") === "1") return false;
   if (isPrefetch(header.get("Purpose"))) return false;
   if (isPrefetch(header.get("Sec-Purpose"))) return false;
   return true;

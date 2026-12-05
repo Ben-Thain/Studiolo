@@ -25,5 +25,8 @@ describe("shouldCountPageView", () => {
         }),
       ),
     ).toBe(false);
+    expect(
+      shouldCountPageView(new Headers({ "Next-Router-Segment-Prefetch": "1" })),
+    ).toBe(false);
   });
 });
