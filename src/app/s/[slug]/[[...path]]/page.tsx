@@ -98,13 +98,6 @@ export default async function PublicSitePage({ params }: Props) {
     }
   }
 
-  const address = canonicalAddress(
-    { slug: live.slug },
-    live.canonicalHost
-      ? { hostname: live.canonicalHost, status: "connected" }
-      : null,
-  );
-
   return (
     <PublicSiteRenderer
       snapshot={live.snapshot}
