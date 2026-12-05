@@ -6,6 +6,10 @@ import {
   publishedAssetHeaders,
 } from "@/lib/publish/asset-cache";
 import { resolveHost } from "@/lib/publish/host-map";
+import {
+  assetTransformBadRequestHeaders,
+  parseAssetTransformParams,
+} from "@/lib/publish/asset-transform-params";
 import { transformPublishedAsset } from "@/lib/publish/transform-asset";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,6 +33,15 @@ export async function GET(
     !/^[0-9a-f-]{36}$/i.test(assetId)
   ) {
     return blocked(404);
+  }
+
+  const url = new URL(request.url);
+  const transformParams = parseAssetTransformParams(url.searchParams);
+  if (!transformParams.ok) {
+    return NextResponse.json(
+      { error: "Bad request" },
+      { status: 400, headers: assetTransformBadRequestHeaders() },
+    );
   }
 
   let admin;
@@ -100,13 +113,15 @@ export async function GET(
   }
 
   const raw = Buffer.from(await data.arrayBuffer());
-  const url = new URL(request.url);
-  const transformed = await transformPublishedAsset(
-    raw,
-    url.searchParams.get("w"),
-    url.searchParams.get("q"),
-    request.headers.get("accept"),
-  );
+  const transformed =
+    transformParams.width === null
+      ? null
+      : await transformPublishedAsset(
+          raw,
+          transformParams.width,
+          transformParams.quality,
+          request.headers.get("accept"),
+        );
 
   const siteId = publish.data.site_id;
   if (transformed) {

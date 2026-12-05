@@ -78,21 +78,17 @@ describe("tenant host middleware", () => {
     expect(rewritten.get("x-studiolo-path")).toBeNull();
   });
 
-  it("does not mark RSC redirect flights as publicly cacheable", async () => {
-    resolve.mockResolvedValue({
-      siteId: "site",
-      slug: "north-light",
-      passwordEnabled: false,
-      gateVersion: 1,
-      canonicalHost: null,
-    });
+  it("returns a private 307 for RSC redirect flights", async () => {
     const flight = new NextRequest("http://127.0.0.1:3000/s/north-light", {
       headers: { host: "127.0.0.1:3000", RSC: "1" },
     });
     const res = await middleware(flight);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("cache-control") ?? "").toContain("private");
     expect(res.headers.get("cache-control") ?? "").not.toContain(
       "s-maxage=3600",
     );
+    expect(res.headers.get("vercel-cache-tag")).toBeNull();
   });
 
   it("strips a client-supplied tenant header unless this rewrite sets it", () => {

@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 import { gzipSync } from "node:zlib";
-import { readFileSync } from "node:fs";
-
 const BASE = process.env.JS_BUDGET_BASE ?? "http://127.0.0.1:3000";
 const MAX_DELTA = Number(process.env.JS_BUDGET_MAX_DELTA ?? 12 * 1024);
 

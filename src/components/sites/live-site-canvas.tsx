@@ -1,7 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { liveAssetLoader } from "@/lib/publish/live-asset-loader";
+import { liveSrcsetWidths } from "@/lib/publish/asset-transform-params";
+import {
+  liveAssetLoader,
+  liveAssetSrcSet,
+} from "@/lib/publish/live-asset-loader";
 import {
   gridPlacement,
   GRID_TEMPLATE,
@@ -133,23 +136,25 @@ function LiveElement({
     const src = asset?.url;
     const layout = mobile ? element.mobile : element.desktop;
     if (src?.startsWith("/api/assets/") && asset?.width && asset.height) {
-      const displayWidth = Math.min(asset.width, 1920);
+      const widths = liveSrcsetWidths(asset.width);
+      const displayWidth = widths[widths.length - 1] ?? 640;
       const imageSrc = liveAssetLoader({
         src,
         width: displayWidth,
         quality: 75,
       });
+      const srcSet = liveAssetSrcSet(src, asset.width);
+      const sizes = `${Math.max(1, Math.round(((layout?.span ?? 96) / 96) * 100))}vw`;
       return (
-        <Image
-          unoptimized
+        // eslint-disable-next-line @next/next/no-img-element -- sized via /api/assets srcset
+        <img
           src={imageSrc}
+          srcSet={srcSet || undefined}
+          sizes={sizes}
           alt={String(c.alt ?? "")}
-          fill
-          sizes={`${Math.max(1, Math.round(((layout?.span ?? 96) / 96) * 100))}vw`}
-          priority={priorityImage}
-          placeholder={asset.blurDataUrl ? "blur" : "empty"}
-          blurDataURL={asset.blurDataUrl ?? undefined}
-          className="object-cover"
+          decoding={priorityImage ? "sync" : "async"}
+          fetchPriority={priorityImage ? "high" : undefined}
+          className="absolute inset-0 h-full w-full object-cover"
         />
       );
     }

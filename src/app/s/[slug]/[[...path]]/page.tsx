@@ -54,7 +54,11 @@ function metadataBaseFor(
     { slug: live.slug },
     canonicalHost ? { hostname: canonicalHost, status: "connected" } : null,
   );
-  return new URL(addressUrl(address));
+  const base = new URL(addressUrl(address));
+  if (!base.pathname.endsWith("/")) {
+    base.pathname = `${base.pathname}/`;
+  }
+  return base;
 }
 
 async function requestContext(
@@ -121,6 +125,7 @@ async function requestContext(
   return {
     requestHeaders,
     basePath,
+    onAppHost,
     forwarded,
     resolvedSlug,
     resolvedCanonical,
@@ -145,7 +150,8 @@ export async function generateMetadata({
   if (!canonicalHost && ctx.basePath === "" && live.canonicalHost) {
     canonicalHost = live.canonicalHost;
   }
-  const metadataBase = metadataBaseFor(live, canonicalHost);
+  const metadataHost = ctx.onAppHost ? null : canonicalHost;
+  const metadataBase = metadataBaseFor(live, metadataHost);
   if (live.passwordEnabled) {
     return {
       metadataBase,
@@ -227,7 +233,6 @@ export default async function PublicSitePage({ params, searchParams }: Props) {
   const tenant =
     requestHeaders.get(TENANT_HEADER) === "1" || query[TENANT_QUERY] === "1";
   const basePath = tenant ? "" : `/s/${live.slug}`;
-  const ctx = await requestContext(slug, query);
 
   if (shouldCountPageView(requestHeaders)) {
     try {

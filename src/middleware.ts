@@ -16,6 +16,7 @@ import {
   TENANT_HEADER,
   TENANT_QUERY,
 } from "@/lib/publish/tenant-host";
+import { rejectsNextImageSource } from "@/lib/publish/optimizer-guard";
 import {
   PATH_HEADER,
   redirectKeepingCookies,
@@ -45,18 +46,44 @@ export function liveRequestHeaders(
   return headers;
 }
 
-function publicCache(response: NextResponse, siteId: string, slug: string) {
-  response.headers.set(
-    "Cache-Control",
-    "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+function isVersionedMetaAsset(pathname: string): boolean {
+  return (
+    pathname.endsWith("/icon") ||
+    pathname.endsWith("/opengraph-image") ||
+    pathname === "/icon" ||
+    pathname === "/opengraph-image"
   );
-  response.headers.set("Vercel-Cache-Tag", `site:${siteId},site-slug:${slug}`);
 }
 
-/** RSC flight redirects must not be shared on the CDN without Vary. */
-function maySharePublicHtml(request: NextRequest): boolean {
-  if (request.headers.get("RSC") !== "1") return true;
-  return request.nextUrl.searchParams.has("_rsc");
+function privateNoStore(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.delete("Vercel-Cache-Tag");
+}
+
+function rscPreflightRedirect(request: NextRequest): NextResponse | null {
+  if (request.headers.get("RSC") !== "1") return null;
+  if (request.nextUrl.searchParams.has("_rsc")) return null;
+  const url = request.nextUrl.clone();
+  url.searchParams.set("_rsc", "");
+  const response = NextResponse.redirect(url, 307);
+  privateNoStore(response);
+  response.headers.set("x-studiolo-rsc-preflight", "1");
+  return response;
+}
+
+function applyLiveHtmlCache(
+  request: NextRequest,
+  response: NextResponse,
+  resolved: { siteId: string; slug: string; passwordEnabled: boolean },
+) {
+  const { pathname } = request.nextUrl;
+  if (isVersionedMetaAsset(pathname)) return;
+  if (resolved.passwordEnabled) {
+    privateNoStore(response);
+    return;
+  }
+  // Do not set shared CDN cache headers on middleware continuations. Next may
+  // turn the request into a 307 RSC flight and copy them onto the redirect.
 }
 
 function nextWithoutClientPath(
@@ -81,9 +108,11 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get("host");
   const { pathname, search } = request.nextUrl;
 
+  const rscRedirect = rscPreflightRedirect(request);
+
   if (pathname === "/_next/image") {
     const src = request.nextUrl.searchParams.get("url") ?? "";
-    if (src.includes("/api/assets/")) {
+    if (rejectsNextImageSource(src, request.nextUrl.origin)) {
       return new NextResponse("Published assets cannot use the optimizer", {
         status: 400,
       });
@@ -98,6 +127,11 @@ export async function middleware(request: NextRequest) {
     appUrl: env.NEXT_PUBLIC_APP_URL,
     rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
   });
+
+  if (rscRedirect) {
+    if (pathname.startsWith("/s/")) return rscRedirect;
+    if (!onAppHost && !blockedOnTenantHost(pathname)) return rscRedirect;
+  }
 
   if (onAppHost && pathname.startsWith("/s/")) {
     if (
@@ -121,11 +155,7 @@ export async function middleware(request: NextRequest) {
     });
     if (slug) {
       const resolved = await resolveHost(slug);
-      if (resolved?.passwordEnabled) {
-        response.headers.set("Cache-Control", "private, no-store");
-      } else if (resolved && maySharePublicHtml(request)) {
-        publicCache(response, resolved.siteId, resolved.slug);
-      }
+      if (resolved) applyLiveHtmlCache(request, response, resolved);
     }
     return response;
   }
@@ -161,11 +191,7 @@ export async function middleware(request: NextRequest) {
     if (clientHost) headers.set(CLIENT_HOST_HEADER, clientHost);
     headers.set(SLUG_HEADER, resolved.slug);
     const response = NextResponse.rewrite(url, { request: { headers } });
-    if (resolved.passwordEnabled) {
-      response.headers.set("Cache-Control", "private, no-store");
-    } else if (maySharePublicHtml(request)) {
-      publicCache(response, resolved.siteId, resolved.slug);
-    }
+    applyLiveHtmlCache(request, response, resolved);
     return response;
   }
 

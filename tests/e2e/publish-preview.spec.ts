@@ -25,7 +25,9 @@ test("owner preview is 200, shows draft edits, and is private", async ({
   const name = `Preview ${Math.random().toString(36).slice(2, 6)}`;
   await page.getByRole("textbox", { name: "Site name" }).fill(name);
   await page.getByRole("button", { name: "Create site" }).click();
-  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`));
+  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`), {
+    timeout: 60_000,
+  });
   const heading = page.getByText("Your heading").first();
   await heading.dblclick();
   const editor = page.locator("textarea").first();

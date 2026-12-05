@@ -9,6 +9,15 @@ export function liveBasePath(
   return tenant ? "" : `/s/${slug}`;
 }
 
+function metaRelativePath(
+  basePath: string,
+  segment: string,
+  query: string,
+): string {
+  if (basePath === "") return `/${segment}?${query}`;
+  return `${segment}?${query}`;
+}
+
 export function generatedIconPath(
   basePath: string,
   _slug: string,
@@ -17,8 +26,7 @@ export function generatedIconPath(
 ) {
   const params = new URLSearchParams({ v: publishId });
   if (size) params.set("size", String(size));
-  const suffix = `icon?${params}`;
-  return basePath === "" ? `/${suffix}` : `${basePath}/${suffix}`;
+  return metaRelativePath(basePath, "icon", params.toString());
 }
 
 export function generatedOgPath(
@@ -26,8 +34,8 @@ export function generatedOgPath(
   _slug: string,
   publishId: string,
 ) {
-  const suffix = `opengraph-image?v=${publishId}`;
-  return basePath === "" ? `/${suffix}` : `${basePath}/${suffix}`;
+  const params = new URLSearchParams({ v: publishId });
+  return metaRelativePath(basePath, "opengraph-image", params.toString());
 }
 
 export function canonicalHostForLive(

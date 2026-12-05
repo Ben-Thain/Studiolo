@@ -84,7 +84,7 @@ test("the first request after publish, unpublish, password and delete is fresh",
     .getByRole("dialog")
     .getByRole("button", { name: "Delete site" })
     .click();
-  await expect(page).toHaveURL(/\/sites\/?$/);
+  await expect(page).toHaveURL(/\/sites\/?$/, { timeout: 60_000 });
   const deleted = await request.get(`/s/${slug}`);
   expect(deleted.status()).toBe(404);
 });

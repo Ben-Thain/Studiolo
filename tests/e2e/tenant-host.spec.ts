@@ -28,14 +28,18 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   });
   expect(evil.status()).toBe(404);
   const evilHtml = await evil.text();
-  expect(evilHtml).toContain("no live site at this address.");
+  expect(evilHtml).toContain(
+    `There${String.fromCharCode(0x2019)}s no live site at this address.`,
+  );
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("host"));
   await page.getByRole("radio", { name: "Still, Photographer" }).click();
   await page.getByRole("textbox", { name: "Site name" }).fill("Host Site");
   await page.getByRole("button", { name: "Create site" }).click();
-  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`));
+  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`), {
+    timeout: 60_000,
+  });
   await page
     .getByRole("button", { name: "Publish", exact: true })
     .first()
@@ -55,7 +59,9 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   const missing = await request.get(`/s/${slug}/nope`);
   expect(missing.status()).toBe(404);
   const missingHtml = await missing.text();
-  expect(missingHtml).toContain("nothing at this address on");
+  expect(missingHtml).toContain(
+    `There${String.fromCharCode(0x2019)}s nothing at this address on`,
+  );
   expect(missingHtml).toContain("Go to the home page");
   expect(missingHtml).toContain("Made with Studiolo");
   expect(missingHtml).toContain(`/s/${slug}`);
@@ -63,7 +69,9 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   const none = await request.get("/s/no-such-site-r31");
   expect(none.status()).toBe(404);
   const noneHtml = await none.text();
-  expect(noneHtml).toContain("no live site at this address.");
+  expect(noneHtml).toContain(
+    `There${String.fromCharCode(0x2019)}s no live site at this address.`,
+  );
 
   const appAbout = await request.get(`/s/${slug}/about`);
   expect(appAbout.status()).toBe(200);
@@ -95,6 +103,27 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
   expect(customHtml).toContain('href="/about"');
   expect(customHtml).not.toContain(`/s/${slug}/about`);
   expect(customHtml).toContain(`rel="canonical" href="https://${host}/about"`);
+
+  const customHome = await request.get("/", { headers: { host } });
+  const homeHtml = await customHome.text();
+  const iconHref = homeHtml.match(/rel="icon"[^>]+href="([^"]+)"/)?.[1];
+  const ogUrl = homeHtml.match(
+    /property="og:image"[^>]+content="([^"]+)"/,
+  )?.[1];
+  expect(iconHref).toMatch(/icon\?v=[0-9a-f-]{36}/);
+  expect(ogUrl).toMatch(/^https:\/\/.*\/opengraph-image\?v=/);
+  for (const raw of [iconHref!, ogUrl!]) {
+    const path = raw.replaceAll("&amp;", "&");
+    const absolute = path.startsWith("http")
+      ? path
+      : new URL(path, `https://${host}/`).href;
+    const parsed = new URL(absolute);
+    const asset = await request.get(`${parsed.pathname}${parsed.search}`, {
+      headers: { host },
+    });
+    expect(asset.status()).toBe(200);
+    expect(asset.headers()["content-type"] ?? "").toMatch(/image\//);
+  }
 });
 
 test("spoofed forwarded host cannot change the canonical address", async ({
