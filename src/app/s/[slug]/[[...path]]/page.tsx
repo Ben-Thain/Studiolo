@@ -4,6 +4,12 @@ import { headers } from "next/headers";
 import { isAppHost } from "@/lib/auth/routes";
 import { getPublicEnv } from "@/lib/env";
 import { resolveHost } from "@/lib/publish/host-map";
+import {
+  canonicalHostForLive,
+  generatedIconPath,
+  generatedOgPath,
+  liveBasePath,
+} from "@/lib/publish/live-metadata";
 import { TENANT_HEADER, TENANT_QUERY } from "@/lib/publish/tenant-host";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
@@ -36,29 +42,37 @@ function canonicalHref(base: URL, pagePath: string): string {
 
 function metadataBaseFor(
   live: NonNullable<Awaited<ReturnType<typeof getLiveSiteBySlug>>>,
+  canonicalHost: string | null,
 ) {
   const address = canonicalAddress(
     { slug: live.slug },
-    live.canonicalHost
-      ? { hostname: live.canonicalHost, status: "connected" }
+    canonicalHost
+      ? { hostname: canonicalHost, status: "connected" }
       : null,
   );
   return new URL(addressUrl(address));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, path } = await params;
-  const live = await getLiveSiteBySlug(slug);
-  if (!live)
-    return { title: "Not found", robots: { index: false, follow: false } };
+async function requestContext(slug: string, query: Record<string, string | string[] | undefined>) {
   const requestHeaders = await headers();
+  const env = getPublicEnv();
+  const host = requestHeaders.get("host")?.split(":")[0]?.trim() ?? "";
+  const onAppHost = isAppHost(host, {
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+    rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
+  });
   const forwarded = requestHeaders
     .get("x-forwarded-host")
     ?.split(",")[0]
     ?.split(":")[0]
     ?.trim();
-  const env = getPublicEnv();
-  let canonicalHost = live.canonicalHost;
+  const tenant =
+    !onAppHost &&
+    (requestHeaders.get(TENANT_HEADER) === "1" ||
+      query[TENANT_QUERY] === "1");
+  const basePath = liveBasePath(onAppHost, tenant, slug);
+  let resolvedSlug: string | null = null;
+  let resolvedCanonical: string | null = null;
   if (
     forwarded &&
     !isAppHost(forwarded, {
@@ -67,9 +81,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     })
   ) {
     const resolved = await resolveHost(forwarded);
-    canonicalHost = resolved?.canonicalHost || forwarded;
+    resolvedSlug = resolved?.slug ?? null;
+    resolvedCanonical = resolved?.canonicalHost ?? null;
   }
-  const metadataBase = metadataBaseFor({ ...live, canonicalHost });
+  return {
+    requestHeaders,
+    basePath,
+    forwarded,
+    resolvedSlug,
+    resolvedCanonical,
+  };
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { slug, path } = await params;
+  const live = await getLiveSiteBySlug(slug);
+  if (!live)
+    return { title: "Not found", robots: { index: false, follow: false } };
+  const query = (await searchParams) ?? {};
+  const ctx = await requestContext(slug, query);
+  const canonicalHost = canonicalHostForLive(
+    live,
+    ctx.resolvedSlug,
+    ctx.resolvedCanonical,
+  );
+  const metadataBase = metadataBaseFor(live, canonicalHost);
   if (live.passwordEnabled) {
     return {
       metadataBase,
@@ -92,8 +128,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : snapshot.seo.title || snapshot.name;
   const og = snapshot.seo.ogImage?.url;
   const favicon = snapshot.seo.favicon?.url;
-  const generatedIcon = "icon";
-  const generatedOg = "opengraph-image";
+  const v = live.publishId;
+  const icon32 = generatedIconPath(ctx.basePath, slug, v);
+  const icon180 = generatedIconPath(ctx.basePath, slug, v, 180);
+  const icon512 = generatedIconPath(ctx.basePath, slug, v, 512);
+  const generatedOg = generatedOgPath(ctx.basePath, slug, v);
   return {
     metadataBase,
     title,
@@ -113,9 +152,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? { icon: favicon }
       : {
           icon: [
-            { url: generatedIcon, sizes: "32x32" },
-            { url: `${generatedIcon}?size=180`, sizes: "180x180" },
-            { url: `${generatedIcon}?size=512`, sizes: "512x512" },
+            { url: icon32, sizes: "32x32" },
+            { url: icon180, sizes: "180x180" },
+            { url: icon512, sizes: "512x512" },
           ],
         },
     robots: { index: true, follow: true },
@@ -143,15 +182,10 @@ export default async function PublicSitePage({ params, searchParams }: Props) {
   const page = live.snapshot.pages.find((item) => item.path === wanted);
   if (!page) notFound();
 
-  const requestHeaders = await headers();
   const query = (await searchParams) ?? {};
-  const tenantFlag = query[TENANT_QUERY];
-  const basePath =
-    requestHeaders.get(TENANT_HEADER) === "1" || tenantFlag === "1"
-      ? ""
-      : `/s/${live.slug}`;
-  // Counts cache misses only. A CDN or data-cache hit never reaches this.
-  if (shouldCountPageView(requestHeaders)) {
+  const ctx = await requestContext(slug, query);
+
+  if (shouldCountPageView(ctx.requestHeaders)) {
     try {
       const admin = createAdminClient();
       await admin.rpc("increment_page_views", {
@@ -167,7 +201,7 @@ export default async function PublicSitePage({ params, searchParams }: Props) {
     <PublicSiteRenderer
       snapshot={live.snapshot}
       pageId={page.id}
-      basePath={basePath}
+      basePath={ctx.basePath}
       creditHref={studioloCreditHref(live.slug)}
     />
   );

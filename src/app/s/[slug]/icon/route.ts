@@ -1,3 +1,4 @@
+import { publishedMetaAssetHeaders } from "@/lib/publish/asset-cache";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,15 @@ export async function GET(
 ) {
   const { slug } = await context.params;
   const live = await getLiveSiteBySlug(slug);
-  if (!live) {
+  const url = new URL(request.url);
+  const version = url.searchParams.get("v");
+  if (!live || !version || version !== live.publishId) {
     return new Response("Not found", { status: 404 });
   }
-  const sizeParam = Number(new URL(request.url).searchParams.get("size"));
+  if (live.passwordEnabled) {
+    return new Response("Not found", { status: 404 });
+  }
+  const sizeParam = Number(url.searchParams.get("size"));
   const size = sizeParam === 180 || sizeParam === 512 ? sizeParam : 32;
   const letter = (live.snapshot.name.trim()[0] || "S")
     .toUpperCase()
@@ -28,8 +34,7 @@ export async function GET(
   return new Response(letterIcon(letter, size), {
     headers: {
       "Content-Type": "image/svg+xml",
-      "Cache-Control": "public, max-age=3600",
-      "Vercel-Cache-Tag": `site:${live.siteId}`,
+      ...publishedMetaAssetHeaders(live.siteId),
     },
   });
 }
