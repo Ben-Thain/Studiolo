@@ -12,12 +12,10 @@ import { PublicSiteView } from "./public-site-view";
 export function PublicSiteRenderer({
   snapshot,
   pageId,
-  breakpoint = "desktop",
   basePath,
 }: {
   snapshot: SiteSnapshot;
   pageId: string;
-  breakpoint?: "desktop" | "mobile";
   /** App-host prefix (`/s/slug`) or empty on custom domains. */
   basePath: string;
 }) {
@@ -32,7 +30,6 @@ export function PublicSiteRenderer({
       navTitles={navTitlesFromSnapshot(snapshot)}
       navPages={navPages}
       pageTitle={page?.title ?? snapshot.name}
-      breakpoint={breakpoint}
       framed={false}
       onPageLink={(id) => {
         const target = snapshot.pages.find((item) => item.id === id);

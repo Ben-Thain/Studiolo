@@ -20,19 +20,25 @@ export function PublicSiteView({
   navTitles: string[];
   navPages?: { id: string; title: string }[];
   pageTitle: string;
-  breakpoint: "desktop" | "mobile";
+  /** Omit to render both layouts and switch at 900px. */
+  breakpoint?: "desktop" | "mobile";
   onPageLink?: (pageId: string) => void;
   resolveAsset?: (assetId: string | null) => string | undefined;
   framed?: boolean;
   showCredit?: boolean;
 }) {
-  const width = breakpoint === "desktop" ? DESIGN_WIDTH : 393;
+  const framedWidth =
+    breakpoint === "mobile"
+      ? 393
+      : breakpoint === "desktop"
+        ? DESIGN_WIDTH
+        : undefined;
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <div className="flex flex-1 flex-col items-center">
         <div
           className="w-full shrink-0"
-          style={{ maxWidth: breakpoint === "desktop" ? width : 393 }}
+          style={framedWidth ? { maxWidth: framedWidth } : undefined}
         >
           <CanvasPreview
             sections={sections}
