@@ -9,6 +9,7 @@ import {
   setSitePasswordEnabled,
 } from "@/app/(app)/sites/[siteId]/actions/settings";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { CopyField } from "@/components/ui/copy-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
@@ -49,6 +50,68 @@ function domainLabel(domain: SiteDomain) {
   return AREA_COPY.notConnected;
 }
 
+async function copyUrl(url: string) {
+  const write = navigator.clipboard.writeText(url);
+  try {
+    await Promise.race([
+      write,
+      new Promise((_, reject) => {
+        window.setTimeout(() => reject(new Error("clipboard timeout")), 300);
+      }),
+    ]);
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = url;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+}
+
+function LiveActions({ url, tall }: { url: string; tall: boolean }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const height = tall ? "h-12" : "h-10";
+  return (
+    <div className="grid grid-cols-2 gap-2 p-4">
+      <button
+        type="button"
+        className={cn(
+          "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
+          height,
+        )}
+        onClick={() => {
+          setCopied(true);
+          void copyUrl(url);
+        }}
+      >
+        <Icon name={copied ? "check" : "copy"} size={16} />
+        {copied ? "Copied" : SITES_COPY.copyLink}
+      </button>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener"
+        className={cn(
+          "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
+          height,
+        )}
+      >
+        <Icon name="external" size={16} />
+        {SITES_COPY.viewLive}
+      </a>
+    </div>
+  );
+}
+
 function PublishBody({
   site,
   passwordOn,
@@ -57,6 +120,7 @@ function PublishBody({
   error,
   liveFlash,
   onPublish,
+  placement,
 }: {
   site: PublishSiteProps;
   passwordOn: boolean;
@@ -65,6 +129,7 @@ function PublishBody({
   error: string | null;
   liveFlash: boolean;
   onPublish: () => void;
+  placement: "popover" | "sheet";
 }) {
   const sub = site.lastPublishedAt
     ? PUBLISH_COPY.lastPublished(
@@ -72,6 +137,7 @@ function PublishBody({
       )
     : PUBLISH_COPY.neverPublished(site.studioloAddress);
   const host = site.address;
+  const sheet = placement === "sheet";
 
   if (liveFlash) {
     return (
@@ -79,7 +145,7 @@ function PublishBody({
         <PopoverSection>
           <p className="inline-flex items-start gap-2 text-sm leading-5 font-medium text-ink">
             <Icon
-              name="check"
+              name="check-circle"
               size={16}
               className="mt-0.5 shrink-0 text-ink-2"
             />
@@ -90,54 +156,57 @@ function PublishBody({
             {passwordOn ? PUBLISH_COPY.passwordOnSuffix : ""}
           </p>
         </PopoverSection>
-        <div className="flex flex-col gap-2 p-4">
-          <CopyField
-            value={site.url}
-            size="desktop"
-            label={SITES_COPY.copyLink}
-          />
-          <a
-            href={site.url}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex h-8 items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
-          >
-            <Icon name="external" size={14} />
-            {SITES_COPY.viewLive}
-          </a>
-        </div>
+        <LiveActions url={site.url} tall={sheet} />
       </>
     );
   }
 
   return (
     <>
-      <PopoverSection>
-        <p className="text-sm leading-5 font-medium text-ink">
-          {PUBLISH_COPY.title(site.name)}
-        </p>
-        <p className="mt-1 text-xs leading-4 text-ink-3">{sub}</p>
-      </PopoverSection>
+      {sheet ? null : (
+        <PopoverSection>
+          <p className="text-sm leading-5 font-medium text-ink">
+            {PUBLISH_COPY.title(site.name)}
+          </p>
+          <p className="mt-1 text-xs leading-4 text-ink-3">{sub}</p>
+        </PopoverSection>
+      )}
       <PopoverSection>
         <Field label="Live at">
-          <CopyField value={host} size="desktop" label="Live at" />
+          <CopyField
+            value={host}
+            size={sheet ? "touch" : "desktop"}
+            label="Live at"
+          />
         </Field>
-        <PopoverRow label={PUBLISH_COPY.domain}>
+        <PopoverRow
+          label={PUBLISH_COPY.domain}
+          className={sheet ? "h-14" : undefined}
+        >
           <Link
             href={`/sites/${site.id}/settings/domain`}
+            data-publish-row="domain"
             className="text-ink hover:text-ink-hover"
           >
             {domainLabel(site.domain)}
           </Link>
         </PopoverRow>
-        <PopoverRow label={AREA_COPY.studioloAddress}>
-          <span className="tabular whitespace-nowrap">
-            {site.studioloAddress}
-          </span>
-        </PopoverRow>
+        {sheet ? null : (
+          <PopoverRow label={AREA_COPY.studioloAddress}>
+            <span className="tabular whitespace-nowrap">
+              {site.studioloAddress}
+            </span>
+          </PopoverRow>
+        )}
       </PopoverSection>
       <PopoverSection>
-        <div className="flex items-center justify-between">
+        <div
+          data-publish-row="password"
+          className={cn(
+            "flex items-center justify-between",
+            sheet ? "h-14" : "h-10",
+          )}
+        >
           <span className="text-xs leading-4 font-medium text-ink-2">
             {AREA_COPY.password}
           </span>
@@ -147,7 +216,7 @@ function PublishBody({
               checked={passwordOn}
               onChange={onPasswordOn}
               label={AREA_COPY.password}
-              size="desktop"
+              size={sheet ? "touch" : "desktop"}
             />
           </span>
         </div>
@@ -161,7 +230,12 @@ function PublishBody({
         </div>
       ) : null}
       <div className="p-4">
-        <Button size="lg" className="w-full" loading={busy} onClick={onPublish}>
+        <Button
+          size={sheet ? "touch" : "lg"}
+          className="w-full"
+          loading={busy}
+          onClick={onPublish}
+        >
           {SITES_COPY.publish}
         </Button>
       </div>
@@ -268,6 +342,7 @@ export function PublishControl({
       error={error}
       liveFlash={liveFlash}
       onPublish={() => void runPublish()}
+      placement={placement}
     />
   );
 
@@ -296,8 +371,8 @@ export function PublishControl({
             title={PUBLISH_COPY.title(site.name)}
             meta={
               site.lastPublishedAt
-                ? formatPublishAt(new Date(site.lastPublishedAt))
-                : undefined
+                ? `Last published ${formatPublishAt(new Date(site.lastPublishedAt))}`
+                : PUBLISH_COPY.neverPublished(site.studioloAddress)
             }
           >
             {panel}

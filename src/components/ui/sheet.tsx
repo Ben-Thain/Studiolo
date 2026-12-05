@@ -239,12 +239,12 @@ export function Sheet({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-end">
+    <div className="fixed inset-y-0 left-0 z-40 flex w-screen max-w-[100vw] items-end overflow-x-hidden">
       <div
         className="absolute inset-0 bg-[var(--scrim)]"
         onMouseDown={() => onClose?.()}
       />
-      <div className="relative w-full">{panel}</div>
+      <div className="relative w-full max-w-[100vw] min-w-0">{panel}</div>
     </div>,
     document.body,
   );

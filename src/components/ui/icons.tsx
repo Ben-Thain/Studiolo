@@ -7,6 +7,7 @@ export type IconName =
   | "chevron-left"
   | "chevron-right"
   | "check"
+  | "check-circle"
   | "lock"
   | "copy"
   | "trash"
@@ -57,6 +58,19 @@ const glyphs: Record<IconName, ReactNode> = {
   "chevron-left": <Stroke d="M10 3.25 5.25 8 10 12.75" />,
   "chevron-right": <Stroke d="M6 3.25 10.75 8 6 12.75" />,
   check: <Stroke d="M3.25 8.25 6.5 11.5 12.75 4.5" />,
+  "check-circle": (
+    <>
+      <circle
+        cx="8"
+        cy="8"
+        r="5.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <Stroke d="M5.6 8.15 7.2 9.75 10.55 6.4" />
+    </>
+  ),
   lock: (
     <>
       <Stroke d="M5.25 7.25V5.75a2.75 2.75 0 0 1 5.5 0v1.5" />

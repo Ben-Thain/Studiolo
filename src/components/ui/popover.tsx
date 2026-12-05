@@ -90,12 +90,16 @@ export function PopoverSection({
 export function PopoverRow({
   label,
   children,
+  className,
 }: {
   label: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex h-10 items-center justify-between gap-4">
+    <div
+      className={cn("flex h-10 items-center justify-between gap-4", className)}
+    >
       <span className="shrink-0 text-xs leading-4 font-medium text-ink-2">
         {label}
       </span>
