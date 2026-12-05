@@ -67,10 +67,12 @@ export function PagesBoard({
     | { kind: "delete"; pageId: string }
     | null
   >(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const retry = useRef<(() => Promise<void>) | null>(null);
   const orderBeforeLift = useRef<string[] | null>(null);
   const dragging = useRef<string | null>(null);
   const orderRef = useRef(order);
+  const liftedRef = useRef<string | null>(null);
 
   const pages = useMemo(() => {
     const byId = new Map(doc.pages.map((page) => [page.id, page]));
@@ -82,6 +84,26 @@ export function PagesBoard({
   useEffect(() => {
     orderRef.current = order;
   }, [order]);
+
+  useEffect(() => {
+    liftedRef.current = lifted;
+  }, [lifted]);
+
+  useEffect(() => {
+    boardRef.current?.setAttribute("data-pages-ready", "true");
+  }, []);
+
+  function focusGrip(pageId: string) {
+    const buttons = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        `button[data-reorder-id="${pageId}"]`,
+      ),
+    ];
+    const visible = buttons.find(
+      (button) => button.getClientRects().length > 0,
+    );
+    visible?.focus();
+  }
 
   useEffect(() => {
     if (lifted || dragging.current) return;
@@ -124,38 +146,45 @@ export function PagesBoard({
   }
 
   function moveLifted(delta: number) {
-    if (!lifted) return;
-    setOrder((current) => {
-      const index = current.indexOf(lifted);
-      const next = index + delta;
-      if (index < 0 || next < 0 || next >= current.length) return current;
-      const copy = [...current];
-      const [id] = copy.splice(index, 1);
-      copy.splice(next, 0, id);
-      const page = doc.pages.find((item) => item.id === id);
-      if (page) {
-        setLive(`${page.title}, position ${next + 1} of ${copy.length}`);
-      }
-      return copy;
-    });
+    const id = liftedRef.current;
+    if (!id) return;
+    const current = orderRef.current;
+    const index = current.indexOf(id);
+    const next = index + delta;
+    if (index < 0 || next < 0 || next >= current.length) return;
+    const copy = [...current];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(next, 0, moved);
+    orderRef.current = copy;
+    setOrder(copy);
+    const page = doc.pages.find((item) => item.id === moved);
+    if (page) setLive(`${page.title}, position ${next + 1} of ${copy.length}`);
+    queueMicrotask(() => focusGrip(id));
   }
 
   async function dropLifted() {
-    if (!lifted) return;
-    const page = doc.pages.find((item) => item.id === lifted);
-    const index = order.indexOf(lifted);
+    const id = liftedRef.current;
+    if (!id) return;
+    const current = orderRef.current;
+    const page = doc.pages.find((item) => item.id === id);
+    const index = current.indexOf(id);
+    liftedRef.current = null;
     setLifted(null);
     orderBeforeLift.current = null;
     if (page) announce(page, index, "dropped");
     const saved = sortedPages(doc).map((item) => item.id);
-    if (saved.join() === order.join()) return;
-    await run({ type: "reorderPages", pageId: lifted, sortOrder: index });
+    if (saved.join() === current.join()) return;
+    await run({ type: "reorderPages", pageId: id, sortOrder: index });
   }
 
   function cancelLift() {
-    if (!lifted) return;
+    if (!liftedRef.current) return;
     const previous = orderBeforeLift.current;
-    if (previous) setOrder(previous);
+    if (previous) {
+      orderRef.current = previous;
+      setOrder(previous);
+    }
+    liftedRef.current = null;
     setLifted(null);
     orderBeforeLift.current = null;
     setLive("Reorder cancelled");
@@ -164,13 +193,14 @@ export function PagesBoard({
   function onGripKey(page: EditorPage, event: KeyboardEvent) {
     if (event.key === " ") {
       event.preventDefault();
-      if (lifted === page.id) {
+      if (liftedRef.current === page.id) {
         void dropLifted();
         return;
       }
-      orderBeforeLift.current = order;
+      orderBeforeLift.current = orderRef.current;
+      liftedRef.current = page.id;
       setLifted(page.id);
-      announce(page, order.indexOf(page.id), "lifted");
+      announce(page, orderRef.current.indexOf(page.id), "lifted");
       return;
     }
     if (event.key === "Escape") {
@@ -264,7 +294,7 @@ export function PagesBoard({
   );
 
   return (
-    <>
+    <div ref={boardRef}>
       <PageHead
         size="responsive"
         title={AREA_COPY.pagesTitle}
@@ -464,7 +494,7 @@ export function PagesBoard({
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -497,6 +527,7 @@ function Grip({
     <button
       type="button"
       aria-label={`Reorder ${page.title}`}
+      data-reorder-id={page.id}
       aria-grabbed={lifted}
       disabled={disabled}
       onKeyDown={onKeyDown}
