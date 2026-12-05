@@ -3,6 +3,7 @@ import {
   assetHostMatches,
   blockedAssetHeaders,
   publishedAssetHeaders,
+  publishedMetaAssetHeaders,
 } from "@/lib/publish/asset-cache";
 
 const site = "11111111-1111-4111-8111-111111111111";
@@ -13,6 +14,15 @@ describe("published asset cache", () => {
     expect(publishedAssetHeaders(site)).toEqual({
       "Cache-Control": "public, max-age=3600",
       "CDN-Cache-Control": "public, max-age=31536000, immutable",
+      "Vercel-Cache-Tag": `site:${site}`,
+    });
+  });
+
+  it("caches generated OG and letter icons immutably with the site tag", () => {
+    const immutable = "public, max-age=31536000, immutable";
+    expect(publishedMetaAssetHeaders(site)).toEqual({
+      "Cache-Control": immutable,
+      "CDN-Cache-Control": immutable,
       "Vercel-Cache-Tag": `site:${site}`,
     });
   });

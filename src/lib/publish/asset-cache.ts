@@ -14,6 +14,16 @@ export function publishedAssetHeaders(siteId: string): Record<string, string> {
   };
 }
 
+/** OG and letter icons are keyed by publish id and purged with the site tag. */
+export function publishedMetaAssetHeaders(siteId: string): Record<string, string> {
+  const immutable = "public, max-age=31536000, immutable";
+  return {
+    "Cache-Control": immutable,
+    "CDN-Cache-Control": immutable,
+    "Vercel-Cache-Tag": `site:${siteId}`,
+  };
+}
+
 /** 403 and 404 must not be stored by a shared cache. */
 export function blockedAssetHeaders(): Record<string, string> {
   return { "Cache-Control": PRIVATE_CACHE };
