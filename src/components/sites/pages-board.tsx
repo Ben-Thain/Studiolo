@@ -172,6 +172,7 @@ export function PagesBoard({
     setLifted(null);
     orderBeforeLift.current = null;
     if (page) announce(page, index, "dropped");
+    queueMicrotask(() => focusGrip(id));
     const saved = sortedPages(doc).map((item) => item.id);
     if (saved.join() === current.join()) return;
     await run({ type: "reorderPages", pageId: id, sortOrder: index });
@@ -210,7 +211,7 @@ export function PagesBoard({
     }
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
-      if (lifted !== page.id) return;
+      if (liftedRef.current !== page.id) return;
       moveLifted(event.key === "ArrowUp" ? -1 : 1);
     }
   }

@@ -226,13 +226,8 @@ test.describe("pages", () => {
     await expect(page.locator("table [data-page-row]").first()).toContainText(
       "Contact",
     );
-    await expect(async () => {
-      if (!(await live.innerText()).includes("dropped")) {
-        await grip.focus();
-        await page.keyboard.press("Space");
-      }
-      await expect(live).toContainText("Contact dropped", { timeout: 1000 });
-    }).toPass();
+    await page.keyboard.press("Space");
+    await expect(live).toContainText("Contact dropped");
     await page.getByRole("link", { name: "Open editor" }).click();
     const labels = await pickerLabels(page);
     expect(labels[0]).toBe("Contact");
