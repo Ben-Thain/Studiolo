@@ -93,3 +93,31 @@ test("settings saves the name, password, social image and opens delete", async (
   ).toBeVisible();
   await expect(page.getByLabel(`Type ${renamed} to confirm`)).toBeVisible();
 });
+
+test("the social image preview fills its card on Riverton House", async ({
+  page,
+}) => {
+  const tokenHash = `ok.${Buffer.from("sam@example.com").toString("base64url")}`;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    `/auth/callback?token_hash=${tokenHash}&type=magiclink&next=${encodeURIComponent("/sites/5a000000-0000-4000-8000-000000000011/settings")}`,
+  );
+  await expect(page).toHaveURL(
+    "/sites/5a000000-0000-4000-8000-000000000011/settings",
+  );
+  await page
+    .locator('input[type="file"][aria-label="Social image"]')
+    .setInputFiles(path.join(FIXTURES, "wide.jpg"));
+  const card = page.locator("[data-og-preview]");
+  const image = card.locator("img");
+  await expect(image).toBeVisible();
+  const cardWidth = await card.evaluate((node) => node.clientWidth);
+  const imageWidth = await image.evaluate(
+    (node) => node.getBoundingClientRect().width,
+  );
+  expect(Math.abs(imageWidth - cardWidth)).toBeLessThanOrEqual(1);
+  const footer = page.getByRole("button", { name: "Delete site" });
+  const box = await footer.boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
+  await expect(page.getByRole("button", { name: "Unpublish" })).toBeVisible();
+});

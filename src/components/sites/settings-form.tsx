@@ -526,13 +526,13 @@ export function SettingsForm(props: SettingsFormProps) {
                 className="mt-2 overflow-hidden rounded-control border border-line"
                 data-og-preview=""
               >
-                <div className="aspect-[1.91/1] max-h-[140px] bg-fill-hover">
+                <div className="h-[160px] w-full bg-fill-hover">
                   {ogUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={ogUrl}
                       alt=""
-                      className="size-full object-cover"
+                      className="h-[160px] w-full object-cover"
                     />
                   ) : null}
                 </div>
