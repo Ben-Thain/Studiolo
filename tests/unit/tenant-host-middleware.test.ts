@@ -76,5 +76,6 @@ describe("tenant host middleware", () => {
     expect(liveRequestHeaders(spoofed, true).get("x-studiolo-tenant")).toBe(
       "1",
     );
+    expect(liveRequestHeaders(spoofed).get("x-studiolo-method")).toBe("GET");
   });
 });

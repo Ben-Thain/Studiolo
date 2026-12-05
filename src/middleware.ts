@@ -7,6 +7,7 @@ import {
   isAuthRoute,
 } from "@/lib/auth/routes";
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
+import { METHOD_HEADER } from "@/lib/publish/page-view";
 import { resolveHostLookupKey, TENANT_HEADER } from "@/lib/publish/tenant-host";
 import {
   PATH_HEADER,
@@ -20,6 +21,8 @@ export function liveRequestHeaders(request: NextRequest, tenant = false) {
   const headers = new Headers(request.headers);
   headers.delete(PATH_HEADER);
   headers.delete(TENANT_HEADER);
+  headers.delete(METHOD_HEADER);
+  headers.set(METHOD_HEADER, request.method);
   if (tenant) headers.set(TENANT_HEADER, "1");
   return headers;
 }
