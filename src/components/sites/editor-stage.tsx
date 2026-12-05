@@ -461,6 +461,20 @@ export function EditorStage({
             }
           : snapped.box;
       px = roundPxBox(px, unitX, ROW_UNIT_PX);
+      if (
+        mode.kind === "move" &&
+        px.y < 0 &&
+        mode.sectionId &&
+        frameNow instanceof HTMLElement
+      ) {
+        const under = sectionAtPoint(frameNow, clientX, clientY);
+        if (
+          under?.dataset.sectionId === mode.sectionId &&
+          under.dataset.siteWide !== "true"
+        ) {
+          px = { ...px, y: 0 };
+        }
+      }
       livePx.current = px;
       const frame = frameRef.current;
       let moveToId: string | null = null;
