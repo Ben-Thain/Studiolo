@@ -189,28 +189,34 @@ export function LockedInput({
 
 export function InputWithSuffix({
   value,
+  prefix,
   suffix,
   size,
   touch = false,
   onChange,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
-  Sized & { suffix: ReactNode }) {
+  Sized & { prefix?: ReactNode; suffix?: ReactNode }) {
   return (
     <div
       className={cn(
-        "flex items-center rounded-control border border-line bg-bg pr-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[rgba(10,10,10,0.4)]",
+        "flex items-center rounded-control border border-line bg-bg px-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[rgba(10,10,10,0.4)]",
         props["aria-invalid"] && "border-error",
         heightClass(resolveSize(size, touch)),
       )}
     >
+      {prefix ? <span className="shrink-0 text-ink-3">{prefix}</span> : null}
       <input
         value={value}
         onChange={onChange}
-        className="h-full min-w-0 flex-1 bg-transparent px-3 text-ink outline-none placeholder:text-ink-3"
+        className={cn(
+          "h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-3",
+          prefix ? "pl-2" : "",
+          suffix ? "pr-2" : "",
+        )}
         {...props}
       />
-      <span className="shrink-0 text-ink-3">{suffix}</span>
+      {suffix ? <span className="shrink-0 text-ink-3">{suffix}</span> : null}
     </div>
   );
 }

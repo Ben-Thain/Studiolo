@@ -307,7 +307,7 @@ export function SettingsForm(props: SettingsFormProps) {
           </Button>
         }
       />
-      <div className="grid max-w-[944px] gap-x-12 gap-y-8 min-[900px]:grid-cols-2">
+      <div className="grid max-w-[944px] gap-x-12 gap-y-6 min-[900px]:grid-cols-2">
         <div>
           <section aria-labelledby="settings-general">
             <h2
@@ -337,9 +337,8 @@ export function SettingsForm(props: SettingsFormProps) {
                   <InputWithSuffix
                     aria-label={AREA_COPY.studioloAddress}
                     value={slug}
-                    suffix={
-                      props.addressParts.after || props.addressParts.before
-                    }
+                    prefix={props.addressParts.before || undefined}
+                    suffix={props.addressParts.after || undefined}
                     maxLength={40}
                     autoCapitalize="none"
                     spellCheck={false}
@@ -423,7 +422,7 @@ export function SettingsForm(props: SettingsFormProps) {
             </div>
           </section>
 
-          <section aria-labelledby="settings-password" className="mt-8">
+          <section aria-labelledby="settings-password" className="mt-6">
             <h2
               id="settings-password"
               className="text-sm leading-5 font-medium text-ink"
@@ -513,7 +512,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 className="mt-2 overflow-hidden rounded-control border border-line"
                 data-og-preview=""
               >
-                <div className="aspect-[1.91/1] bg-fill-hover">
+                <div className="aspect-[1.91/1] max-h-[140px] bg-fill-hover">
                   {ogUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -633,7 +632,7 @@ export function SettingsForm(props: SettingsFormProps) {
         </div>
       ) : null}
 
-      <div className="mt-8 flex max-w-[944px] items-center gap-4 border-t border-line pt-4">
+      <div className="mt-6 flex max-w-[944px] items-center gap-4 border-t border-line pt-3">
         {props.live ? (
           <Button type="button" variant="secondary" size="sm" disabled>
             {AREA_COPY.unpublish}
