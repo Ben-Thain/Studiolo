@@ -27,6 +27,8 @@ export function parseSiteSnapshot(value: unknown): SiteSnapshot | null {
     seo: seo as SiteSnapshot["seo"],
     pages: pages as SiteSnapshot["pages"],
     siteWide: siteWide as SiteSnapshot["siteWide"],
-    fonts: Array.isArray(row.fonts) ? (row.fonts as SiteSnapshot["fonts"]) : ["Inter"],
+    fonts: Array.isArray(row.fonts)
+      ? (row.fonts as SiteSnapshot["fonts"])
+      : ["Inter"],
   };
 }

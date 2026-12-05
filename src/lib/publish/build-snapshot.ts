@@ -120,7 +120,9 @@ async function copyPublishAssets(
     .in("id", [...assetIds]);
   if (rows.error) throw new Error("Could not publish assets.");
   for (const row of rows.data ?? []) {
-    const ext = row.path.includes(".") ? row.path.slice(row.path.lastIndexOf(".")) : ".webp";
+    const ext = row.path.includes(".")
+      ? row.path.slice(row.path.lastIndexOf("."))
+      : ".webp";
     const dest = `${siteId}/published/${publishId}/${row.id}${ext}`;
     const { error } = await bucket.copy(row.path, dest);
     if (error) throw new Error("Could not publish assets.");
@@ -196,10 +198,10 @@ export async function buildAndStoreSnapshot(
       title: seoTitle,
       description: seoDescription,
       ogImage: site.ogAssetId
-        ? assetMap.get(site.ogAssetId) ?? undefined
+        ? (assetMap.get(site.ogAssetId) ?? undefined)
         : undefined,
       favicon: site.faviconAssetId
-        ? assetMap.get(site.faviconAssetId) ?? undefined
+        ? (assetMap.get(site.faviconAssetId) ?? undefined)
         : undefined,
     },
     pages,

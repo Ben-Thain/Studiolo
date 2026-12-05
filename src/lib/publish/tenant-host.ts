@@ -10,7 +10,12 @@ function hostOnly(value: string): string {
  */
 export function resolveHostLookupKey(
   host: string | null | undefined,
-  env: Pick<PublicEnv, "NEXT_PUBLIC_APP_URL" | "NEXT_PUBLIC_ROOT_DOMAIN" | "NEXT_PUBLIC_WILDCARD_READY"> = getPublicEnv(),
+  env: Pick<
+    PublicEnv,
+    | "NEXT_PUBLIC_APP_URL"
+    | "NEXT_PUBLIC_ROOT_DOMAIN"
+    | "NEXT_PUBLIC_WILDCARD_READY"
+  > = getPublicEnv(),
 ): string | null {
   if (!host) return null;
   const value = hostOnly(host);

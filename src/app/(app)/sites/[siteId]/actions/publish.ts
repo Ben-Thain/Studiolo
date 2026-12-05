@@ -96,7 +96,8 @@ export async function unpublishSite(siteId: string): Promise<UnpublishResult> {
       .from("sites")
       .update({ live_publish_id: null })
       .eq("id", siteId);
-    if (updated.error) return { ok: false, error: PUBLISH_COPY.unpublishFailed };
+    if (updated.error)
+      return { ok: false, error: PUBLISH_COPY.unpublishFailed };
     await invalidateSiteCaches(siteId);
     return { ok: true };
   } catch {
