@@ -210,6 +210,7 @@ export async function buildAndStoreSnapshot(
       elements: siteWideElements,
     },
     fonts: fontsInDoc(doc),
+    draftRevision: site.draftRevision,
   };
 
   return snapshot;

@@ -4,7 +4,11 @@ import { canonicalAddress, addressUrl } from "@/lib/addresses";
 import { requireUser } from "@/lib/auth/session";
 import { buildAndStoreSnapshot } from "@/lib/publish/build-snapshot";
 import { loadDraftForPublish } from "@/lib/publish/load-draft";
-import { pruneOldPublishes } from "@/lib/publish/prune";
+import {
+  shouldSkipSameDraft,
+  snapshotDraftRevision,
+} from "@/lib/publish/publish-guard";
+import { pruneOldPublishes, removePublishStorage } from "@/lib/publish/prune";
 import { PUBLISH_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { invalidateSiteCaches } from "@/lib/sites/hooks";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,30 +38,38 @@ export async function publishSite(siteId: string): Promise<PublishResult> {
     await assertOwner(siteId);
     const user = await requireUser();
     const admin = createAdminClient();
-    const since = new Date(Date.now() - 2000).toISOString();
+    const { site, doc } = await loadDraftForPublish(siteId);
     const liveNow = await admin
       .from("sites")
       .select("live_publish_id, slug")
       .eq("id", siteId)
       .single();
-    const recent = await admin
-      .from("site_publishes")
-      .select("id")
-      .eq("site_id", siteId)
-      .gte("created_at", since);
-    if (
-      liveNow.data?.live_publish_id &&
-      recent.data?.some((row) => row.id === liveNow.data?.live_publish_id)
-    ) {
-      const { data: domain } = await admin
-        .from("domains")
-        .select("hostname, status")
-        .eq("site_id", siteId)
+    const seenLiveId = liveNow.data?.live_publish_id ?? null;
+    if (seenLiveId) {
+      const livePublish = await admin
+        .from("site_publishes")
+        .select("created_at, snapshot")
+        .eq("id", seenLiveId)
         .maybeSingle();
-      const address = canonicalAddress({ slug: liveNow.data.slug }, domain);
-      return { ok: true, url: addressUrl(address), address };
+      if (
+        shouldSkipSameDraft({
+          liveCreatedAt: livePublish.data?.created_at ?? null,
+          liveDraftRevision: snapshotDraftRevision(livePublish.data?.snapshot),
+          draftRevision: site.draftRevision,
+        })
+      ) {
+        const { data: domain } = await admin
+          .from("domains")
+          .select("hostname, status")
+          .eq("site_id", siteId)
+          .maybeSingle();
+        const address = canonicalAddress(
+          { slug: liveNow.data?.slug ?? site.slug },
+          domain,
+        );
+        return { ok: true, url: addressUrl(address), address };
+      }
     }
-    const { site, doc } = await loadDraftForPublish(siteId);
     const publishId = crypto.randomUUID();
     const publishedAt = new Date().toISOString();
     const snapshot = await buildAndStoreSnapshot(
@@ -85,31 +97,7 @@ export async function publishSite(siteId: string): Promise<PublishResult> {
     });
     if (inserted.error) return { ok: false, error: PUBLISH_COPY.failed };
 
-    const preexisting = new Set((recent.data ?? []).map((row) => row.id));
-    const raced = await admin
-      .from("site_publishes")
-      .select("id")
-      .eq("site_id", siteId)
-      .gte("created_at", since)
-      .order("created_at", { ascending: true })
-      .order("id", { ascending: true });
-    const winner = raced.data?.find((row) => !preexisting.has(row.id))?.id;
-    if (winner && winner !== publishId) {
-      await admin.from("site_publishes").delete().eq("id", publishId);
-      const address = canonicalAddress(
-        { slug: current.data.slug },
-        (
-          await admin
-            .from("domains")
-            .select("hostname, status")
-            .eq("site_id", siteId)
-            .maybeSingle()
-        ).data,
-      );
-      return { ok: true, url: addressUrl(address), address };
-    }
-
-    const updated = await admin
+    let claim = admin
       .from("sites")
       .update({
         live_publish_id: publishId,
@@ -118,7 +106,21 @@ export async function publishSite(siteId: string): Promise<PublishResult> {
         slug_locked_at: current.data.slug_locked_at ?? publishedAt,
       })
       .eq("id", siteId);
-    if (updated.error) return { ok: false, error: PUBLISH_COPY.failed };
+    claim = seenLiveId
+      ? claim.eq("live_publish_id", seenLiveId)
+      : claim.is("live_publish_id", null);
+    const updated = await claim.select("id");
+    if (updated.error || !updated.data?.length) {
+      await removePublishStorage(admin, siteId, publishId);
+      await admin.from("site_publishes").delete().eq("id", publishId);
+      const { data: domain } = await admin
+        .from("domains")
+        .select("hostname, status")
+        .eq("site_id", siteId)
+        .maybeSingle();
+      const address = canonicalAddress({ slug: current.data.slug }, domain);
+      return { ok: true, url: addressUrl(address), address };
+    }
 
     await pruneOldPublishes(admin, siteId, publishId);
     await invalidateSiteCaches(siteId);

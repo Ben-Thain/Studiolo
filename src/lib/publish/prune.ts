@@ -7,6 +7,20 @@ const KEEP = 10;
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+/** Delete the copied files for one publish. Storage has no real folders. */
+export async function removePublishStorage(
+  admin: Admin,
+  siteId: string,
+  publishId: string,
+): Promise<void> {
+  const bucket = admin.storage.from(BUCKET);
+  const prefix = `${siteId}/published/${publishId}`;
+  const listed = await bucket.list(prefix, { limit: 1000 });
+  if (listed.data?.length) {
+    await bucket.remove(listed.data.map((file) => `${prefix}/${file.name}`));
+  }
+}
+
 export async function pruneOldPublishes(
   admin: Admin,
   siteId: string,
@@ -19,13 +33,8 @@ export async function pruneOldPublishes(
     .order("created_at", { ascending: false });
   if (error || !data) return;
   const stale = data.slice(KEEP).filter((row) => row.id !== livePublishId);
-  const bucket = admin.storage.from(BUCKET);
   for (const row of stale) {
-    const prefix = `${siteId}/published/${row.id}`;
-    const listed = await bucket.list(prefix, { limit: 1000 });
-    if (listed.data?.length) {
-      await bucket.remove(listed.data.map((file) => `${prefix}/${file.name}`));
-    }
+    await removePublishStorage(admin, siteId, row.id);
     await admin.from("site_publishes").delete().eq("id", row.id);
   }
 }

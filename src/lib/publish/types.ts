@@ -40,6 +40,8 @@ export type SiteSnapshot = {
   slug: string;
   name: string;
   publishedAt: string;
+  /** Draft revision this snapshot was built from. Absent on older publishes. */
+  draftRevision?: number;
   seo: {
     title: string;
     description: string;

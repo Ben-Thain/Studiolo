@@ -33,5 +33,8 @@ export function parseSiteSnapshot(
     fonts: Array.isArray(row.fonts)
       ? (row.fonts as SiteSnapshot["fonts"])
       : ["Inter"],
+    ...(typeof row.draftRevision === "number"
+      ? { draftRevision: row.draftRevision }
+      : {}),
   };
 }
