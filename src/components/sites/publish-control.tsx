@@ -79,13 +79,13 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
     const timer = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  const height = tall ? "h-12" : "h-10";
+  const height = tall ? "h-11" : "h-8";
   return (
     <div className="grid grid-cols-2 gap-2 p-4">
       <button
         type="button"
         className={cn(
-          "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
+          "inline-flex items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
           height,
         )}
         onClick={() => {
@@ -101,7 +101,7 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
         target="_blank"
         rel="noopener"
         className={cn(
-          "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
+          "inline-flex items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
           height,
         )}
       >
@@ -182,6 +182,7 @@ function PublishBody({
         <PopoverRow
           label={PUBLISH_COPY.domain}
           className={sheet ? "h-14" : undefined}
+          labelClassName={sheet ? "text-base leading-6 text-ink" : undefined}
         >
           <Link
             href={`/sites/${site.id}/settings/domain`}
@@ -207,7 +208,13 @@ function PublishBody({
             sheet ? "h-14" : "h-10",
           )}
         >
-          <span className="text-xs leading-4 font-medium text-ink-2">
+          <span
+            className={
+              sheet
+                ? "text-base leading-6 font-medium text-ink"
+                : "text-xs leading-4 font-medium text-ink-2"
+            }
+          >
             {AREA_COPY.password}
           </span>
           <span className="inline-flex items-center gap-2 text-sm text-ink">
@@ -363,6 +370,7 @@ export function PublishControl({
           </Button>
           <Sheet
             open={sheetOpen}
+            initialFocus="title"
             onClose={() => {
               setSheetOpen(false);
               setLiveFlash(false);

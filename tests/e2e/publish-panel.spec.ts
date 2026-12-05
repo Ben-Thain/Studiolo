@@ -46,6 +46,32 @@ async function expectSheetFits(page: Page) {
     "font-size",
     "16px",
   );
+  const labelSize = await sheet
+    .locator("[data-publish-row='domain']")
+    .evaluate((node) => {
+      const row = node.parentElement?.parentElement;
+      const label = row?.querySelector(":scope > span");
+      return label ? getComputedStyle(label).fontSize : "";
+    });
+  expect(labelSize).toBe("16px");
+  const passwordSize = await sheet
+    .locator("[data-publish-row='password']")
+    .evaluate((node) => {
+      const label = node.querySelector(":scope > span");
+      return label ? getComputedStyle(label).fontSize : "";
+    });
+  expect(passwordSize).toBe("16px");
+  const liveAt = sheet.getByRole("textbox", { name: "Live at" });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.activeElement?.getAttribute("aria-label") ?? "",
+      ),
+    )
+    .not.toBe("Live at");
+  expect(
+    await liveAt.evaluate((node) => (node as HTMLInputElement).scrollLeft),
+  ).toBe(0);
   await sheet
     .getByRole("button", { name: "Publish", exact: true })
     .click({ trial: true });
@@ -74,6 +100,8 @@ test("publish panel matches the published state and the mobile sheet", async ({
   const copyBox = await copy.boundingBox();
   const viewBox = await view.boundingBox();
   expect(Math.abs((copyBox?.y ?? 0) - (viewBox?.y ?? 1))).toBeLessThan(2);
+  expect(Math.round(copyBox?.height ?? 0)).toBe(32);
+  expect(Math.round(viewBox?.height ?? 0)).toBe(32);
   const url = await view.getAttribute("href");
   await copy.click();
   await expect(dialog.getByRole("button", { name: "Copied" })).toBeVisible();

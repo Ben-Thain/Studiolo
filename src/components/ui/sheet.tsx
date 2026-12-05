@@ -19,6 +19,8 @@ type SheetProps = {
   meta?: string;
   children?: ReactNode;
   inline?: boolean;
+  /** Focus the title instead of the first field. */
+  initialFocus?: "title" | "auto";
 };
 
 function reducedMotion() {
@@ -38,6 +40,7 @@ function SheetPanel({
   handleRef,
   offset,
   snapping,
+  focusTitle,
 }: {
   title: string;
   meta?: string;
@@ -48,6 +51,7 @@ function SheetPanel({
   handleRef?: Ref<HTMLDivElement>;
   offset?: number;
   snapping?: boolean;
+  focusTitle?: boolean;
 }) {
   return (
     <div
@@ -74,7 +78,9 @@ function SheetPanel({
         </div>
         <h2
           id={labelledBy}
-          className="mt-1 text-lg leading-6 font-medium text-ink"
+          tabIndex={focusTitle ? -1 : undefined}
+          data-autofocus={focusTitle ? "" : undefined}
+          className="mt-1 text-lg leading-6 font-medium text-ink outline-none"
         >
           {title}
         </h2>
@@ -100,6 +106,7 @@ export function Sheet({
   meta,
   children,
   inline = false,
+  initialFocus = "auto",
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
@@ -230,6 +237,7 @@ export function Sheet({
       handleRef={inline ? undefined : handleRef}
       offset={offset}
       snapping={snapping}
+      focusTitle={initialFocus === "title"}
     >
       {children}
     </SheetPanel>
