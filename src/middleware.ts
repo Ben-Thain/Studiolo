@@ -9,19 +9,40 @@ import {
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import {
+  PATH_HEADER,
   redirectKeepingCookies,
   updateSession,
 } from "@/lib/supabase/middleware";
 
 // Prompt 03: session refresh and auth guards on app hosts and app routes only.
 // Prompt 09: tenant-host rewrites for live sites.
+function requestWithoutClientPath(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.delete(PATH_HEADER);
+  return headers;
+}
+
+function nextWithoutClientPath(request: NextRequest) {
+  return NextResponse.next({
+    request: { headers: requestWithoutClientPath(request) },
+  });
+}
+
+/** App screens and APIs are not served on a tenant or custom host. */
+export function blockedOnTenantHost(pathname: string): boolean {
+  if (pathname.startsWith("/api/assets/")) return false;
+  if (pathname.startsWith("/api/")) return true;
+  if (pathname === "/") return false;
+  return isAppRoute(pathname);
+}
+
 export async function middleware(request: NextRequest) {
   const env = getPublicEnv();
   const host = request.headers.get("host");
   const { pathname, search } = request.nextUrl;
 
   if (pathname.startsWith("/api/assets/")) {
-    return NextResponse.next();
+    return nextWithoutClientPath(request);
   }
 
   const onAppHost = isAppHost(host, {
@@ -31,7 +52,7 @@ export async function middleware(request: NextRequest) {
 
   if (onAppHost && pathname.startsWith("/s/")) {
     const slug = pathname.split("/")[2];
-    const response = NextResponse.next();
+    const response = nextWithoutClientPath(request);
     if (slug) {
       const resolved = await resolveHostInMiddleware(slug);
       if (resolved?.passwordEnabled) {
@@ -43,24 +64,27 @@ export async function middleware(request: NextRequest) {
 
   if (!onAppHost) {
     const lookup = resolveHostLookupKey(host, env);
-    if (lookup) {
-      const resolved = await resolveHostInMiddleware(lookup);
-      if (resolved) {
-        const url = request.nextUrl.clone();
-        const extra =
-          pathname === "/"
-            ? ""
-            : pathname.endsWith("/")
-              ? pathname.slice(0, -1)
-              : pathname;
-        url.pathname = `/s/${resolved.slug}${extra}`;
-        return NextResponse.rewrite(url);
-      }
+    const resolved = lookup ? await resolveHostInMiddleware(lookup) : null;
+    if (!resolved) {
+      return new NextResponse(null, { status: 404 });
     }
-    return NextResponse.next();
+    if (blockedOnTenantHost(pathname)) {
+      return new NextResponse(null, { status: 404 });
+    }
+    const url = request.nextUrl.clone();
+    const extra =
+      pathname === "/"
+        ? ""
+        : pathname.endsWith("/")
+          ? pathname.slice(0, -1)
+          : pathname;
+    url.pathname = `/s/${resolved.slug}${extra}`;
+    return NextResponse.rewrite(url, {
+      request: { headers: requestWithoutClientPath(request) },
+    });
   }
 
-  if (!isAppRoute(pathname)) return NextResponse.next();
+  if (!isAppRoute(pathname)) return nextWithoutClientPath(request);
 
   const { response, user } = await updateSession(request);
   if (pathname.includes("/preview/")) {

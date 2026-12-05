@@ -68,9 +68,7 @@ export default async function PublicSitePage({ params }: Props) {
   if (!live) notFound();
 
   const wanted = publicPath(pathSegments);
-  const page =
-    live.snapshot.pages.find((item) => item.path === wanted) ??
-    live.snapshot.pages.find((item) => item.isHome);
+  const page = live.snapshot.pages.find((item) => item.path === wanted);
   if (!page) notFound();
 
   if (live.passwordEnabled) {

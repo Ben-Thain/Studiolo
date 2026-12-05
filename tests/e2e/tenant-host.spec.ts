@@ -1,0 +1,54 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const UUID = "[0-9a-f-]{36}";
+
+function uniqueEmail(tag: string) {
+  return `${tag}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@example.com`;
+}
+
+async function signIn(page: Page, email: string) {
+  const tokenHash = `ok.${Buffer.from(email).toString("base64url")}`;
+  await page.goto(
+    `/auth/callback?token_hash=${tokenHash}&type=magiclink&next=${encodeURIComponent("/sites")}`,
+  );
+}
+
+test("unknown hosts, app routes on a custom domain, and unknown paths are 404", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const customSites = await request.get("/sites", {
+    headers: { host: "rivertonhouse.example.com" },
+  });
+  expect(customSites.status()).toBe(404);
+
+  const evil = await request.get("/login", {
+    headers: { host: "evil.example" },
+  });
+  expect(evil.status()).toBe(404);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("host"));
+  await page.getByRole("radio", { name: "Still, Photographer" }).click();
+  await page.getByRole("textbox", { name: "Site name" }).fill("Host Site");
+  await page.getByRole("button", { name: "Create site" }).click();
+  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`));
+  await page
+    .getByRole("button", { name: "Publish", exact: true })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  const address = await dialog
+    .getByRole("textbox", { name: "Live at" })
+    .inputValue();
+  const slug = address.split("/s/").pop()?.trim();
+  if (!slug) throw new Error(address);
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(dialog.getByText("Published just now.")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  expect((await request.get(`/s/${slug}`)).status()).toBe(200);
+  expect((await request.get(`/s/${slug}/nope`)).status()).toBe(404);
+});

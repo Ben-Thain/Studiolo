@@ -10,7 +10,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { persistSiteDraft } from "@/app/(app)/sites/[siteId]/editor/actions";
+import { persistSiteDraft } from "@/app/(app)/sites/[siteId]/(areas)/editor/actions";
 import { applyCommand, type EditorCommand } from "@/editor/commands";
 import { snapshotDoc, upsertChanges } from "@/editor/changes";
 import type { DraftChanges } from "@/editor/schema";
