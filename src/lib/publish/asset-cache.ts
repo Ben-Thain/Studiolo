@@ -15,7 +15,9 @@ export function publishedAssetHeaders(siteId: string): Record<string, string> {
 }
 
 /** OG and letter icons are keyed by publish id and purged with the site tag. */
-export function publishedMetaAssetHeaders(siteId: string): Record<string, string> {
+export function publishedMetaAssetHeaders(
+  siteId: string,
+): Record<string, string> {
   const immutable = "public, max-age=31536000, immutable";
   return {
     "Cache-Control": immutable,

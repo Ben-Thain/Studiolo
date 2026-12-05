@@ -1,10 +1,7 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import {
-  dangerouslyDeleteByTag,
-  getCache,
-} from "@vercel/functions";
+import { dangerouslyDeleteByTag, getCache } from "@vercel/functions";
 import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";

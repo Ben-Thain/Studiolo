@@ -46,14 +46,15 @@ function metadataBaseFor(
 ) {
   const address = canonicalAddress(
     { slug: live.slug },
-    canonicalHost
-      ? { hostname: canonicalHost, status: "connected" }
-      : null,
+    canonicalHost ? { hostname: canonicalHost, status: "connected" } : null,
   );
   return new URL(addressUrl(address));
 }
 
-async function requestContext(slug: string, query: Record<string, string | string[] | undefined>) {
+async function requestContext(
+  slug: string,
+  query: Record<string, string | string[] | undefined>,
+) {
   const requestHeaders = await headers();
   const env = getPublicEnv();
   const host = requestHeaders.get("host")?.split(":")[0]?.trim() ?? "";
@@ -68,8 +69,7 @@ async function requestContext(slug: string, query: Record<string, string | strin
     ?.trim();
   const tenant =
     !onAppHost &&
-    (requestHeaders.get(TENANT_HEADER) === "1" ||
-      query[TENANT_QUERY] === "1");
+    (requestHeaders.get(TENANT_HEADER) === "1" || query[TENANT_QUERY] === "1");
   const basePath = liveBasePath(onAppHost, tenant, slug);
   let resolvedSlug: string | null = null;
   let resolvedCanonical: string | null = null;
@@ -93,7 +93,10 @@ async function requestContext(slug: string, query: Record<string, string | strin
   };
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
   const { slug, path } = await params;
   const live = await getLiveSiteBySlug(slug);
   if (!live)

@@ -9,15 +9,12 @@ export async function transformPublishedAsset(
 ): Promise<{ body: Buffer; contentType: string } | null> {
   if (!wParam) return null;
   const width = allowedImageWidth(Number(wParam));
-  const quality = Math.min(
-    100,
-    Math.max(1, Number(qParam ?? 75) || 75),
-  );
+  const quality = Math.min(100, Math.max(1, Number(qParam ?? 75) || 75));
   const acceptLower = (accept ?? "").toLowerCase();
   const preferAvif = acceptLower.includes("image/avif");
   const preferWebp = !preferAvif && acceptLower.includes("image/webp");
 
-  let pipeline = sharp(input).rotate().resize(width, undefined, {
+  const pipeline = sharp(input).rotate().resize(width, undefined, {
     withoutEnlargement: true,
   });
   if (preferAvif) {

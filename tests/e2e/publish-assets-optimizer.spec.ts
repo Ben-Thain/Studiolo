@@ -90,7 +90,9 @@ test("live images never use the Next optimizer and honor password, unpublish and
   expect(optLocked.status()).not.toBe(200);
 
   await page.getByRole("switch", { name: "Password" }).click();
-  await expect(page.getByRole("status").getByText("Password off")).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Password off"),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Unpublish" }).click();
   await page

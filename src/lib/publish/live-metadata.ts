@@ -21,7 +21,11 @@ export function generatedIconPath(
   return `${root}/icon?${params}`;
 }
 
-export function generatedOgPath(basePath: string, slug: string, publishId: string) {
+export function generatedOgPath(
+  basePath: string,
+  slug: string,
+  publishId: string,
+) {
   const root = basePath === "" ? "" : basePath || `/s/${slug}`;
   return `${root}/opengraph-image?v=${publishId}`;
 }

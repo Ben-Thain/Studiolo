@@ -2,7 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { liveAssetLoader } from "@/lib/publish/live-asset-loader";
-import { gridPlacement, GRID_TEMPLATE, ROW_UNIT_PX } from "@/lib/publish/site-grid";
+import {
+  gridPlacement,
+  GRID_TEMPLATE,
+  ROW_UNIT_PX,
+} from "@/lib/publish/site-grid";
 import {
   lineHeightForSize,
   mobileFontSize,
@@ -106,7 +110,10 @@ function LiveElement({
       >
         {navPages.map((page) => (
           <li key={page.id}>
-            <Link href={page.href} aria-current={page.current ? "page" : undefined}>
+            <Link
+              href={page.href}
+              aria-current={page.current ? "page" : undefined}
+            >
               {page.title}
             </Link>
           </li>

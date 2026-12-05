@@ -86,7 +86,9 @@ describe("tenant host middleware", () => {
       headers: { host: "127.0.0.1:3000", RSC: "1" },
     });
     const res = await middleware(flight);
-    expect(res.headers.get("cache-control") ?? "").not.toContain("s-maxage=3600");
+    expect(res.headers.get("cache-control") ?? "").not.toContain(
+      "s-maxage=3600",
+    );
   });
 
   it("strips a client-supplied tenant header unless this rewrite sets it", () => {
