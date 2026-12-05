@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { liveAssetLoader } from "@/lib/publish/live-asset-loader";
 import { useEffect, type CSSProperties } from "react";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { Icon } from "@/components/ui/icons";
@@ -154,6 +155,7 @@ function Element({
     if (src?.startsWith("/api/assets/") && asset?.width && asset.height) {
       return (
         <Image
+          loader={liveForm ? liveAssetLoader : undefined}
           src={src}
           alt={String(c.alt ?? "")}
           fill

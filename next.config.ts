@@ -9,13 +9,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
-    // Live-site images are same-origin via /api/assets (prompt 09).
-    // Do not add Supabase Storage to remotePatterns; the bucket is private.
-    localPatterns: [
-      {
-        pathname: "/api/assets/**",
-      },
-    ],
+    // Live-site images use a custom loader to /api/assets (09b-fix1). No /api/assets/**
+    // in localPatterns so /_next/image cannot proxy published assets.
   },
 };
 

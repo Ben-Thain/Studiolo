@@ -6,6 +6,7 @@ import {
   publishedAssetHeaders,
 } from "@/lib/publish/asset-cache";
 import { resolveHost } from "@/lib/publish/host-map";
+import { transformPublishedAsset } from "@/lib/publish/transform-asset";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -98,6 +99,25 @@ export async function GET(
     return blocked(404);
   }
 
+  const raw = Buffer.from(await data.arrayBuffer());
+  const url = new URL(request.url);
+  const transformed = await transformPublishedAsset(
+    raw,
+    url.searchParams.get("w"),
+    url.searchParams.get("q"),
+    request.headers.get("accept"),
+  );
+
+  const siteId = publish.data.site_id;
+  if (transformed) {
+    const headers = {
+      "Content-Type": transformed.contentType,
+      Vary: "Accept",
+      ...publishedAssetHeaders(siteId),
+    };
+    return new NextResponse(new Uint8Array(transformed.body), { headers });
+  }
+
   const type = match.name.endsWith(".webp")
     ? "image/webp"
     : match.name.endsWith(".avif")
@@ -106,10 +126,10 @@ export async function GET(
         ? "image/png"
         : "image/jpeg";
 
-  return new NextResponse(data, {
+  return new NextResponse(new Uint8Array(raw), {
     headers: {
       "Content-Type": type,
-      ...publishedAssetHeaders(publish.data.site_id),
+      ...publishedAssetHeaders(siteId),
     },
   });
 }

@@ -1,61 +1,42 @@
-"use client";
-
-import { CanvasPreview } from "@/components/sites/canvas-preview";
+import { LiveSiteCanvas } from "@/components/sites/live-site-canvas";
 import { StudioloCredit } from "@/components/ui/credit";
+import type { SiteSnapshot } from "@/lib/publish/types";
 import type { CanvasSection } from "@/lib/sites/data";
-import { DESIGN_WIDTH } from "@/lib/editor/stage-coords";
 
 export function PublicSiteView({
   sections,
-  navTitles,
+  snapshot,
   navPages,
   pageTitle,
-  breakpoint,
-  onPageLink,
-  resolveAsset,
-  framed = false,
-  showCredit = true,
+  basePath,
   creditHref,
 }: {
   sections: CanvasSection[];
-  navTitles: string[];
-  navPages?: { id: string; title: string }[];
+  snapshot: SiteSnapshot;
+  navPages: {
+    id: string;
+    title: string;
+    href: string;
+    current?: boolean;
+  }[];
   pageTitle: string;
-  /** Omit to render both layouts and switch at 900px. */
-  breakpoint?: "desktop" | "mobile";
-  onPageLink?: (pageId: string) => void;
-  resolveAsset?: (assetId: string | null) => string | undefined;
-  framed?: boolean;
-  showCredit?: boolean;
+  basePath: string;
   creditHref?: string;
 }) {
-  const framedWidth =
-    breakpoint === "mobile"
-      ? 393
-      : breakpoint === "desktop"
-        ? DESIGN_WIDTH
-        : undefined;
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <div className="flex flex-1 flex-col items-center">
-        <div
-          className="w-full shrink-0"
-          style={framedWidth ? { maxWidth: framedWidth } : undefined}
-        >
-          <CanvasPreview
+        <div className="w-full shrink-0">
+          <LiveSiteCanvas
             sections={sections}
-            navTitles={navTitles}
+            snapshot={snapshot}
+            basePath={basePath}
             navPages={navPages}
-            label={pageTitle}
-            breakpoint={breakpoint}
-            framed={framed}
-            onPageLink={onPageLink}
-            resolveAsset={resolveAsset}
-            liveForm
+            pageTitle={pageTitle}
           />
         </div>
       </div>
-      {showCredit ? <StudioloCredit href={creditHref} /> : null}
+      {creditHref ? <StudioloCredit href={creditHref} /> : null}
     </div>
   );
 }
