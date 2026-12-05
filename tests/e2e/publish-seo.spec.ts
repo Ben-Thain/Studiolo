@@ -20,7 +20,7 @@ async function signIn(page: Page, email: string) {
 }
 
 async function assertPrivate(request: APIRequestContext, path: string) {
-  for (const headers of [{}, { RSC: "1" }] as const) {
+  for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
     const response = await request.get(path, { headers });
     const body = await response.text();
     expect(body).not.toContain("SECRET-TITLE");
