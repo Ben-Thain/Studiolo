@@ -460,17 +460,17 @@ test.describe("free canvas", () => {
       description: `Statement up 200 drawn-landed dx=${((upDrawn.x - upLanded.x) / scale).toFixed(2)} dy=${((upDrawn.y - upLanded.y) / scale).toFixed(2)}`,
     });
 
-    const intro = page.locator('[data-section="Intro"]').first();
-    await intro.scrollIntoViewIfNeeded();
-    const introBox = await intro.boundingBox();
-    if (!introBox) throw new Error("intro");
-    const pad = await intro.evaluate(
+    const introTop = page.locator('[data-section="Intro"]').first();
+    await introTop.scrollIntoViewIfNeeded();
+    const introTopBox = await introTop.boundingBox();
+    if (!introTopBox) throw new Error("intro");
+    const pad = await introTop.evaluate(
       (node) => Number.parseFloat(getComputedStyle(node).paddingTop) || 0,
     );
     const overshoot = elementByName(page, "Statement");
     const overStart = await overshoot.boundingBox();
     if (!overStart) throw new Error("statement overshoot");
-    const targetTop = introBox.y + pad * scale - 10 * scale;
+    const targetTop = introTopBox.y + pad * scale - 10 * scale;
     const ox = overStart.x + 40;
     const oy = overStart.y + 12;
     await page.mouse.move(ox, oy);

@@ -46,6 +46,7 @@ for file in "$root"/supabase/migrations/[0-9][0-9][0-9][0-9]_*.sql; do
   psql "$url" -q -v ON_ERROR_STOP=1 -f "$file"
 done
 psql "$url" -q -v ON_ERROR_STOP=1 -f "$root/supabase/seed.sql"
+E2E_DB_URL="$url" node --experimental-strip-types "$root/scripts/seed-snapshots.ts"
 
 # PostgREST connects as authenticator and switches to anon/authenticated
 # from the JWT role claim, as on hosted Supabase.
