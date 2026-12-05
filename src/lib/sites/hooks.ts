@@ -1,6 +1,7 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
+import { invalidateByTag } from "@vercel/functions";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,6 +24,11 @@ function expire(tag: string) {
 
 export async function invalidateSiteCaches(siteId: string): Promise<void> {
   expire(`site:${siteId}`);
+  try {
+    await invalidateByTag([`site:${siteId}`]);
+  } catch {
+    // Local and dev runs have no Vercel cache to purge.
+  }
   try {
     const admin = createAdminClient();
     const { data: site } = await admin

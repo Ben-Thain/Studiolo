@@ -1,16 +1,32 @@
 import { NextResponse } from "next/server";
+import { getPublicEnv } from "@/lib/env";
+import {
+  assetHostMatches,
+  blockedAssetHeaders,
+  publishedAssetHeaders,
+} from "@/lib/publish/asset-cache";
+import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUCKET = "site-assets";
-const CACHE = "public, max-age=31536000, immutable";
+
+function blocked(status: 403 | 404) {
+  return NextResponse.json(
+    { error: status === 403 ? "Forbidden" : "Not found" },
+    { status, headers: blockedAssetHeaders() },
+  );
+}
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ publishId: string; assetId: string }> },
 ) {
   const { publishId, assetId } = await context.params;
-  if (!/^[0-9a-f-]{36}$/i.test(publishId) || !/^[0-9a-f-]{36}$/i.test(assetId)) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (
+    !/^[0-9a-f-]{36}$/i.test(publishId) ||
+    !/^[0-9a-f-]{36}$/i.test(assetId)
+  ) {
+    return blocked(404);
   }
 
   let admin;
@@ -26,7 +42,25 @@ export async function GET(
     .eq("id", publishId)
     .maybeSingle();
   if (publish.error || !publish.data) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return blocked(404);
+  }
+
+  const lookup = resolveHostLookupKey(
+    request.headers.get("host"),
+    getPublicEnv(),
+  );
+  if (lookup) {
+    const resolved = await admin.rpc("resolve_host", { h: lookup });
+    const resolvedSiteId = resolved.data?.[0]?.site_id ?? null;
+    if (
+      !assetHostMatches({
+        tenantHost: true,
+        resolvedSiteId,
+        publishSiteId: publish.data.site_id,
+      })
+    ) {
+      return blocked(404);
+    }
   }
 
   const site = await admin
@@ -40,10 +74,10 @@ export async function GET(
     site.data.deleted_at ||
     site.data.live_publish_id !== publishId
   ) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return blocked(404);
   }
   if (site.data.password_enabled) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return blocked(403);
   }
 
   const prefix = `${publish.data.site_id}/published/${publishId}`;
@@ -53,29 +87,28 @@ export async function GET(
   });
   const match = listed.data?.find((file) => file.name.startsWith(assetId));
   if (!match) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return blocked(404);
   }
 
   const { data, error } = await admin.storage
     .from(BUCKET)
     .download(`${prefix}/${match.name}`);
   if (error || !data) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return blocked(404);
   }
 
-  const type =
-    match.name.endsWith(".webp")
-      ? "image/webp"
-      : match.name.endsWith(".avif")
-        ? "image/avif"
-        : match.name.endsWith(".png")
-          ? "image/png"
-          : "image/jpeg";
+  const type = match.name.endsWith(".webp")
+    ? "image/webp"
+    : match.name.endsWith(".avif")
+      ? "image/avif"
+      : match.name.endsWith(".png")
+        ? "image/png"
+        : "image/jpeg";
 
   return new NextResponse(data, {
     headers: {
       "Content-Type": type,
-      "Cache-Control": CACHE,
+      ...publishedAssetHeaders(publish.data.site_id),
     },
   });
 }
