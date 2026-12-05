@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { TENANT_HEADER } from "@/lib/publish/tenant-host";
+import { TENANT_HEADER, TENANT_QUERY } from "@/lib/publish/tenant-host";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
 import {
@@ -17,6 +17,7 @@ export const fetchCache = "force-no-store";
 
 type Props = {
   params: Promise<{ slug: string; path?: string[] }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 function publicPath(segments: string[] | undefined): string {
@@ -77,7 +78,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PublicSitePage({ params }: Props) {
+export default async function PublicSitePage({ params, searchParams }: Props) {
   const { slug, path: pathSegments } = await params;
   const live = await getLiveSiteBySlug(slug);
   if (!live) notFound();
@@ -95,8 +96,12 @@ export default async function PublicSitePage({ params }: Props) {
   if (!page) notFound();
 
   const requestHeaders = await headers();
+  const query = (await searchParams) ?? {};
+  const tenantFlag = query[TENANT_QUERY];
   const basePath =
-    requestHeaders.get(TENANT_HEADER) === "1" ? "" : `/s/${live.slug}`;
+    requestHeaders.get(TENANT_HEADER) === "1" || tenantFlag === "1"
+      ? ""
+      : `/s/${live.slug}`;
   if (shouldCountPageView(requestHeaders)) {
     try {
       const admin = createAdminClient();

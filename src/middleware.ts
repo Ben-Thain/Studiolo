@@ -8,7 +8,11 @@ import {
 } from "@/lib/auth/routes";
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
 import { METHOD_HEADER } from "@/lib/publish/page-view";
-import { resolveHostLookupKey, TENANT_HEADER } from "@/lib/publish/tenant-host";
+import {
+  resolveHostLookupKey,
+  TENANT_HEADER,
+  TENANT_QUERY,
+} from "@/lib/publish/tenant-host";
 import {
   PATH_HEADER,
   redirectKeepingCookies,
@@ -84,6 +88,7 @@ export async function middleware(request: NextRequest) {
           ? pathname.slice(0, -1)
           : pathname;
     url.pathname = `/s/${resolved.slug}${extra}`;
+    url.searchParams.set(TENANT_QUERY, "1");
     return NextResponse.rewrite(url, {
       request: { headers: liveRequestHeaders(request, true) },
     });

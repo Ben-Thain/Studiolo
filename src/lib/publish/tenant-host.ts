@@ -1,8 +1,14 @@
+import { isAppHost } from "@/lib/auth/routes";
 import { getPublicEnv, type PublicEnv } from "@/lib/env";
 
 /** Set on tenant and custom-host rewrites. Never trusted from the client. */
 export const TENANT_HEADER = "x-studiolo-tenant";
-import { isAppHost } from "@/lib/auth/routes";
+
+/**
+ * Rewrite query flag. Middleware adds it on a tenant rewrite because the
+ * render request does not always keep the request header.
+ */
+export const TENANT_QUERY = "studioloTenant";
 
 function hostOnly(value: string): string {
   return value.trim().toLowerCase().replace(/\.$/, "").replace(/:\d+$/, "");

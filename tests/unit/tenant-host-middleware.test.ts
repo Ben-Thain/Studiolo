@@ -63,6 +63,9 @@ describe("tenant host middleware", () => {
     expect(home.headers.get("x-middleware-rewrite")).toContain(
       "/s/riverton-house",
     );
+    expect(home.headers.get("x-middleware-rewrite")).toContain(
+      "studioloTenant=1",
+    );
     expect(home.headers.get("x-studiolo-path")).toBeNull();
     const rewritten = liveRequestHeaders(homeRequest, true);
     expect(rewritten.get("x-studiolo-tenant")).toBe("1");
