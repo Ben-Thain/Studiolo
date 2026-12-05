@@ -68,4 +68,10 @@ test("a password-protected site does not publish its SEO metadata", async ({
 
   await assertPrivate(request, `/s/${slug}`);
   await assertPrivate(request, `/s/${slug}/about`);
+
+  const known = await request.get(`/s/${slug}/about`);
+  const unknown = await request.get(`/s/${slug}/no-such-page`);
+  expect(unknown.status()).toBe(known.status());
+  expect(await unknown.text()).toContain("password protected");
+  expect(await known.text()).toContain("password protected");
 });

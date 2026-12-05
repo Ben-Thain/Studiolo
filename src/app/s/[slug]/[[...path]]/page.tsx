@@ -82,10 +82,6 @@ export default async function PublicSitePage({ params }: Props) {
   const live = await getLiveSiteBySlug(slug);
   if (!live) notFound();
 
-  const wanted = publicPath(pathSegments);
-  const page = live.snapshot.pages.find((item) => item.path === wanted);
-  if (!page) notFound();
-
   if (live.passwordEnabled) {
     return (
       <main className="flex min-h-dvh items-center justify-center px-6">
@@ -93,6 +89,10 @@ export default async function PublicSitePage({ params }: Props) {
       </main>
     );
   }
+
+  const wanted = publicPath(pathSegments);
+  const page = live.snapshot.pages.find((item) => item.path === wanted);
+  if (!page) notFound();
 
   const requestHeaders = await headers();
   const basePath =
