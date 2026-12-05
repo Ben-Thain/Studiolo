@@ -14,6 +14,22 @@ function parts(date: Date, timeZone: string | undefined) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+/** "10 Nov, 17:20". */
+export function formatPublishAt(date: Date, timeZone?: string): string {
+  const day = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "numeric",
+    month: "short",
+  }).format(date);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+  return `${day}, ${time}`;
+}
+
 /** "9 Nov". */
 export function formatDayMonth(date: Date, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-GB", {

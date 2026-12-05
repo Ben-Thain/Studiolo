@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { unpublishSite } from "@/app/(app)/sites/[siteId]/actions/publish";
 import {
   saveSiteSettings,
   setSitePassword,
@@ -93,6 +94,7 @@ export function SettingsForm(props: SettingsFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [discardHref, setDiscardHref] = useState<string | null>(null);
   const ogInput = useRef<HTMLInputElement>(null);
   const faviconInput = useRef<HTMLInputElement>(null);
@@ -138,6 +140,18 @@ export function SettingsForm(props: SettingsFormProps) {
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, [dirty]);
+
+  async function unpublish() {
+    setBusy(true);
+    const result = await unpublishSite(props.siteId);
+    setBusy(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    setUnpublishOpen(false);
+    router.refresh();
+  }
 
   async function save() {
     setFormError(null);
@@ -634,7 +648,12 @@ export function SettingsForm(props: SettingsFormProps) {
 
       <div className="mt-6 flex max-w-[944px] items-center gap-4 border-t border-line pt-3">
         {props.live ? (
-          <Button type="button" variant="secondary" size="sm" disabled>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setUnpublishOpen(true)}
+          >
             {AREA_COPY.unpublish}
           </Button>
         ) : null}
@@ -700,6 +719,33 @@ export function SettingsForm(props: SettingsFormProps) {
           </button>
         </div>
       </Dialog>
+
+      <Dialog
+        open={unpublishOpen}
+        onClose={() => setUnpublishOpen(false)}
+        title={AREA_COPY.unpublishTitle(saved.name)}
+        lead={AREA_COPY.unpublishLead(props.host)}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setUnpublishOpen(false)}
+            >
+              {SITES_COPY.cancel}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              loading={busy}
+              onClick={() => void unpublish()}
+            >
+              {AREA_COPY.unpublish}
+            </Button>
+          </>
+        }
+      />
 
       <DeleteSiteDialog
         siteId={props.siteId}

@@ -115,9 +115,10 @@ function Element({
     );
   }
   if (element.type === "image") {
-    const src = resolveAsset?.(
-      typeof c.assetId === "string" ? c.assetId : null,
-    );
+    const asset = c.asset as { url?: string } | undefined;
+    const src =
+      asset?.url ??
+      resolveAsset?.(typeof c.assetId === "string" ? c.assetId : null);
     if (src) {
       return (
         <img

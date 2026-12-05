@@ -6,30 +6,48 @@ import {
   isAppRoute,
   isAuthRoute,
 } from "@/lib/auth/routes";
+import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
+import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 import {
   redirectKeepingCookies,
   updateSession,
 } from "@/lib/supabase/middleware";
 
 // Prompt 03: session refresh and auth guards on app hosts and app routes only.
-// Prompt 09 adds tenant-host routing here. Stays middleware.ts so later prompts
-// extend the same module; Next.js 16 prints a deprecation notice pointing at
-// proxy.ts, and this file still runs. It lives in src/ because the app uses
-// src/app: a root middleware.ts is ignored in that layout (the stage-00 stub
-// never ran). No UI and no service-role code here.
+// Prompt 09: tenant-host rewrites for live sites.
 export async function middleware(request: NextRequest) {
   const env = getPublicEnv();
   const host = request.headers.get("host");
-  if (
-    !isAppHost(host, {
-      appUrl: env.NEXT_PUBLIC_APP_URL,
-      rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
-    })
-  ) {
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname.startsWith("/api/assets/")) {
     return NextResponse.next();
   }
 
-  const { pathname, search } = request.nextUrl;
+  const onAppHost = isAppHost(host, {
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+    rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
+  });
+
+  if (onAppHost && pathname.startsWith("/s/")) {
+    return NextResponse.next();
+  }
+
+  if (!onAppHost) {
+    const lookup = resolveHostLookupKey(host, env);
+    if (lookup) {
+      const resolved = await resolveHostInMiddleware(lookup);
+      if (resolved) {
+        const url = request.nextUrl.clone();
+        const extra =
+          pathname === "/" ? "" : pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+        url.pathname = `/s/${resolved.slug}${extra}`;
+        return NextResponse.rewrite(url);
+      }
+    }
+    return NextResponse.next();
+  }
+
   if (!isAppRoute(pathname)) return NextResponse.next();
 
   const { response, user } = await updateSession(request);
