@@ -40,7 +40,11 @@ export async function middleware(request: NextRequest) {
       if (resolved) {
         const url = request.nextUrl.clone();
         const extra =
-          pathname === "/" ? "" : pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+          pathname === "/"
+            ? ""
+            : pathname.endsWith("/")
+              ? pathname.slice(0, -1)
+              : pathname;
         url.pathname = `/s/${resolved.slug}${extra}`;
         return NextResponse.rewrite(url);
       }
@@ -51,6 +55,9 @@ export async function middleware(request: NextRequest) {
   if (!isAppRoute(pathname)) return NextResponse.next();
 
   const { response, user } = await updateSession(request);
+  if (pathname.includes("/preview/")) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
 
   if (!user && isAuthRoute(pathname)) {
     const nextAction = request.headers.get("next-action");

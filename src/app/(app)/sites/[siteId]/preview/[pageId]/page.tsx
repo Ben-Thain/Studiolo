@@ -22,7 +22,9 @@ export default async function DraftPreviewPage({
   const site = await getSite(siteId);
   const pages = await getSitePages(siteId);
   const sections = await getPageCanvas(siteId, pageId);
-  const navTitles = pages.filter((page) => page.inNav).map((page) => page.title);
+  const navTitles = pages
+    .filter((page) => page.inNav)
+    .map((page) => page.title);
 
   const assetUrls = await loadAssetUrls(siteId, sections);
 
@@ -46,9 +48,7 @@ export default async function DraftPreviewPage({
       navTitles={navTitles}
       desktopSeen={site.desktopLayoutSeenAt !== null}
       mobileSeen={site.mobileLayoutSeenAt !== null}
-      resolveAsset={(assetId) =>
-        assetId ? assetUrls.get(assetId) : undefined
-      }
+      assetUrls={Object.fromEntries(assetUrls)}
     />
   );
 }

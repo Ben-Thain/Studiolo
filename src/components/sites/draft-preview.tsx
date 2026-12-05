@@ -24,7 +24,7 @@ export function DraftPreview({
   navTitles,
   desktopSeen,
   mobileSeen,
-  resolveAsset,
+  assetUrls,
 }: {
   site: PublishSiteProps;
   pages: SitePage[];
@@ -34,18 +34,19 @@ export function DraftPreview({
   navTitles: string[];
   desktopSeen: boolean;
   mobileSeen: boolean;
-  resolveAsset: (assetId: string | null) => string | undefined;
+  assetUrls: Record<string, string>;
 }) {
   const router = useRouter();
   const [layout, setLayout] = useState(initialLayout);
   const page = pages.find((item) => item.id === pageId);
-  const showBanner =
-    layout === "desktop" ? !mobileSeen : !desktopSeen;
+  const showBanner = layout === "desktop" ? !mobileSeen : !desktopSeen;
   const bannerLabel =
     layout === "desktop"
       ? PUBLISH_COPY.mobileNotChecked
       : PUBLISH_COPY.desktopNotChecked;
   const otherLayout = layout === "desktop" ? "mobile" : "desktop";
+  const resolveAsset = (assetId: string | null) =>
+    assetId ? assetUrls[assetId] : undefined;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
