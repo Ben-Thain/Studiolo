@@ -5,6 +5,9 @@ import { canonicalAddress } from "@/lib/addresses";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 type Props = {
   params: Promise<{ slug: string; path?: string[] }>;
 };
@@ -25,7 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: snapshot.seo.title || snapshot.name,
     description: snapshot.seo.description || undefined,
     openGraph: og
-      ? { images: [{ url: og, width: snapshot.seo.ogImage?.width ?? undefined }] }
+      ? {
+          images: [
+            { url: og, width: snapshot.seo.ogImage?.width ?? undefined },
+          ],
+        }
       : undefined,
     icons: favicon ? { icon: favicon } : undefined,
     robots: { index: true, follow: true },
@@ -40,7 +47,7 @@ export default async function PublicSitePage({ params }: Props) {
   const wanted = publicPath(pathSegments);
   const page =
     live.snapshot.pages.find((item) => item.path === wanted) ??
-  live.snapshot.pages.find((item) => item.isHome);
+    live.snapshot.pages.find((item) => item.isHome);
   if (!page) notFound();
 
   if (live.passwordEnabled) {

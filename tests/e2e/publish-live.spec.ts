@@ -30,7 +30,7 @@ async function publishStill(page: Page) {
     .getByRole("textbox", { name: "Live at" })
     .inputValue();
   await dialog.getByRole("button", { name: "Publish" }).click();
-  await expect(dialog.getByText(/Published just now|Live at/)).toBeVisible({
+  await expect(dialog.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
   });
   const slug = address.split("/s/").pop()?.trim();

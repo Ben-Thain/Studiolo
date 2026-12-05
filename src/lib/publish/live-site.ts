@@ -1,6 +1,5 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseSiteSnapshot } from "@/lib/publish/parse-snapshot";
 import type { SiteSnapshot } from "@/lib/publish/types";
@@ -19,9 +18,7 @@ async function loadLiveBySlugRaw(slug: string): Promise<LiveSite | null> {
   const admin = createAdminClient();
   const { data: site, error } = await admin
     .from("sites")
-    .select(
-      "id, slug, live_publish_id, password_enabled, gate_version",
-    )
+    .select("id, slug, live_publish_id, password_enabled, gate_version")
     .eq("slug", slug)
     .is("deleted_at", null)
     .not("live_publish_id", "is", null)
@@ -55,10 +52,11 @@ async function loadLiveBySlugRaw(slug: string): Promise<LiveSite | null> {
   };
 }
 
+/**
+ * Read on every request. A 60s cache kept serving the previous publish, the
+ * unpublished site, or the unlocked pages on the very next visit. Tag
+ * invalidation still runs for anything else keyed by these tags.
+ */
 export function getLiveSiteBySlug(slug: string): Promise<LiveSite | null> {
-  const key = slug.trim().toLowerCase();
-  return unstable_cache(() => loadLiveBySlugRaw(key), ["live-site", key], {
-    revalidate: 60,
-    tags: [`site-slug:${key}`],
-  })();
+  return loadLiveBySlugRaw(slug.trim().toLowerCase());
 }
