@@ -17,6 +17,7 @@ export async function updateSession(
   // Always overwritten here, so a client can't choose it; the guards still
   // pass it through safeNext.
   const headers = new Headers(request.headers);
+  headers.delete(PATH_HEADER);
   headers.set(
     PATH_HEADER,
     `${request.nextUrl.pathname}${request.nextUrl.search}`,

@@ -214,14 +214,18 @@ test.describe("pages", () => {
     );
     await page.goto(`/sites/${siteId}/pages`);
     const live = page.locator("[data-pages-live]");
-    await page
+    await expect(page.locator("[data-pages-ready='true']")).toBeVisible();
+    const grip = page
       .locator("table")
-      .getByRole("button", { name: "Reorder Contact" })
-      .focus();
+      .getByRole("button", { name: "Reorder Contact" });
+    await grip.focus();
     await page.keyboard.press("Space");
     await expect(live).toContainText("Contact lifted");
     await page.keyboard.press("ArrowUp");
     await expect(live).toContainText("position 1 of 2");
+    await expect(page.locator("table [data-page-row]").first()).toContainText(
+      "Contact",
+    );
     await page.keyboard.press("Space");
     await expect(live).toContainText("Contact dropped");
     await page.getByRole("link", { name: "Open editor" }).click();

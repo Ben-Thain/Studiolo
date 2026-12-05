@@ -4,8 +4,8 @@ import { SiteShell } from "@/components/sites/site-shell";
 import { getAccountLine } from "@/lib/home/data";
 import { getSite, getSitePages, homePageOf } from "@/lib/sites/data";
 
-// The site shell for every site area (prompt 04a). getSite 404s for a site
-// that doesn't exist, is soft-deleted or belongs to someone else.
+// The site shell for the site areas. Preview lives outside this route group
+// so it does not depend on a client-supplied path header.
 export default async function SiteLayout({
   children,
   params,
@@ -30,6 +30,9 @@ export default async function SiteLayout({
         passwordOn: site.passwordOn,
         address: site.address,
         url: site.url,
+        studioloAddress: site.studioloAddress,
+        domain: site.domain,
+        lastPublishedAt: site.lastPublishedAt,
       }}
       pages={pages.map(({ id, title }) => ({ id, title }))}
       homePageId={home.id}

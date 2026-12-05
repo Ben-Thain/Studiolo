@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { unpublishSite } from "@/app/(app)/sites/[siteId]/actions/publish";
 import {
   saveSiteSettings,
   setSitePassword,
@@ -93,6 +94,7 @@ export function SettingsForm(props: SettingsFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [discardHref, setDiscardHref] = useState<string | null>(null);
   const ogInput = useRef<HTMLInputElement>(null);
   const faviconInput = useRef<HTMLInputElement>(null);
@@ -138,6 +140,18 @@ export function SettingsForm(props: SettingsFormProps) {
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, [dirty]);
+
+  async function unpublish() {
+    setBusy(true);
+    const result = await unpublishSite(props.siteId);
+    setBusy(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    setUnpublishOpen(false);
+    router.refresh();
+  }
 
   async function save() {
     setFormError(null);
@@ -307,7 +321,7 @@ export function SettingsForm(props: SettingsFormProps) {
           </Button>
         }
       />
-      <div className="grid max-w-[944px] gap-x-12 gap-y-8 min-[900px]:grid-cols-2">
+      <div className="grid max-w-[944px] gap-x-12 gap-y-6 min-[900px]:grid-cols-2">
         <div>
           <section aria-labelledby="settings-general">
             <h2
@@ -337,9 +351,8 @@ export function SettingsForm(props: SettingsFormProps) {
                   <InputWithSuffix
                     aria-label={AREA_COPY.studioloAddress}
                     value={slug}
-                    suffix={
-                      props.addressParts.after || props.addressParts.before
-                    }
+                    prefix={props.addressParts.before || undefined}
+                    suffix={props.addressParts.after || undefined}
                     maxLength={40}
                     autoCapitalize="none"
                     spellCheck={false}
@@ -423,7 +436,7 @@ export function SettingsForm(props: SettingsFormProps) {
             </div>
           </section>
 
-          <section aria-labelledby="settings-password" className="mt-8">
+          <section aria-labelledby="settings-password" className="mt-6">
             <h2
               id="settings-password"
               className="text-sm leading-5 font-medium text-ink"
@@ -513,13 +526,13 @@ export function SettingsForm(props: SettingsFormProps) {
                 className="mt-2 overflow-hidden rounded-control border border-line"
                 data-og-preview=""
               >
-                <div className="aspect-[1.91/1] bg-fill-hover">
+                <div className="h-[160px] w-full bg-fill-hover">
                   {ogUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={ogUrl}
                       alt=""
-                      className="size-full object-cover"
+                      className="h-[160px] w-full object-cover"
                     />
                   ) : null}
                 </div>
@@ -633,9 +646,14 @@ export function SettingsForm(props: SettingsFormProps) {
         </div>
       ) : null}
 
-      <div className="mt-8 flex max-w-[944px] items-center gap-4 border-t border-line pt-4">
+      <div className="mt-6 flex max-w-[944px] items-center gap-4 border-t border-line pt-3">
         {props.live ? (
-          <Button type="button" variant="secondary" size="sm" disabled>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setUnpublishOpen(true)}
+          >
             {AREA_COPY.unpublish}
           </Button>
         ) : null}
@@ -701,6 +719,33 @@ export function SettingsForm(props: SettingsFormProps) {
           </button>
         </div>
       </Dialog>
+
+      <Dialog
+        open={unpublishOpen}
+        onClose={() => setUnpublishOpen(false)}
+        title={AREA_COPY.unpublishTitle(saved.name)}
+        lead={AREA_COPY.unpublishLead(props.host)}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setUnpublishOpen(false)}
+            >
+              {SITES_COPY.cancel}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              loading={busy}
+              onClick={() => void unpublish()}
+            >
+              {AREA_COPY.unpublish}
+            </Button>
+          </>
+        }
+      />
 
       <DeleteSiteDialog
         siteId={props.siteId}

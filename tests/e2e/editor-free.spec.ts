@@ -344,6 +344,208 @@ test.describe("free canvas", () => {
     await drag("About line", { x: 0, y: 60 * scale }, false);
   });
 
+  test("header reject and down-up drops land where they were drawn", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await createStill(page);
+    const scale = await scaleOf(page);
+
+    async function place(name: string) {
+      const element = elementByName(page, name);
+      return element.evaluate((node) => ({
+        section:
+          node.closest("[data-section]")?.getAttribute("data-section") ?? "",
+        row: node.getAttribute("data-row") ?? "",
+        col: node.getAttribute("data-col") ?? "",
+      }));
+    }
+
+    async function rejectOverHeader(name: string, alt: boolean) {
+      const before = await place(name);
+      const element = elementByName(page, name);
+      await page.evaluate((elementName) => {
+        const header = document.querySelector("[data-section='Header']");
+        const node = document.querySelector(`[data-element="${elementName}"]`);
+        header?.scrollIntoView({ block: "start" });
+        if (!(node instanceof HTMLElement)) return;
+        const cap = node.getBoundingClientRect();
+        if (cap.top > window.innerHeight - 48) {
+          const scroller =
+            document.scrollingElement ?? document.documentElement;
+          scroller.scrollTop += cap.bottom - window.innerHeight + 24;
+        }
+      }, name);
+      const header = page.locator('[data-section="Header"]').first();
+      const headerBox = await header.boundingBox();
+      const start = await element.boundingBox();
+      if (!headerBox || headerBox.y < -8 || headerBox.y > 700) {
+        throw new Error(`header offscreen ${headerBox?.y}`);
+      }
+      if (!start || start.y < 0 || start.y > 852) {
+        throw new Error(
+          `${name} offscreen start=${JSON.stringify(start)} header=${JSON.stringify(headerBox)}`,
+        );
+      }
+      if (headerBox.height > 160) {
+        throw new Error(`header tall ${headerBox.height} startY=${start.y}`);
+      }
+      const grabX = start.x + Math.min(40, start.width / 2);
+      const grabY = start.y + Math.min(12, start.height / 2);
+      const pointX = headerBox.x + Math.min(headerBox.width / 2, 120);
+      const pointY = headerBox.y + Math.min(20, headerBox.height / 2);
+      if (alt) await page.keyboard.down("Alt");
+      await page.mouse.move(grabX, grabY);
+      await page.mouse.down();
+      await page.mouse.move(grabX, grabY - 6);
+      await page.evaluate(frames);
+      // A real pointer is cancelled when it leaves this short box. Deliver the
+      // release position, inside the Header, on the drag's pointer id.
+      await page.evaluate(
+        ({ x, y, altKey }) => {
+          window.dispatchEvent(
+            new PointerEvent("pointermove", {
+              clientX: x,
+              clientY: y,
+              pointerId: 1,
+              bubbles: true,
+              altKey,
+            }),
+          );
+        },
+        { x: pointX, y: pointY, altKey: alt },
+      );
+      await page.evaluate(frames);
+      const drawn = await element.boundingBox();
+      if (!drawn) throw new Error(`${name} drawn`);
+      expect(pointY).toBeGreaterThanOrEqual(headerBox.y);
+      expect(pointY).toBeLessThanOrEqual(headerBox.y + headerBox.height);
+      await page.mouse.up();
+      if (alt) await page.keyboard.up("Alt");
+      await page.evaluate(frames);
+      const landed = await element.boundingBox();
+      if (!landed) throw new Error(`${name} landed`);
+      expect(await place(name)).toEqual(before);
+      const dx = (drawn.x - landed.x) / scale;
+      const dy = (drawn.y - landed.y) / scale;
+      test.info().annotations.push({
+        type: "measure",
+        description: `${name} header alt=${alt} drawn-landed dx=${dx.toFixed(2)} dy=${dy.toFixed(2)}`,
+      });
+    }
+
+    await rejectOverHeader("Caption: Atlantic", true);
+    await rejectOverHeader("Caption: Atlantic", false);
+
+    const statement = elementByName(page, "Statement");
+    await statement.scrollIntoViewIfNeeded();
+    const beforeStatement = await place("Statement");
+    const stmtStart = await statement.boundingBox();
+    if (!stmtStart) throw new Error("statement");
+    const sx = stmtStart.x + 40;
+    const sy = stmtStart.y + 12;
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    await page.mouse.move(sx, sy - 200 * scale, { steps: 20 });
+    await page.evaluate(frames);
+    const upDrawn = await statement.boundingBox();
+    if (!upDrawn) throw new Error("statement drawn");
+    await page.mouse.up();
+    await page.evaluate(frames);
+    const upLanded = await statement.boundingBox();
+    if (!upLanded) throw new Error("statement landed");
+    expect(await place("Statement")).toEqual(beforeStatement);
+    test.info().annotations.push({
+      type: "measure",
+      description: `Statement up 200 drawn-landed dx=${((upDrawn.x - upLanded.x) / scale).toFixed(2)} dy=${((upDrawn.y - upLanded.y) / scale).toFixed(2)}`,
+    });
+
+    const introTop = page.locator('[data-section="Intro"]').first();
+    await introTop.scrollIntoViewIfNeeded();
+    const introTopBox = await introTop.boundingBox();
+    if (!introTopBox) throw new Error("intro");
+    const pad = await introTop.evaluate(
+      (node) => Number.parseFloat(getComputedStyle(node).paddingTop) || 0,
+    );
+    const overshoot = elementByName(page, "Statement");
+    const overStart = await overshoot.boundingBox();
+    if (!overStart) throw new Error("statement overshoot");
+    const targetTop = introTopBox.y + pad * scale - 10 * scale;
+    const ox = overStart.x + 40;
+    const oy = overStart.y + 12;
+    await page.mouse.move(ox, oy);
+    await page.mouse.down();
+    await page.mouse.move(ox, oy + (targetTop - overStart.y), { steps: 12 });
+    await page.evaluate(frames);
+    const overDrawn = await overshoot.boundingBox();
+    await page.mouse.up();
+    await page.evaluate(frames);
+    const overLanded = await overshoot.boundingBox();
+    const overPlace = await place("Statement");
+    expect(overPlace.section).toBe("Intro");
+    expect(overPlace.row).toBe("1");
+    if (overDrawn && overLanded) {
+      test.info().annotations.push({
+        type: "measure",
+        description: `Statement overshoot 10 drawn-landed dx=${((overDrawn.x - overLanded.x) / scale).toFixed(2)} dy=${((overDrawn.y - overLanded.y) / scale).toFixed(2)}`,
+      });
+    }
+
+    await rejectOverHeader("About line", false);
+
+    async function land(
+      name: string,
+      byY: number,
+      alt: boolean,
+      label: string,
+    ) {
+      const element = elementByName(page, name);
+      await element.scrollIntoViewIfNeeded();
+      const start = await element.boundingBox();
+      if (!start) throw new Error(name);
+      const x = start.x + 40;
+      const y = start.y + 12;
+      if (alt) await page.keyboard.down("Alt");
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + byY, { steps: 20 });
+      await page.evaluate(frames);
+      const drawn = await element.boundingBox();
+      if (!drawn) throw new Error(`${label} drawn`);
+      await page.mouse.up();
+      if (alt) await page.keyboard.up("Alt");
+      await page.evaluate(frames);
+      const landed = await element.boundingBox();
+      if (!landed) throw new Error(`${label} landed`);
+      const dx = (drawn.x - landed.x) / scale;
+      const dy = (drawn.y - landed.y) / scale;
+      expect(Math.abs(dy)).toBeLessThanOrEqual(4);
+      expect(Math.abs(dx)).toBeLessThanOrEqual(7.2);
+      test.info().annotations.push({
+        type: "measure",
+        description: `${label} drawn-landed dx=${dx.toFixed(2)} dy=${dy.toFixed(2)}`,
+      });
+    }
+
+    await land("Statement", 320, false, "down Intro to Work");
+    const intro = page.locator('[data-section="Intro"]').first();
+    await intro.scrollIntoViewIfNeeded();
+    const introBox = await intro.boundingBox();
+    if (!introBox) throw new Error("intro");
+    const caption = elementByName(page, "Caption: Atlantic");
+    await caption.scrollIntoViewIfNeeded();
+    const capBox = await caption.boundingBox();
+    if (!capBox) throw new Error("caption");
+    await land(
+      "Caption: Atlantic",
+      introBox.y + introBox.height * 0.4 - (capBox.y + 12),
+      false,
+      "up Work to Intro",
+    );
+    await land("About line", 60 * scale, true, "About straddle alt");
+    await land("About line", 24 * scale, false, "near top of section");
+  });
+
   test("drops into the section under the pointer and undo puts it back", async ({
     page,
   }) => {

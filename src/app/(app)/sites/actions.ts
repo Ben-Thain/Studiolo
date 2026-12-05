@@ -434,6 +434,7 @@ export async function deleteSite(siteId: string): Promise<DeleteSiteResult> {
   try {
     await invalidateSiteCaches(siteId);
   } catch (error) {
+    if (process.env.VERCEL === "1") throw error;
     logHookError("invalidateSiteCaches", siteId, error);
   }
 
@@ -513,8 +514,9 @@ export async function restoreSite(siteId: string): Promise<RestoreSiteResult> {
   }
 
   try {
-    await invalidateSiteCaches(siteId);
+    await invalidateSiteCaches(siteId, { previousSlug: site.slug });
   } catch (error) {
+    if (process.env.VERCEL === "1") throw error;
     logHookError("invalidateSiteCaches", siteId, error);
   }
 

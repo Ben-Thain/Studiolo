@@ -35,6 +35,7 @@ import {
   restoreCrashDraft,
 } from "@/lib/editor/persist-client";
 import { useEditorShellSlots } from "./editor-shell-slots";
+import { registerEditorFlush } from "./editor-flush";
 import { prepareImage } from "@/lib/images/prepare";
 import { cn } from "@/lib/utils";
 import type { EditorCommand } from "@/editor/command-types";
@@ -140,10 +141,12 @@ export function EditorDesktop({
         docRef.current = next;
         setDoc(next);
       });
+    registerEditorFlush(() => handle.flush());
     return () => {
       active = false;
       unsub();
       handle.dispose();
+      registerEditorFlush(null);
     };
   }, [initialDoc, siteId]);
 

@@ -109,6 +109,7 @@ export function TemplatePreview({
   const [narrow, setNarrow] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 899px)");
@@ -124,10 +125,12 @@ export function TemplatePreview({
     const apply = () => {
       if (layout === "mobile" || narrow) {
         setScale(1);
+        setReady(true);
         return;
       }
       const inner = Math.max(320, viewport.clientWidth - 192);
       setScale(Math.min(1, inner / DESIGN_WIDTH));
+      setReady(true);
     };
     apply();
     const observer = new ResizeObserver(apply);
@@ -260,6 +263,7 @@ export function TemplatePreview({
         >
           <div
             data-template-stage=""
+            data-ready={ready ? "" : undefined}
             className={cn(
               "bg-bg shadow-float",
               shownLayout === "mobile" ? "w-[393px]" : "origin-top-left",

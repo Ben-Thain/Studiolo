@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
@@ -15,7 +15,10 @@ import {
   TrialLine,
 } from "@/components/ui/sidebar";
 import { ToastRegion } from "@/components/ui/toast";
-import { Tooltip } from "@/components/ui/tooltip";
+import {
+  PublishControl,
+  type PublishSiteProps,
+} from "@/components/sites/publish-control";
 import { SiteStatus, StatusDot } from "@/components/ui/top-bar";
 import { TopBar } from "@/components/ui/top-bar";
 import { SITES_COPY } from "@/lib/sites/copy";
@@ -29,14 +32,7 @@ import { useEditorHref } from "./editor-href";
 export type SiteArea =
   "editor" | "pages" | "submissions" | "stats" | "settings";
 
-export type ShellSite = {
-  id: string;
-  name: string;
-  status: "live" | "draft";
-  passwordOn: boolean;
-  address: string;
-  url: string;
-};
+export type ShellSite = PublishSiteProps;
 
 const AREAS: { id: SiteArea; label: string; icon: IconName }[] = [
   { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
@@ -54,17 +50,6 @@ function areaOf(pathname: string, siteId: string): SiteArea {
 function editorPageOf(pathname: string, siteId: string): string | null {
   const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
   return match ? match[1] : null;
-}
-
-/** Publish ⌄: the one top-bar primary. Prompt 09 adds the popover. */
-function PublishButton({ size }: { size: "sm" | "nav" }) {
-  return (
-    <Tooltip label={SITES_COPY.publishSoon}>
-      <Button size={size} chevron aria-disabled="true">
-        {SITES_COPY.publish}
-      </Button>
-    </Tooltip>
-  );
 }
 
 /**
@@ -103,6 +88,21 @@ function SiteShellLayout({
   );
   const slots = useEditorShellSlots();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (area !== "editor") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      event.preventDefault();
+      const wide = window.matchMedia("(min-width: 900px)").matches;
+      window.dispatchEvent(
+        new CustomEvent("studiolo-open-publish", {
+          detail: wide ? "popover" : "sheet",
+        }),
+      );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [area]);
   const hrefOf = (id: SiteArea) =>
     id === "editor" ? editorHref : `/sites/${site.id}/${id}`;
   const pageTitle = pages.find((page) => page.id === editorPage)?.title;
@@ -203,7 +203,7 @@ function SiteShellLayout({
                     {SITES_COPY.openEditor}
                   </Button>
                 )}
-                <PublishButton size="sm" />
+                <PublishControl site={site} size="sm" placement="popover" />
               </>
             }
           />
@@ -233,7 +233,7 @@ function SiteShellLayout({
             }
             action={
               <span className="pr-1">
-                <PublishButton size="nav" />
+                <PublishControl site={site} size="nav" placement="sheet" />
               </span>
             }
           />

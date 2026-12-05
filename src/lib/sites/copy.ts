@@ -61,6 +61,7 @@ export const SITES_COPY = {
   backToSites: "Back to Sites",
   siteMenu: (name: string) => `${name}, site menu`,
   viewLive: "View live",
+  copyLink: "Copy link",
   nav: {
     editor: "Editor",
     pages: "Pages",
@@ -68,6 +69,29 @@ export const SITES_COPY = {
     stats: "Stats",
     settings: "Settings",
   },
+} as const;
+
+/** Publish popover and panel (prompt 09). */
+export const PUBLISH_COPY = {
+  title: (name: string) => `Publish ${name}`,
+  lastPublished: (when: string) =>
+    `Last published ${when}. Changes since then go live.`,
+  neverPublished: (address: string) =>
+    `Not published yet. Publishing makes it public at ${address}.`,
+  publishedJustNow: "Published just now.",
+  passwordOnSuffix: " Password on.",
+  liveAt: (host: string) => `Live at ${host}`,
+  failed: "Couldn't publish your site. Try again.",
+  saveFailed: "Couldn't save your latest changes. Try again.",
+  unpublishFailed: "Couldn't unpublish your site. Try again.",
+  siteGone: SITES_COPY.siteGone,
+  passwordHint: "Visitors need the password before any page loads.",
+  domain: "Domain",
+  mobileNotChecked: "Mobile layout not checked yet",
+  desktopNotChecked: "Desktop layout not checked yet",
+  layoutReminder: "You can still publish. This is just a reminder.",
+  viewLayout: "View",
+  backToEditor: "Back to editor",
 } as const;
 
 /** Site-area placeholders until prompts 07, 08, 11, 12 and 13. */

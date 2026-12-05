@@ -31,6 +31,7 @@ test.describe("templates", () => {
     await page.getByRole("link", { name: "Preview" }).click();
     const viewport = page.locator("[data-template-stage-viewport]");
     const stage = page.locator("[data-template-stage]");
+    await expect(stage).toHaveAttribute("data-ready", "");
     await expect(viewport).toBeVisible();
     const v = await viewport.boundingBox();
     const s = await stage.boundingBox();
@@ -54,8 +55,14 @@ test.describe("templates", () => {
     await page.getByRole("link", { name: "Preview" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
     await expect(page.getByText("Inês Calado").first()).toBeVisible();
+    await expect(page.locator("[data-template-stage]")).toHaveAttribute(
+      "data-ready",
+      "",
+    );
     await page.locator("[data-page-picker]").click();
-    await page.getByRole("menuitem", { name: "About" }).click();
+    const aboutItem = page.getByRole("menuitem", { name: "About" });
+    await expect(aboutItem).toBeVisible();
+    await aboutItem.click();
     await expect(page.getByText("I grew up in Viana")).toBeVisible();
     await page.getByRole("radio", { name: "Mobile" }).click();
     await page.getByRole("button", { name: "Use this template" }).click();
@@ -137,24 +144,33 @@ test.describe("templates", () => {
     request,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await signIn(page, uniqueEmail("fail-create"));
-    const before = await request
-      .get(`${MOCK}/__objects?prefix=`)
-      .then((res) => res.json());
-    await page.route("**/rest/v1/rpc/create_site", (route) =>
-      route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({ message: "failed", code: "500" }),
-      }),
-    );
+    const email = uniqueEmail("fail-create");
+    await signIn(page, email);
+    async function siteIds() {
+      return request
+        .get(`${MOCK}/__site-ids?email=${encodeURIComponent(email)}`)
+        .then((res) => res.json() as Promise<string[]>);
+    }
+    async function objectsForSites(siteIds: string[]) {
+      const names: string[] = [];
+      for (const id of siteIds) {
+        const list = await request
+          .get(`${MOCK}/__objects?prefix=${id}/`)
+          .then((res) => res.json() as Promise<string[]>);
+        names.push(...list);
+      }
+      return names.sort();
+    }
+    const siteIdsBefore = await siteIds();
+    const objectsBefore = await objectsForSites(siteIdsBefore);
     await page.getByRole("textbox", { name: "Site name" }).fill("Broken Site");
     await page.getByRole("button", { name: "Create site" }).click();
     await expect(page.getByText("We couldn't create your site.")).toBeVisible();
     await expect(page).toHaveURL("/sites");
-    const after = await request
-      .get(`${MOCK}/__objects?prefix=`)
-      .then((res) => res.json());
-    expect(after).toEqual(before);
+    await expect(page.getByText("Broken Site")).toHaveCount(0);
+    const siteIdsAfter = await siteIds();
+    expect(siteIdsAfter).toEqual(siteIdsBefore);
+    const objectsAfter = await objectsForSites(siteIdsAfter);
+    expect(objectsAfter).toEqual(objectsBefore);
   });
 });

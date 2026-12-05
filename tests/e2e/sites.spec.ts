@@ -102,10 +102,7 @@ test.describe("first site", () => {
     await expect(bar).toContainText("Draft");
     await expect(bar.getByRole("link", { name: "Open editor" })).toHaveCount(0);
     const publish = bar.getByRole("button", { name: "Publish" });
-    await expect(publish).toHaveAttribute("aria-disabled", "true");
-    await publish.focus();
-    await expect(page.getByRole("tooltip")).toHaveText("Publishing comes next");
-    await expect(page.getByRole("tooltip")).toBeVisible();
+    await expect(publish).toBeEnabled();
     // The starter content.
     const canvas = page.getByRole("region", { name: "Home page" });
     await expect(canvas.getByText("Your heading")).toBeVisible();

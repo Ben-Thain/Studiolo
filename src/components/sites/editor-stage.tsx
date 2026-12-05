@@ -15,6 +15,7 @@ import {
   sectionSnapTargets,
   snapPxBox,
   commitBox,
+  commitMoveBox,
   roundPxBox,
   type DragGuide,
   type PxBox,
@@ -37,6 +38,31 @@ const MOBILE_WIDTH = 393;
 function sectionContentTop(section: HTMLElement): number {
   const pad = Number.parseFloat(getComputedStyle(section).paddingTop) || 0;
   return section.offsetTop + pad;
+}
+
+/** The section box under the pointer. Later sections win when boxes overlap.
+ *  The dragged element is ignored, so a box drawn over the Header still hits it. */
+function sectionAtPoint(
+  frame: HTMLElement,
+  x: number,
+  y: number,
+): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  frame
+    .querySelectorAll<HTMLElement>("[data-section-id]")
+    .forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      if (
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      ) {
+        found = section;
+      }
+    });
+  return found;
 }
 
 /** Section that contains the drawn top edge. Stays on the origin when that
@@ -212,7 +238,7 @@ export function EditorStage({
       raf.current = null;
     }
     const mode = dragRef.current;
-    if (mode) {
+    if (mode && !livePx.current) {
       scheduleSnapRef.current(
         mode,
         lastPointerRef.current.x - mode.startX,
@@ -225,7 +251,11 @@ export function EditorStage({
     }
     const px = livePx.current;
     if (!mode) return;
-    const moved = dragMovedRef.current;
+    const moved =
+      dragMovedRef.current ||
+      (px !== null &&
+        (Math.abs(px.x - mode.startPx.x) > 0.5 ||
+          Math.abs(px.y - mode.startPx.y) > 0.5));
     dragMovedRef.current = false;
     const node = frameRef.current?.querySelector<HTMLElement>(
       `[data-element-id="${mode.elementId}"]`,
@@ -270,12 +300,35 @@ export function EditorStage({
         commitPx = resolved.commitPx;
       }
     }
-    const committed = commitBox(commitPx, unitX, ROW_UNIT_PX);
-    const maxCol = GRID_COLUMNS - committed.span + 1;
-    const box: GridBox = {
-      ...committed,
-      col: Math.min(maxCol, Math.max(1, committed.col)),
+    const commit =
+      mode.kind === "move"
+        ? commitMoveBox(commitPx, unitX, ROW_UNIT_PX)
+        : commitBox(commitPx, unitX, ROW_UNIT_PX);
+    const maxCol = GRID_COLUMNS - commit.span + 1;
+    let box: GridBox = {
+      ...commit,
+      col: Math.min(maxCol, Math.max(1, commit.col)),
     };
+    if (mode.kind === "move" && !target) {
+      // Cancel only when the pointer is over a site-wide section (the Header)
+      // or outside every section. A small overshoot into this section's top
+      // padding still lands on row 1.
+      const pointer = lastPointerRef.current;
+      const under =
+        frame instanceof HTMLElement
+          ? sectionAtPoint(frame, pointer.x, pointer.y)
+          : null;
+      const overForeignSiteWide =
+        under?.dataset.siteWide === "true" &&
+        under.dataset.sectionId !== mode.sectionId;
+      if (!under || overForeignSiteWide) return;
+      const shiftY = commitPx.y - mode.startPx.y;
+      const rowDelta = Math.round(shiftY / ROW_UNIT_PX);
+      box = {
+        ...box,
+        row: Math.max(1, mode.startBox.row + rowDelta),
+      };
+    }
     if (
       mode.kind === "move" &&
       target &&
@@ -408,6 +461,20 @@ export function EditorStage({
             }
           : snapped.box;
       px = roundPxBox(px, unitX, ROW_UNIT_PX);
+      if (
+        mode.kind === "move" &&
+        px.y < 0 &&
+        mode.sectionId &&
+        frameNow instanceof HTMLElement
+      ) {
+        const under = sectionAtPoint(frameNow, clientX, clientY);
+        if (
+          under?.dataset.sectionId === mode.sectionId &&
+          under.dataset.siteWide !== "true"
+        ) {
+          px = { ...px, y: 0 };
+        }
+      }
       livePx.current = px;
       const frame = frameRef.current;
       let moveToId: string | null = null;

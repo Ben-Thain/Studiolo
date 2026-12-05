@@ -21,7 +21,7 @@ import type { EditorDoc } from "@/editor/types";
 import {
   fetchEditorDoc,
   persistSiteDraft,
-} from "@/app/(app)/sites/[siteId]/editor/actions";
+} from "@/app/(app)/sites/[siteId]/(areas)/editor/actions";
 import type { SaveDraftResult } from "@/lib/editor/save";
 
 type SaveStatusStore = {

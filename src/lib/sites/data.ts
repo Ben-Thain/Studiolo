@@ -29,6 +29,9 @@ export type SiteSummary = {
   status: "live" | "draft";
   passwordOn: boolean;
   slugLocked: boolean;
+  lastPublishedAt: string | null;
+  desktopLayoutSeenAt: string | null;
+  mobileLayoutSeenAt: string | null;
   /** Studiolo address, e.g. riverton-house.studiolo.page */
   studioloAddress: string;
   /** Connected custom domain, else the Studiolo address. */
@@ -44,6 +47,9 @@ type SiteRow = {
   live_publish_id: string | null;
   password_enabled: boolean;
   slug_locked_at: string | null;
+  last_published_at: string | null;
+  desktop_layout_seen_at: string | null;
+  mobile_layout_seen_at: string | null;
 };
 
 /** One of the user's own non-deleted sites, once per request, or 404. */
@@ -77,6 +83,9 @@ export const getSite = cache(async (siteId: string): Promise<SiteSummary> => {
     status: site.live_publish_id ? "live" : "draft",
     passwordOn: site.password_enabled,
     slugLocked: site.slug_locked_at !== null,
+    lastPublishedAt: site.last_published_at,
+    desktopLayoutSeenAt: site.desktop_layout_seen_at,
+    mobileLayoutSeenAt: site.mobile_layout_seen_at,
     studioloAddress: studioloAddress(site.slug),
     address,
     url: addressUrl(address),

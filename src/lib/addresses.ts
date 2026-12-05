@@ -39,6 +39,18 @@ export function canonicalAddress(
  * A full URL for an address from studioloAddress or canonicalAddress: the app
  * host path keeps the app's scheme (http locally), anything else is https.
  */
+/** Credit link back to Studiolo, with the site slug as ref. */
+export function studioloCreditHref(
+  slug: string,
+  env: AddressEnv = getPublicEnv(),
+): string {
+  const ref = encodeURIComponent(slug);
+  if (env.NEXT_PUBLIC_WILDCARD_READY === "1") {
+    return `https://${env.NEXT_PUBLIC_ROOT_DOMAIN}/?ref=${ref}`;
+  }
+  return `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/?ref=${ref}`;
+}
+
 export function addressUrl(
   address: string,
   env: Pick<AddressEnv, "NEXT_PUBLIC_APP_URL"> = getPublicEnv(),
