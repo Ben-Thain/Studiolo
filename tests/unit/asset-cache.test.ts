@@ -11,7 +11,8 @@ const other = "22222222-2222-4222-8222-222222222222";
 describe("published asset cache", () => {
   it("tags a live asset with the site and keeps it immutable", () => {
     expect(publishedAssetHeaders(site)).toEqual({
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "public, max-age=3600",
+      "CDN-Cache-Control": "public, max-age=31536000, immutable",
       "Vercel-Cache-Tag": `site:${site}`,
     });
   });

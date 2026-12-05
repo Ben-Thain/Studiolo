@@ -1,10 +1,15 @@
-const PUBLIC_CACHE = "public, max-age=31536000, immutable";
+const BROWSER_CACHE = "public, max-age=3600";
+const CDN_CACHE = "public, max-age=31536000, immutable";
 const PRIVATE_CACHE = "private, no-store";
 
-/** Headers for a live published asset. The tag lets unpublish purge it. */
+/**
+ * Browsers keep a published image for an hour. The CDN keeps it for a year
+ * and drops it when the site tag is purged.
+ */
 export function publishedAssetHeaders(siteId: string): Record<string, string> {
   return {
-    "Cache-Control": PUBLIC_CACHE,
+    "Cache-Control": BROWSER_CACHE,
+    "CDN-Cache-Control": CDN_CACHE,
     "Vercel-Cache-Tag": `site:${siteId}`,
   };
 }
