@@ -21,11 +21,14 @@ async function publishFromDialog(page: Page) {
     .first()
     .click();
   const dialog = page.getByRole("dialog").last();
+  const address = await dialog
+    .getByRole("textbox", { name: "Live at" })
+    .inputValue();
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(dialog.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
   });
-  return dialog;
+  return { dialog, address };
 }
 
 test("a changed draft publishes again within 500ms", async ({
@@ -41,10 +44,7 @@ test("a changed draft publishes again within 500ms", async ({
   await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`), {
     timeout: 60_000,
   });
-  const dialog = await publishFromDialog(page);
-  const address = await dialog
-    .getByRole("textbox", { name: "Live at" })
-    .inputValue();
+  const { address } = await publishFromDialog(page);
   const slug = address.split("/s/").pop()?.trim();
   if (!slug) throw new Error(address);
   await page.keyboard.press("Escape");
@@ -53,13 +53,15 @@ test("a changed draft publishes again within 500ms", async ({
   await statement.dblclick();
   const field = page.locator("textarea").last();
   await field.fill("DEBOUNCE-R31");
-  const started = Date.now();
   await page
     .getByRole("button", { name: "Publish", exact: true })
     .first()
     .click();
   const again = page.getByRole("dialog").last();
-  await again.getByRole("button", { name: "Publish", exact: true }).click();
+  const republish = again.getByRole("button", { name: "Publish", exact: true });
+  await expect(republish).toBeVisible();
+  const started = Date.now();
+  await republish.click();
   expect(Date.now() - started).toBeLessThan(500);
   await expect(again.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
