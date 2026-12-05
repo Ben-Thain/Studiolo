@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, type CSSProperties } from "react";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { Icon } from "@/components/ui/icons";
@@ -49,7 +50,12 @@ function Element({
   mobile: boolean;
   resolveAsset?: (assetId: string | null) => string | undefined;
   onPageLink?: (pageId: string) => void;
-  navPages?: { id: string; title: string }[];
+  navPages?: {
+    id: string;
+    title: string;
+    href?: string;
+    current?: boolean;
+  }[];
 }) {
   const c = element.content;
   useEffect(() => {
@@ -98,19 +104,32 @@ function Element({
           !mobile && "justify-end",
         )}
       >
-        {(navPages ?? navTitles.map((title) => ({ id: title, title }))).map(
-          (page) => (
-            <li key={page.id}>
-              {onPageLink && navPages ? (
-                <button type="button" onClick={() => onPageLink(page.id)}>
-                  {page.title}
-                </button>
-              ) : (
-                page.title
-              )}
-            </li>
-          ),
-        )}
+        {(
+          navPages ??
+          navTitles.map((title) => ({
+            id: title,
+            title,
+            href: undefined,
+            current: undefined,
+          }))
+        ).map((page) => (
+          <li key={page.id}>
+            {page.href ? (
+              <Link
+                href={page.href}
+                aria-current={page.current ? "page" : undefined}
+              >
+                {page.title}
+              </Link>
+            ) : onPageLink && navPages ? (
+              <button type="button" onClick={() => onPageLink(page.id)}>
+                {page.title}
+              </button>
+            ) : (
+              page.title
+            )}
+          </li>
+        ))}
       </ul>
     );
   }
@@ -169,7 +188,12 @@ function SectionGrid({
   mobile: boolean;
   resolveAsset?: (assetId: string | null) => string | undefined;
   onPageLink?: (pageId: string) => void;
-  navPages?: { id: string; title: string }[];
+  navPages?: {
+    id: string;
+    title: string;
+    href?: string;
+    current?: boolean;
+  }[];
 }) {
   const placed = section.elements.filter((element) => {
     const layout = mobile ? element.mobile : element.desktop;
@@ -223,7 +247,12 @@ export function CanvasPreview({
   /** When set, render that layout instead of switching at 900px. */
   breakpoint?: "desktop" | "mobile";
   framed?: boolean;
-  navPages?: { id: string; title: string }[];
+  navPages?: {
+    id: string;
+    title: string;
+    href?: string;
+    current?: boolean;
+  }[];
 }) {
   const mobile = breakpoint ? breakpoint === "mobile" : undefined;
   const grids = (useMobile: boolean) =>

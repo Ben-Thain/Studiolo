@@ -7,7 +7,7 @@ import {
   isAuthRoute,
 } from "@/lib/auth/routes";
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
-import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
+import { resolveHostLookupKey, TENANT_HEADER } from "@/lib/publish/tenant-host";
 import {
   PATH_HEADER,
   redirectKeepingCookies,
@@ -16,15 +16,17 @@ import {
 
 // Prompt 03: session refresh and auth guards on app hosts and app routes only.
 // Prompt 09: tenant-host rewrites for live sites.
-function requestWithoutClientPath(request: NextRequest) {
+export function liveRequestHeaders(request: NextRequest, tenant = false) {
   const headers = new Headers(request.headers);
   headers.delete(PATH_HEADER);
+  headers.delete(TENANT_HEADER);
+  if (tenant) headers.set(TENANT_HEADER, "1");
   return headers;
 }
 
 function nextWithoutClientPath(request: NextRequest) {
   return NextResponse.next({
-    request: { headers: requestWithoutClientPath(request) },
+    request: { headers: liveRequestHeaders(request) },
   });
 }
 
@@ -80,7 +82,7 @@ export async function middleware(request: NextRequest) {
           : pathname;
     url.pathname = `/s/${resolved.slug}${extra}`;
     return NextResponse.rewrite(url, {
-      request: { headers: requestWithoutClientPath(request) },
+      request: { headers: liveRequestHeaders(request, true) },
     });
   }
 

@@ -6,7 +6,11 @@ vi.mock("@/lib/publish/middleware-resolve", () => ({
 }));
 
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
-import { blockedOnTenantHost, middleware } from "@/middleware";
+import {
+  blockedOnTenantHost,
+  liveRequestHeaders,
+  middleware,
+} from "@/middleware";
 
 const resolve = vi.mocked(resolveHostInMiddleware);
 
@@ -49,13 +53,28 @@ describe("tenant host middleware", () => {
     );
     expect(sites.status).toBe(404);
 
-    const home = await middleware(
-      request("/", "rivertonhouse.example.com", "/sites/secret"),
+    const homeRequest = request(
+      "/",
+      "rivertonhouse.example.com",
+      "/sites/secret",
     );
+    const home = await middleware(homeRequest);
     expect(home.status).toBe(200);
     expect(home.headers.get("x-middleware-rewrite")).toContain(
       "/s/riverton-house",
     );
     expect(home.headers.get("x-studiolo-path")).toBeNull();
+    const rewritten = liveRequestHeaders(homeRequest, true);
+    expect(rewritten.get("x-studiolo-tenant")).toBe("1");
+    expect(rewritten.get("x-studiolo-path")).toBeNull();
+  });
+
+  it("strips a client-supplied tenant header unless this rewrite sets it", () => {
+    const spoofed = request("/about", "atlas.example");
+    spoofed.headers.set("x-studiolo-tenant", "1");
+    expect(liveRequestHeaders(spoofed).get("x-studiolo-tenant")).toBeNull();
+    expect(liveRequestHeaders(spoofed, true).get("x-studiolo-tenant")).toBe(
+      "1",
+    );
   });
 });

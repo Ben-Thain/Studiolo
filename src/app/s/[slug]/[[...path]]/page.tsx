@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { TENANT_HEADER } from "@/lib/publish/tenant-host";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
 import {
@@ -86,6 +87,8 @@ export default async function PublicSitePage({ params }: Props) {
   }
 
   const requestHeaders = await headers();
+  const basePath =
+    requestHeaders.get(TENANT_HEADER) === "1" ? "" : `/s/${live.slug}`;
   if (shouldCountPageView(requestHeaders)) {
     try {
       const admin = createAdminClient();
@@ -102,7 +105,7 @@ export default async function PublicSitePage({ params }: Props) {
     <PublicSiteRenderer
       snapshot={live.snapshot}
       pageId={page.id}
-      basePath={`/s/${live.slug}`}
+      basePath={basePath}
       creditHref={studioloCreditHref(live.slug)}
     />
   );

@@ -51,4 +51,30 @@ test("unknown hosts, app routes on a custom domain, and unknown paths are 404", 
 
   expect((await request.get(`/s/${slug}`)).status()).toBe(200);
   expect((await request.get(`/s/${slug}/nope`)).status()).toBe(404);
+
+  const appAbout = await request.get(`/s/${slug}/about`);
+  expect(appAbout.status()).toBe(200);
+  expect(await appAbout.text()).toContain(`href="/s/${slug}/about"`);
+
+  const host = `atlas-${slug}.example`;
+  const pg = await import("pg");
+  const { e2eDbUrl } = await import("./db");
+  const siteId = page.url().match(/\/sites\/([0-9a-f-]{36})/)?.[1];
+  if (!siteId) throw new Error(page.url());
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into public.domains (site_id, hostname, status)
+       values ($1, $2, 'connected')`,
+      [siteId, host],
+    );
+  } finally {
+    await db.end();
+  }
+  const customAbout = await request.get("/about", { headers: { host } });
+  expect(customAbout.status()).toBe(200);
+  const customHtml = await customAbout.text();
+  expect(customHtml).toContain('href="/about"');
+  expect(customHtml).not.toContain(`/s/${slug}/about`);
 });
