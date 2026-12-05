@@ -1,7 +1,10 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import { getCache, invalidateByTag } from "@vercel/functions";
+import {
+  dangerouslyDeleteByTag,
+  getCache,
+} from "@vercel/functions";
 import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,13 +26,24 @@ function expire(tag: string) {
   }
 }
 
-export async function invalidateSiteCaches(siteId: string): Promise<void> {
-  expire(`site:${siteId}`);
+async function purgeCdnTags(siteId: string, slugs: string[]): Promise<void> {
+  const tags = [
+    `site:${siteId}`,
+    ...slugs.filter(Boolean).map((slug) => `site-slug:${slug}`),
+  ];
   try {
-    await invalidateByTag([`site:${siteId}`]);
-  } catch {
-    // Local and dev runs have no Vercel cache to purge.
+    await dangerouslyDeleteByTag(tags, { revalidationDeadlineSeconds: 0 });
+  } catch (error) {
+    if (process.env.VERCEL === "1") throw error;
+    /* Local dev has no Vercel CDN to purge. */
   }
+}
+
+export async function invalidateSiteCaches(
+  siteId: string,
+  options?: { previousSlug?: string },
+): Promise<void> {
+  expire(`site:${siteId}`);
   try {
     await getCache().expireTag([`site:${siteId}`]);
   } catch {
@@ -42,6 +56,15 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
       .select("slug")
       .eq("id", siteId)
       .maybeSingle();
+    const slugList = [options?.previousSlug, site?.slug].filter(
+      (value, index, array): value is string =>
+        Boolean(value) && array.indexOf(value) === index,
+    );
+    if (slugList.length) {
+      await purgeCdnTags(siteId, slugList);
+    } else {
+      await purgeCdnTags(siteId, []);
+    }
     if (site?.slug) {
       expire(`site-slug:${site.slug}`);
       expire(`host:${site.slug.toLowerCase()}`);
@@ -51,6 +74,10 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
         studioloAddress(site.slug).toLowerCase(),
       ]);
       revalidatePath(`/s/${site.slug}`, "layout");
+    }
+    if (options?.previousSlug && options.previousSlug !== site?.slug) {
+      expire(`site-slug:${options.previousSlug}`);
+      revalidatePath(`/s/${options.previousSlug}`, "layout");
     }
     const { data: domain } = await admin
       .from("domains")
@@ -73,7 +100,8 @@ export async function invalidateSiteCaches(siteId: string): Promise<void> {
         domain ? { hostname: domain.hostname, status: domain.status } : null,
       );
     }
-  } catch {
+  } catch (error) {
+    if (process.env.VERCEL === "1") throw error;
     /* Supabase may be unset in some builds. */
   }
 }
