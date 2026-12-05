@@ -84,7 +84,7 @@ export function DraftPreview({
           }))}
         />
         <div className="ml-auto">
-          <PublishControl site={site} size="sm" />
+          <PublishControl site={site} size="sm" placement="popover" />
         </div>
       </header>
       {showBanner ? (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
@@ -88,6 +88,21 @@ function SiteShellLayout({
   );
   const slots = useEditorShellSlots();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (area !== "editor") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      event.preventDefault();
+      const wide = window.matchMedia("(min-width: 900px)").matches;
+      window.dispatchEvent(
+        new CustomEvent("studiolo-open-publish", {
+          detail: wide ? "popover" : "sheet",
+        }),
+      );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [area]);
   const hrefOf = (id: SiteArea) =>
     id === "editor" ? editorHref : `/sites/${site.id}/${id}`;
   const pageTitle = pages.find((page) => page.id === editorPage)?.title;
@@ -188,7 +203,7 @@ function SiteShellLayout({
                     {SITES_COPY.openEditor}
                   </Button>
                 )}
-                <PublishControl site={site} size="sm" />
+                <PublishControl site={site} size="sm" placement="popover" />
               </>
             }
           />
@@ -218,7 +233,7 @@ function SiteShellLayout({
             }
             action={
               <span className="pr-1">
-                <PublishControl site={site} size="nav" />
+                <PublishControl site={site} size="nav" placement="sheet" />
               </span>
             }
           />

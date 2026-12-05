@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import {
-  publishSite,
-} from "@/app/(app)/sites/[siteId]/actions/publish";
+import { publishSite } from "@/app/(app)/sites/[siteId]/actions/publish";
 import {
   setSitePassword,
   setSitePasswordEnabled,
@@ -20,11 +18,7 @@ import { Popover, PopoverRow, PopoverSection } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
 import { formatPublishAt } from "@/lib/dates";
-import {
-  AREA_COPY,
-  PUBLISH_COPY,
-  SITES_COPY,
-} from "@/lib/sites/copy";
+import { AREA_COPY, PUBLISH_COPY, SITES_COPY } from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
 import { flushEditorSave } from "./editor-flush";
 
@@ -73,7 +67,9 @@ function PublishBody({
   onPublish: () => void;
 }) {
   const sub = site.lastPublishedAt
-    ? PUBLISH_COPY.lastPublished(formatPublishAt(new Date(site.lastPublishedAt)))
+    ? PUBLISH_COPY.lastPublished(
+        formatPublishAt(new Date(site.lastPublishedAt)),
+      )
     : PUBLISH_COPY.neverPublished(site.studioloAddress);
   const host = site.address;
 
@@ -82,7 +78,11 @@ function PublishBody({
       <>
         <PopoverSection>
           <p className="inline-flex items-start gap-2 text-sm leading-5 font-medium text-ink">
-            <Icon name="check" size={16} className="mt-0.5 shrink-0 text-ink-2" />
+            <Icon
+              name="check"
+              size={16}
+              className="mt-0.5 shrink-0 text-ink-2"
+            />
             {PUBLISH_COPY.liveAt(host)}
           </p>
           <p className="mt-1 text-xs leading-4 text-ink-3">
@@ -91,7 +91,11 @@ function PublishBody({
           </p>
         </PopoverSection>
         <div className="flex flex-col gap-2 p-4">
-          <CopyField value={site.url} size="desktop" label={SITES_COPY.copyLink} />
+          <CopyField
+            value={site.url}
+            size="desktop"
+            label={SITES_COPY.copyLink}
+          />
           <a
             href={site.url}
             target="_blank"
@@ -127,7 +131,9 @@ function PublishBody({
           </Link>
         </PopoverRow>
         <PopoverRow label={AREA_COPY.studioloAddress}>
-          <span className="tabular whitespace-nowrap">{site.studioloAddress}</span>
+          <span className="tabular whitespace-nowrap">
+            {site.studioloAddress}
+          </span>
         </PopoverRow>
       </PopoverSection>
       <PopoverSection>
@@ -155,12 +161,7 @@ function PublishBody({
         </div>
       ) : null}
       <div className="p-4">
-        <Button
-          size="lg"
-          className="w-full"
-          loading={busy}
-          onClick={onPublish}
-        >
+        <Button size="lg" className="w-full" loading={busy} onClick={onPublish}>
           {SITES_COPY.publish}
         </Button>
       </div>
@@ -171,9 +172,11 @@ function PublishBody({
 export function PublishControl({
   site,
   size,
+  placement,
 }: {
   site: PublishSiteProps;
   size: "sm" | "nav";
+  placement: "popover" | "sheet";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -245,16 +248,16 @@ export function PublishControl({
   }
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-        event.preventDefault();
-        setOpen(true);
-        setSheetOpen(true);
-      }
+    const onOpen = (event: Event) => {
+      const mode = (event as CustomEvent<"popover" | "sheet">).detail;
+      if (mode !== placement) return;
+      setLiveFlash(false);
+      if (mode === "popover") setOpen(true);
+      else setSheetOpen(true);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    window.addEventListener("studiolo-open-publish", onOpen);
+    return () => window.removeEventListener("studiolo-open-publish", onOpen);
+  }, [placement]);
 
   const panel = (
     <PublishBody
@@ -270,36 +273,37 @@ export function PublishControl({
 
   return (
     <>
-      <div className="min-[900px]:hidden">
-        <Button
-          ref={mobileTriggerRef}
-          size={size}
-          chevron
-          onClick={() => {
-            setLiveFlash(false);
-            setSheetOpen(true);
-          }}
-        >
-          {SITES_COPY.publish}
-        </Button>
-        <Sheet
-          open={sheetOpen}
-          onClose={() => {
-            setSheetOpen(false);
-            setLiveFlash(false);
-            mobileTriggerRef.current?.focus();
-          }}
-          title={PUBLISH_COPY.title(site.name)}
-          meta={
-            site.lastPublishedAt
-              ? formatPublishAt(new Date(site.lastPublishedAt))
-              : undefined
-          }
-        >
-          {panel}
-        </Sheet>
-      </div>
-      <div className="hidden min-[900px]:block">
+      {placement === "sheet" ? (
+        <>
+          <Button
+            ref={mobileTriggerRef}
+            size={size}
+            chevron
+            onClick={() => {
+              setLiveFlash(false);
+              setSheetOpen(true);
+            }}
+          >
+            {SITES_COPY.publish}
+          </Button>
+          <Sheet
+            open={sheetOpen}
+            onClose={() => {
+              setSheetOpen(false);
+              setLiveFlash(false);
+              mobileTriggerRef.current?.focus();
+            }}
+            title={PUBLISH_COPY.title(site.name)}
+            meta={
+              site.lastPublishedAt
+                ? formatPublishAt(new Date(site.lastPublishedAt))
+                : undefined
+            }
+          >
+            {panel}
+          </Sheet>
+        </>
+      ) : (
         <Popover
           open={open}
           onClose={() => {
@@ -326,7 +330,7 @@ export function PublishControl({
         >
           {panel}
         </Popover>
-      </div>
+      )}
       <Dialog
         open={passwordOpen}
         onClose={() => setPasswordOpen(false)}
