@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
-import { canonicalAddress } from "@/lib/addresses";
+import { addressUrl, canonicalAddress } from "@/lib/addresses";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,14 +17,36 @@ function publicPath(segments: string[] | undefined): string {
   return `/${segments.join("/")}`;
 }
 
+function metadataBaseFor(
+  live: NonNullable<Awaited<ReturnType<typeof getLiveSiteBySlug>>>,
+) {
+  const address = canonicalAddress(
+    { slug: live.slug },
+    live.canonicalHost
+      ? { hostname: live.canonicalHost, status: "connected" }
+      : null,
+  );
+  return new URL(addressUrl(address));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const live = await getLiveSiteBySlug(slug);
-  if (!live) return { title: "Not found" };
+  if (!live)
+    return { title: "Not found", robots: { index: false, follow: false } };
+  const metadataBase = metadataBaseFor(live);
+  if (live.passwordEnabled) {
+    return {
+      metadataBase,
+      title: live.snapshot.name,
+      robots: { index: false, follow: false },
+    };
+  }
   const { snapshot } = live;
   const og = snapshot.seo.ogImage?.url;
   const favicon = snapshot.seo.favicon?.url;
   return {
+    metadataBase,
     title: snapshot.seo.title || snapshot.name,
     description: snapshot.seo.description || undefined,
     openGraph: og

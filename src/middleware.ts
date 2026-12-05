@@ -30,7 +30,15 @@ export async function middleware(request: NextRequest) {
   });
 
   if (onAppHost && pathname.startsWith("/s/")) {
-    return NextResponse.next();
+    const slug = pathname.split("/")[2];
+    const response = NextResponse.next();
+    if (slug) {
+      const resolved = await resolveHostInMiddleware(slug);
+      if (resolved?.passwordEnabled) {
+        response.headers.set("Cache-Control", "private, no-store");
+      }
+    }
+    return response;
   }
 
   if (!onAppHost) {
