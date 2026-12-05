@@ -460,6 +460,39 @@ test.describe("free canvas", () => {
       description: `Statement up 200 drawn-landed dx=${((upDrawn.x - upLanded.x) / scale).toFixed(2)} dy=${((upDrawn.y - upLanded.y) / scale).toFixed(2)}`,
     });
 
+    const intro = page.locator('[data-section="Intro"]').first();
+    await intro.scrollIntoViewIfNeeded();
+    const introBox = await intro.boundingBox();
+    if (!introBox) throw new Error("intro");
+    const pad = await intro.evaluate(
+      (node) => Number.parseFloat(getComputedStyle(node).paddingTop) || 0,
+    );
+    const overshoot = elementByName(page, "Statement");
+    const overStart = await overshoot.boundingBox();
+    if (!overStart) throw new Error("statement overshoot");
+    const targetTop = introBox.y + pad * scale - 10 * scale;
+    const ox = overStart.x + 40;
+    const oy = overStart.y + 12;
+    await page.mouse.move(ox, oy);
+    await page.mouse.down();
+    await page.mouse.move(ox, oy + (targetTop - overStart.y), { steps: 12 });
+    await page.evaluate(frames);
+    const overDrawn = await overshoot.boundingBox();
+    await page.mouse.up();
+    await page.evaluate(frames);
+    const overLanded = await overshoot.boundingBox();
+    const overPlace = await place("Statement");
+    expect(overPlace.section).toBe("Intro");
+    expect(overPlace.row).toBe("1");
+    if (overDrawn && overLanded) {
+      test.info().annotations.push({
+        type: "measure",
+        description: `Statement overshoot 10 drawn-landed dx=${((overDrawn.x - overLanded.x) / scale).toFixed(2)} dy=${((overDrawn.y - overLanded.y) / scale).toFixed(2)}`,
+      });
+    }
+
+    await rejectOverHeader("About line", false);
+
     async function land(
       name: string,
       byY: number,

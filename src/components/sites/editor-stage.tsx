@@ -40,6 +40,31 @@ function sectionContentTop(section: HTMLElement): number {
   return section.offsetTop + pad;
 }
 
+/** The section box under the pointer. Later sections win when boxes overlap.
+ *  The dragged element is ignored, so a box drawn over the Header still hits it. */
+function sectionAtPoint(
+  frame: HTMLElement,
+  x: number,
+  y: number,
+): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  frame
+    .querySelectorAll<HTMLElement>("[data-section-id]")
+    .forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      if (
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      ) {
+        found = section;
+      }
+    });
+  return found;
+}
+
 /** Section that contains the drawn top edge. Stays on the origin when that
  *  top is still inside it, or when converting would clamp the box away. */
 function resolveDrop(
@@ -285,10 +310,18 @@ export function EditorStage({
       col: Math.min(maxCol, Math.max(1, commit.col)),
     };
     if (mode.kind === "move" && !target) {
-      // A drop above the section (the site-wide Header, or no section at all)
-      // is rejected. Clamping it to row 1 would land the box somewhere it was
-      // never drawn, so the move is cancelled and no history entry is written.
-      if (commitPx.y < 0) return;
+      // Cancel only when the pointer is over a site-wide section (the Header)
+      // or outside every section. A small overshoot into this section's top
+      // padding still lands on row 1.
+      const pointer = lastPointerRef.current;
+      const under =
+        frame instanceof HTMLElement
+          ? sectionAtPoint(frame, pointer.x, pointer.y)
+          : null;
+      const overForeignSiteWide =
+        under?.dataset.siteWide === "true" &&
+        under.dataset.sectionId !== mode.sectionId;
+      if (!under || overForeignSiteWide) return;
       const shiftY = commitPx.y - mode.startPx.y;
       const rowDelta = Math.round(shiftY / ROW_UNIT_PX);
       box = {
