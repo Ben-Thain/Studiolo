@@ -657,6 +657,22 @@ createServer(async (req, res) => {
       rows.map((row) => row.name),
     );
   }
+  if (path === "/__site-ids") {
+    const email = url.searchParams.get("email") ?? "";
+    const { rows } = await pool.query(
+      `select s.id::text as id
+       from public.sites s
+       join auth.users u on u.id = s.owner_id
+       where u.email = $1 and s.deleted_at is null
+       order by s.id`,
+      [email],
+    );
+    return send(
+      res,
+      200,
+      rows.map((row) => row.id),
+    );
+  }
 
   if (path === "/__google" && req.method === "POST") {
     googleEnabled = url.searchParams.get("enabled") !== "false";
