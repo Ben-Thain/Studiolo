@@ -4,6 +4,7 @@ import {
   canonicalAddress,
   studioloAddress,
   studioloAddressParts,
+  studioloCreditHref,
 } from "@/lib/addresses";
 
 const env = {
@@ -57,6 +58,21 @@ describe("addresses", () => {
     expect(
       studioloAddressParts({ ...env, NEXT_PUBLIC_WILDCARD_READY: "1" }),
     ).toEqual({ before: "", after: ".studiolo.page" });
+  });
+
+  it("points the credit at the app with the site as ref", () => {
+    expect(
+      studioloCreditHref("north-light", {
+        ...env,
+        NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
+      }),
+    ).toBe("http://127.0.0.1:3000/?ref=north-light");
+    expect(
+      studioloCreditHref("north-light", {
+        ...env,
+        NEXT_PUBLIC_WILDCARD_READY: "1",
+      }),
+    ).toBe("https://studiolo.page/?ref=north-light");
   });
 
   it("turns an address into a URL with the right scheme", () => {

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
-import { addressUrl, canonicalAddress } from "@/lib/addresses";
+import {
+  addressUrl,
+  canonicalAddress,
+  studioloCreditHref,
+} from "@/lib/addresses";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
+import { shouldCountPageView } from "@/lib/publish/page-view";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -79,14 +85,17 @@ export default async function PublicSitePage({ params }: Props) {
     );
   }
 
-  try {
-    const admin = createAdminClient();
-    await admin.rpc("increment_page_views", {
-      site: live.siteId,
-      d: new Date().toISOString().slice(0, 10),
-    });
-  } catch {
-    /* views are best-effort */
+  const requestHeaders = await headers();
+  if (shouldCountPageView(requestHeaders)) {
+    try {
+      const admin = createAdminClient();
+      await admin.rpc("increment_page_views", {
+        site: live.siteId,
+        d: new Date().toISOString().slice(0, 10),
+      });
+    } catch {
+      /* views are best-effort */
+    }
   }
 
   const address = canonicalAddress(
@@ -101,7 +110,7 @@ export default async function PublicSitePage({ params }: Props) {
       snapshot={live.snapshot}
       pageId={page.id}
       basePath={`/s/${live.slug}`}
-      creditHref={addressUrl(address)}
+      creditHref={studioloCreditHref(live.slug)}
     />
   );
 }

@@ -74,7 +74,7 @@ test("published Still uses the mobile layout below 900px", async ({ page }) => {
   await expect(mobile).toHaveCSS("display", "none");
   await expect(
     page.getByRole("link", { name: "Made with Studiolo" }),
-  ).toHaveAttribute("href", `http://127.0.0.1:3000/s/${slug}`);
+  ).toHaveAttribute("href", `http://127.0.0.1:3000/?ref=${slug}`);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     `http://127.0.0.1:3000/s/${slug}`,

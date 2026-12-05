@@ -34,6 +34,30 @@ export async function publishSite(siteId: string): Promise<PublishResult> {
     await assertOwner(siteId);
     const user = await requireUser();
     const admin = createAdminClient();
+    const since = new Date(Date.now() - 2000).toISOString();
+    const recent = await admin
+      .from("site_publishes")
+      .select("id")
+      .eq("site_id", siteId)
+      .gte("created_at", since)
+      .limit(1);
+    if (recent.data?.length) {
+      const current = await admin
+        .from("sites")
+        .select("slug")
+        .eq("id", siteId)
+        .single();
+      if (current.error || !current.data) {
+        return { ok: false, error: PUBLISH_COPY.failed };
+      }
+      const { data: domain } = await admin
+        .from("domains")
+        .select("hostname, status")
+        .eq("site_id", siteId)
+        .maybeSingle();
+      const address = canonicalAddress({ slug: current.data.slug }, domain);
+      return { ok: true, url: addressUrl(address), address };
+    }
     const { site, doc } = await loadDraftForPublish(siteId);
     const publishId = crypto.randomUUID();
     const publishedAt = new Date().toISOString();
@@ -61,6 +85,29 @@ export async function publishSite(siteId: string): Promise<PublishResult> {
       published_by: user.id,
     });
     if (inserted.error) return { ok: false, error: PUBLISH_COPY.failed };
+
+    const raced = await admin
+      .from("site_publishes")
+      .select("id")
+      .eq("site_id", siteId)
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+    const winner = raced.data?.[0]?.id;
+    if (winner && winner !== publishId) {
+      await admin.from("site_publishes").delete().eq("id", publishId);
+      const address = canonicalAddress(
+        { slug: current.data.slug },
+        (
+          await admin
+            .from("domains")
+            .select("hostname, status")
+            .eq("site_id", siteId)
+            .maybeSingle()
+        ).data,
+      );
+      return { ok: true, url: addressUrl(address), address };
+    }
 
     const updated = await admin
       .from("sites")
