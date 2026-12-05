@@ -1,14 +1,17 @@
 import type { SiteSnapshot } from "@/lib/publish/types";
 
 /** Accepts new `v` snapshots and seed stubs using `version`. */
-export function parseSiteSnapshot(value: unknown): SiteSnapshot | null {
+export function parseSiteSnapshot(
+  value: unknown,
+  context?: { slug?: string; id?: string },
+): SiteSnapshot | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   const version = row.v ?? row.version;
   if (version !== 1) return null;
-  if (typeof row.slug !== "string" && typeof row.siteId !== "string") {
-    return null;
-  }
+  const slug = typeof row.slug === "string" ? row.slug : context?.slug;
+  const siteId = typeof row.siteId === "string" ? row.siteId : context?.id;
+  if (!slug && !siteId) return null;
   const pages = Array.isArray(row.pages) ? row.pages : [];
   const siteWide =
     row.siteWide && typeof row.siteWide === "object"
@@ -20,9 +23,9 @@ export function parseSiteSnapshot(value: unknown): SiteSnapshot | null {
       : { title: String(row.name ?? row.slug ?? "Site"), description: "" };
   return {
     v: 1,
-    siteId: String(row.siteId ?? ""),
-    slug: String(row.slug ?? ""),
-    name: String(row.name ?? row.slug ?? "Site"),
+    siteId: siteId ?? "",
+    slug: slug ?? "",
+    name: String(row.name ?? slug ?? "Site"),
     publishedAt: String(row.publishedAt ?? new Date(0).toISOString()),
     seo: seo as SiteSnapshot["seo"],
     pages: pages as SiteSnapshot["pages"],

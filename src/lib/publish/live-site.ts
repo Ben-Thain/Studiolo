@@ -31,7 +31,10 @@ async function loadLiveBySlugRaw(slug: string): Promise<LiveSite | null> {
     .eq("id", site.live_publish_id)
     .maybeSingle();
   if (publish.error || !publish.data) return null;
-  const snapshot = parseSiteSnapshot(publish.data.snapshot);
+  const snapshot = parseSiteSnapshot(publish.data.snapshot, {
+    slug: site.slug,
+    id: site.id,
+  });
   if (!snapshot) return null;
 
   const { data: domain } = await admin
