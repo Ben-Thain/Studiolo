@@ -7,6 +7,12 @@ export const TENANT_HEADER = "x-studiolo-tenant";
 /** Slug of the live page being rendered. Set by middleware, never from the client. */
 export const SLUG_HEADER = "x-studiolo-slug";
 
+/** Link prefix for live nav (`""` on a tenant host, `/s/<slug>` on the app host). */
+export const BASE_PATH_HEADER = "x-studiolo-base-path";
+
+/** Incoming Host header preserved across tenant rewrites (middleware only). */
+export const CLIENT_HOST_HEADER = "x-studiolo-client-host";
+
 /**
  * Rewrite query flag. Middleware adds it on a tenant rewrite because the
  * render request does not always keep the request header.

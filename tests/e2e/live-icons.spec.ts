@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("live pages ship only site icons that resolve", async ({ request }) => {
-  const paths = ["/s/north-light", "/s/north-light/about"];
+  const paths = ["/s/north-light", "/s/north-light/contact"];
   for (const path of paths) {
     const res = await request.get(path);
     expect(res.status()).toBe(200);
@@ -14,9 +14,10 @@ test("live pages ship only site icons that resolve", async ({ request }) => {
       expect(tag).not.toContain("/favicon.ico");
       const href = tag.match(/href="([^"]+)"/)?.[1];
       expect(href).toBeTruthy();
-      const iconUrl = href!.startsWith("http")
-        ? href!
-        : `http://127.0.0.1:3000${href!.startsWith("/") ? href : `/${href}`}`;
+      const decoded = href!.replaceAll("&amp;", "&");
+      const iconUrl = decoded.startsWith("http")
+        ? decoded
+        : new URL(decoded, `http://127.0.0.1:3000${path}`).href;
       const iconRes = await request.get(iconUrl);
       expect(iconRes.status()).toBe(200);
       expect(iconRes.headers()["content-type"] ?? "").toMatch(/image\//);

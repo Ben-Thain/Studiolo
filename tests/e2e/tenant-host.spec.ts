@@ -117,6 +117,6 @@ test("studioloTenant on an app host keeps /s/ link prefixes", async ({
   const res = await request.get("/s/north-light?studioloTenant=1");
   expect(res.status()).toBe(200);
   const html = await res.text();
-  expect(html).toContain('href="/s/north-light/about"');
-  expect(html).not.toMatch(/href="\/about"/);
+  expect(html).toContain('href="/s/north-light/contact"');
+  expect(html).not.toMatch(/href="\/contact"/);
 });

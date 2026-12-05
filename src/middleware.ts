@@ -9,6 +9,8 @@ import {
 import { resolveHost } from "@/lib/publish/host-map";
 import { METHOD_HEADER } from "@/lib/publish/page-view";
 import {
+  BASE_PATH_HEADER,
+  CLIENT_HOST_HEADER,
   resolveHostLookupKey,
   SLUG_HEADER,
   TENANT_HEADER,
@@ -22,16 +24,24 @@ import {
 
 // Prompt 03: session refresh and auth guards on app hosts and app routes only.
 // Prompt 09: tenant-host rewrites for live sites.
-export function liveRequestHeaders(request: NextRequest, tenant = false) {
+export function liveRequestHeaders(
+  request: NextRequest,
+  options: { tenant?: boolean; basePath?: string } = {},
+) {
   const headers = new Headers(request.headers);
   headers.delete(PATH_HEADER);
   headers.delete(TENANT_HEADER);
   headers.delete(METHOD_HEADER);
   headers.delete(SLUG_HEADER);
+  headers.delete(BASE_PATH_HEADER);
+  headers.delete(CLIENT_HOST_HEADER);
   headers.set(METHOD_HEADER, request.method);
   const slug = request.nextUrl.pathname.match(/^\/s\/([^/]+)/)?.[1];
   if (slug) headers.set(SLUG_HEADER, slug);
-  if (tenant) headers.set(TENANT_HEADER, "1");
+  if (options.tenant) headers.set(TENANT_HEADER, "1");
+  if (options.basePath !== undefined) {
+    headers.set(BASE_PATH_HEADER, options.basePath);
+  }
   return headers;
 }
 
@@ -49,9 +59,12 @@ function maySharePublicHtml(request: NextRequest): boolean {
   return request.nextUrl.searchParams.has("_rsc");
 }
 
-function nextWithoutClientPath(request: NextRequest) {
+function nextWithoutClientPath(
+  request: NextRequest,
+  options: { tenant?: boolean; basePath?: string } = {},
+) {
   return NextResponse.next({
-    request: { headers: liveRequestHeaders(request) },
+    request: { headers: liveRequestHeaders(request, options) },
   });
 }
 
@@ -87,13 +100,25 @@ export async function middleware(request: NextRequest) {
   });
 
   if (onAppHost && pathname.startsWith("/s/")) {
-    if (request.nextUrl.searchParams.has(TENANT_QUERY)) {
+    if (
+      request.nextUrl.searchParams.has(TENANT_QUERY) &&
+      request.headers.get(TENANT_HEADER) !== "1"
+    ) {
       const url = request.nextUrl.clone();
       url.searchParams.delete(TENANT_QUERY);
-      return NextResponse.redirect(url);
+      const slug = pathname.split("/")[2];
+      return NextResponse.rewrite(url, {
+        request: {
+          headers: liveRequestHeaders(request, {
+            basePath: slug ? `/s/${slug}` : undefined,
+          }),
+        },
+      });
     }
     const slug = pathname.split("/")[2];
-    const response = nextWithoutClientPath(request);
+    const response = nextWithoutClientPath(request, {
+      basePath: slug ? `/s/${slug}` : undefined,
+    });
     if (slug) {
       const resolved = await resolveHost(slug);
       if (resolved?.passwordEnabled) {
@@ -112,7 +137,10 @@ export async function middleware(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/s/__none";
       url.search = "";
-      const headers = liveRequestHeaders(request, true);
+      const headers = liveRequestHeaders(request, {
+        tenant: true,
+        basePath: "",
+      });
       headers.set(SLUG_HEADER, "__none");
       return NextResponse.rewrite(url, { request: { headers } });
     }
@@ -125,7 +153,12 @@ export async function middleware(request: NextRequest) {
           : pathname;
     url.pathname = `/s/${resolved.slug}${extra}`;
     url.searchParams.set(TENANT_QUERY, "1");
-    const headers = liveRequestHeaders(request, true);
+    const headers = liveRequestHeaders(request, {
+      tenant: true,
+      basePath: "",
+    });
+    const clientHost = host?.split(":")[0]?.trim();
+    if (clientHost) headers.set(CLIENT_HOST_HEADER, clientHost);
     headers.set(SLUG_HEADER, resolved.slug);
     const response = NextResponse.rewrite(url, { request: { headers } });
     if (resolved.passwordEnabled) {

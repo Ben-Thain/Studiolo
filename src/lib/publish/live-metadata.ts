@@ -11,23 +11,23 @@ export function liveBasePath(
 
 export function generatedIconPath(
   basePath: string,
-  slug: string,
+  _slug: string,
   publishId: string,
   size?: number,
 ) {
-  const root = basePath === "" ? "" : basePath || `/s/${slug}`;
   const params = new URLSearchParams({ v: publishId });
   if (size) params.set("size", String(size));
-  return `${root}/icon?${params}`;
+  const suffix = `icon?${params}`;
+  return basePath === "" ? `/${suffix}` : `${basePath}/${suffix}`;
 }
 
 export function generatedOgPath(
   basePath: string,
-  slug: string,
+  _slug: string,
   publishId: string,
 ) {
-  const root = basePath === "" ? "" : basePath || `/s/${slug}`;
-  return `${root}/opengraph-image?v=${publishId}`;
+  const suffix = `opengraph-image?v=${publishId}`;
+  return basePath === "" ? `/${suffix}` : `${basePath}/${suffix}`;
 }
 
 export function canonicalHostForLive(

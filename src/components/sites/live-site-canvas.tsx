@@ -133,10 +133,16 @@ function LiveElement({
     const src = asset?.url;
     const layout = mobile ? element.mobile : element.desktop;
     if (src?.startsWith("/api/assets/") && asset?.width && asset.height) {
+      const displayWidth = Math.min(asset.width, 1920);
+      const imageSrc = liveAssetLoader({
+        src,
+        width: displayWidth,
+        quality: 75,
+      });
       return (
         <Image
-          loader={liveAssetLoader}
-          src={src}
+          unoptimized
+          src={imageSrc}
           alt={String(c.alt ?? "")}
           fill
           sizes={`${Math.max(1, Math.round(((layout?.span ?? 96) / 96) * 100))}vw`}

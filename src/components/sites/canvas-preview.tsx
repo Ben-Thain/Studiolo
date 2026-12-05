@@ -153,10 +153,17 @@ function Element({
       resolveAsset?.(typeof c.assetId === "string" ? c.assetId : null);
     const layout = mobile ? element.mobile : element.desktop;
     if (src?.startsWith("/api/assets/") && asset?.width && asset.height) {
+      const imageSrc = liveForm
+        ? liveAssetLoader({
+            src,
+            width: Math.min(asset.width, 1920),
+            quality: 75,
+          })
+        : src;
       return (
         <Image
-          loader={liveForm ? liveAssetLoader : undefined}
-          src={src}
+          unoptimized={liveForm}
+          src={imageSrc}
           alt={String(c.alt ?? "")}
           fill
           sizes={`${Math.max(1, Math.round(((layout?.span ?? 96) / 96) * 100))}vw`}

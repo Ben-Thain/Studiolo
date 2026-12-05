@@ -69,8 +69,12 @@ describe("tenant host middleware", () => {
       "studioloTenant=1",
     );
     expect(home.headers.get("x-studiolo-path")).toBeNull();
-    const rewritten = liveRequestHeaders(homeRequest, true);
+    const rewritten = liveRequestHeaders(homeRequest, {
+      tenant: true,
+      basePath: "",
+    });
     expect(rewritten.get("x-studiolo-tenant")).toBe("1");
+    expect(rewritten.get("x-studiolo-base-path")).toBe("");
     expect(rewritten.get("x-studiolo-path")).toBeNull();
   });
 
@@ -95,9 +99,9 @@ describe("tenant host middleware", () => {
     const spoofed = request("/about", "atlas.example");
     spoofed.headers.set("x-studiolo-tenant", "1");
     expect(liveRequestHeaders(spoofed).get("x-studiolo-tenant")).toBeNull();
-    expect(liveRequestHeaders(spoofed, true).get("x-studiolo-tenant")).toBe(
-      "1",
-    );
+    expect(
+      liveRequestHeaders(spoofed, { tenant: true }).get("x-studiolo-tenant"),
+    ).toBe("1");
     expect(liveRequestHeaders(spoofed).get("x-studiolo-method")).toBe("GET");
   });
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 
 const BASE = process.env.JS_BUDGET_BASE ?? "http://127.0.0.1:3000";
@@ -9,7 +9,7 @@ async function scriptBytes(path) {
   const res = await fetch(`${BASE}${path}`);
   if (!res.ok) throw new Error(`${path} ${res.status}`);
   const raw = Buffer.from(await res.arrayBuffer());
-  return gunzipSync(raw).length;
+  return gzipSync(raw, { level: 9 }).length;
 }
 
 async function pageGzip(path) {

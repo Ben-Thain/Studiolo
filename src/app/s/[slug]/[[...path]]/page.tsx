@@ -10,7 +10,13 @@ import {
   generatedOgPath,
   liveBasePath,
 } from "@/lib/publish/live-metadata";
-import { TENANT_HEADER, TENANT_QUERY } from "@/lib/publish/tenant-host";
+import {
+  BASE_PATH_HEADER,
+  CLIENT_HOST_HEADER,
+  resolveHostLookupKey,
+  TENANT_HEADER,
+  TENANT_QUERY,
+} from "@/lib/publish/tenant-host";
 import { notFound } from "next/navigation";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
 import {
@@ -58,32 +64,60 @@ async function requestContext(
   const requestHeaders = await headers();
   const env = getPublicEnv();
   const host = requestHeaders.get("host")?.split(":")[0]?.trim() ?? "";
-  const onAppHost = isAppHost(host, {
+  const hostIsApp = isAppHost(host, {
     appUrl: env.NEXT_PUBLIC_APP_URL,
     rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
   });
+  const middlewareClientHost = requestHeaders
+    .get(CLIENT_HOST_HEADER)
+    ?.split(":")[0]
+    ?.trim();
   const forwarded = requestHeaders
     .get("x-forwarded-host")
     ?.split(",")[0]
     ?.split(":")[0]
     ?.trim();
-  const tenant =
-    !onAppHost &&
-    (requestHeaders.get(TENANT_HEADER) === "1" || query[TENANT_QUERY] === "1");
-  const basePath = liveBasePath(onAppHost, tenant, slug);
-  let resolvedSlug: string | null = null;
-  let resolvedCanonical: string | null = null;
-  if (
+  let clientHost = middlewareClientHost ?? host;
+  const spoofed =
     forwarded &&
     !isAppHost(forwarded, {
       appUrl: env.NEXT_PUBLIC_APP_URL,
       rootDomain: env.NEXT_PUBLIC_ROOT_DOMAIN,
     })
-  ) {
-    const resolved = await resolveHost(forwarded);
+      ? forwarded
+      : null;
+  let resolvedSlug: string | null = null;
+  let resolvedCanonical: string | null = null;
+  let lookup = resolveHostLookupKey(clientHost, env);
+  if (lookup) {
+    const resolved = await resolveHost(lookup);
     resolvedSlug = resolved?.slug ?? null;
     resolvedCanonical = resolved?.canonicalHost ?? null;
   }
+  if (!middlewareClientHost && spoofed) {
+    const spoofLookup = resolveHostLookupKey(spoofed, env);
+    if (spoofLookup) {
+      const resolved = await resolveHost(spoofLookup);
+      if (resolved?.slug === slug) {
+        clientHost = spoofed;
+        resolvedSlug = resolved.slug;
+        resolvedCanonical = resolved.canonicalHost;
+        lookup = spoofLookup;
+      }
+    }
+  }
+  const tenantQuery = query[TENANT_QUERY] === "1";
+  const tenantSignal = requestHeaders.get(TENANT_HEADER) === "1" || tenantQuery;
+  let tenant =
+    (tenantSignal &&
+      (!hostIsApp || requestHeaders.get(TENANT_HEADER) === "1")) ||
+    resolvedSlug === slug;
+  if (!tenant && hostIsApp && tenantQuery) {
+    tenant = requestHeaders.get(TENANT_HEADER) === "1";
+  }
+  const onAppHost = hostIsApp && !tenant;
+  const middlewareBasePath = requestHeaders.get(BASE_PATH_HEADER);
+  const basePath = middlewareBasePath ?? liveBasePath(onAppHost, tenant, slug);
   return {
     requestHeaders,
     basePath,
@@ -103,11 +137,14 @@ export async function generateMetadata({
     return { title: "Not found", robots: { index: false, follow: false } };
   const query = (await searchParams) ?? {};
   const ctx = await requestContext(slug, query);
-  const canonicalHost = canonicalHostForLive(
+  let canonicalHost = canonicalHostForLive(
     live,
     ctx.resolvedSlug,
     ctx.resolvedCanonical,
   );
+  if (!canonicalHost && ctx.basePath === "" && live.canonicalHost) {
+    canonicalHost = live.canonicalHost;
+  }
   const metadataBase = metadataBaseFor(live, canonicalHost);
   if (live.passwordEnabled) {
     return {
@@ -185,10 +222,14 @@ export default async function PublicSitePage({ params, searchParams }: Props) {
   const page = live.snapshot.pages.find((item) => item.path === wanted);
   if (!page) notFound();
 
+  const requestHeaders = await headers();
   const query = (await searchParams) ?? {};
+  const tenant =
+    requestHeaders.get(TENANT_HEADER) === "1" || query[TENANT_QUERY] === "1";
+  const basePath = tenant ? "" : `/s/${live.slug}`;
   const ctx = await requestContext(slug, query);
 
-  if (shouldCountPageView(ctx.requestHeaders)) {
+  if (shouldCountPageView(requestHeaders)) {
     try {
       const admin = createAdminClient();
       await admin.rpc("increment_page_views", {
@@ -204,7 +245,7 @@ export default async function PublicSitePage({ params, searchParams }: Props) {
     <PublicSiteRenderer
       snapshot={live.snapshot}
       pageId={page.id}
-      basePath={ctx.basePath}
+      basePath={basePath}
       creditHref={studioloCreditHref(live.slug)}
     />
   );
