@@ -11,6 +11,7 @@ vi.mock("@/lib/publish/middleware-resolve", () => ({
 }));
 
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
+import { resetGateStateCache } from "@/lib/publish/gate-state";
 import { resetHostMap, resolveHost } from "@/lib/publish/host-map";
 
 const resolve = vi.mocked(resolveHostInMiddleware);
@@ -27,17 +28,18 @@ describe("resolveHost", () => {
   beforeEach(() => {
     resolve.mockReset();
     resetHostMap();
+    resetGateStateCache();
   });
 
-  it("serves a second lookup from memory and caches a miss", async () => {
+  it("reloads gate state on every resolveHost call", async () => {
     resolve.mockResolvedValue(site);
     expect(await resolveHost("north-light")).toEqual(site);
     expect(await resolveHost("north-light")).toEqual(site);
-    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledTimes(4);
 
     resolve.mockResolvedValue(null);
     expect(await resolveHost("missing.example")).toBeNull();
     expect(await resolveHost("missing.example")).toBeNull();
-    expect(resolve).toHaveBeenCalledTimes(2);
+    expect(resolve).toHaveBeenCalledTimes(6);
   });
 });

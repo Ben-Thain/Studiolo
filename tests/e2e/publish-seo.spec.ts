@@ -61,7 +61,9 @@ test("a password-protected site does not publish its SEO metadata", async ({
     timeout: 60_000,
   });
   await page.keyboard.press("Escape");
-  await page.getByRole("switch", { name: "Password" }).click();
+  await page
+    .getByRole("switch", { name: "Require a password to view this site" })
+    .click();
   await page.getByRole("textbox", { name: "Password" }).fill("correct-horse");
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByRole("status").getByText("Password on")).toBeVisible();
@@ -72,6 +74,10 @@ test("a password-protected site does not publish its SEO metadata", async ({
   const known = await request.get(`/s/${slug}/about`);
   const unknown = await request.get(`/s/${slug}/no-such-page`);
   expect(unknown.status()).toBe(known.status());
-  expect(await unknown.text()).toContain("password protected");
-  expect(await known.text()).toContain("password protected");
+  expect(await unknown.text()).toContain(
+    "This site is private. Enter the password to view it.",
+  );
+  expect(await known.text()).toContain(
+    "This site is private. Enter the password to view it.",
+  );
 });

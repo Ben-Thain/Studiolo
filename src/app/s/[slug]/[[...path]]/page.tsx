@@ -4,7 +4,7 @@ import {
   livePublicMetadata,
 } from "@/lib/publish/live-public-page";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string; path?: string[] }>;

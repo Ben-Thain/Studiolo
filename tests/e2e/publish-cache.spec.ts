@@ -63,18 +63,30 @@ test("the first request after publish, unpublish, password and delete is fresh",
   const republished = await request.get(`/s/${slug}`);
   expect(republished.status()).toBe(200);
   expect(await republished.text()).toContain("Photographs");
-
   await page.keyboard.press("Escape");
-  await page.getByRole("switch", { name: "Password" }).click();
-  await page.getByRole("textbox", { name: "Password" }).fill("correct-horse");
-  await page.getByRole("button", { name: "Turn on" }).click();
+
+  await page.goto(page.url().replace(/\/editor\/.*/, "/settings"));
+  await page
+    .getByRole("switch", { name: "Require a password to view this site" })
+    .click();
+  const passwordDialog = page.getByRole("dialog");
+  const pwd = passwordDialog.getByRole("textbox", { name: "Password" });
+  await pwd.click();
+  await pwd.fill("");
+  await pwd.pressSequentially("correct-horse", { delay: 20 });
+  await passwordDialog.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByRole("status").getByText("Password on")).toBeVisible();
-  const locked = await request.get(`/s/${slug}`);
-  expect(locked.status()).toBe(200);
-  const lockedHtml = await locked.text();
-  expect(lockedHtml).toContain("password protected");
+  const lockedPage = await page.context().newPage();
+  await lockedPage.goto(`/s/${slug}`);
+  await expect(
+    lockedPage.getByText(
+      "This site is private. Enter the password to view it.",
+    ),
+  ).toBeVisible();
+  const lockedHtml = await lockedPage.content();
   expect(lockedHtml).not.toContain("Photographs");
   expect(lockedHtml).not.toContain("/api/assets/");
+  await lockedPage.close();
 
   await page.getByRole("button", { name: "Delete site" }).click();
   await page

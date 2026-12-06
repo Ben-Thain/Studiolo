@@ -10,6 +10,9 @@ export async function resolveHostInMiddleware(
   if (!config) return null;
   const client = createClient<Database>(config.url, config.anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
   });
   const { data, error } = await client.rpc("resolve_host", { h: hostKey });
   if (error || !data?.length) return null;

@@ -13,6 +13,12 @@ export const BASE_PATH_HEADER = "x-studiolo-base-path";
 /** Incoming Host header preserved across tenant rewrites (middleware only). */
 export const CLIENT_HOST_HEADER = "x-studiolo-client-host";
 
+/** Set when a valid gate cookie unlocked a protected render (middleware only). */
+export const GATE_UNLOCKED_HEADER = "x-studiolo-gate-unlocked";
+
+/** Set on internal middleware rewrites to the gate page (middleware only). */
+export const GATE_REWRITE_HEADER = "x-studiolo-gate";
+
 /**
  * Rewrite query flag. Middleware adds it on a tenant rewrite because the
  * render request does not always keep the request header.

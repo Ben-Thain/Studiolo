@@ -1,5 +1,10 @@
-import { publishedMetaAssetHeaders } from "@/lib/publish/asset-cache";
+import {
+  privateMetaAssetHeaders,
+  publishedMetaAssetHeaders,
+} from "@/lib/publish/asset-cache";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
+import { GATE_UNLOCKED_HEADER } from "@/lib/publish/tenant-host";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +27,18 @@ export async function GET(
   if (!live || !version || version !== live.publishId) {
     return new Response("Not found", { status: 404 });
   }
-  if (live.passwordEnabled) {
-    return new Response("Not found", { status: 404 });
+  const requestHeaders = await headers();
+  const cacheHeaders = live.passwordEnabled
+    ? privateMetaAssetHeaders()
+    : publishedMetaAssetHeaders(live.siteId);
+  if (
+    live.passwordEnabled &&
+    requestHeaders.get(GATE_UNLOCKED_HEADER) !== "1"
+  ) {
+    return new Response("Not found", {
+      status: 404,
+      headers: cacheHeaders,
+    });
   }
   const sizeParam = Number(url.searchParams.get("size"));
   const size = sizeParam === 180 || sizeParam === 512 ? sizeParam : 32;
@@ -34,7 +49,7 @@ export async function GET(
   return new Response(letterIcon(letter, size), {
     headers: {
       "Content-Type": "image/svg+xml",
-      ...publishedMetaAssetHeaders(live.siteId),
+      ...cacheHeaders,
     },
   });
 }

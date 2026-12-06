@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { forgetGateState } from "@/lib/publish/gate-state";
 import { invalidateSiteCaches } from "@/lib/sites/hooks";
 import { AREA_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
@@ -49,6 +50,7 @@ async function bumpGate(siteId: string, patch: Record<string, unknown>) {
   if (updated.error)
     return { ok: false as const, error: AREA_COPY.passwordFailed };
   await invalidateSiteCaches(siteId);
+  forgetGateState(siteId);
   return { ok: true as const, gateVersion };
 }
 
@@ -133,9 +135,10 @@ export async function saveSiteSettings(input: {
 export async function setSitePassword(siteId: string, password: string) {
   const site = await ownedSite(siteId);
   if (!site) return { ok: false as const, error: SITES_COPY.siteGone };
-  const issue = passwordIssue(password);
+  const plain = password.trim();
+  const issue = passwordIssue(plain);
   if (issue) return { ok: false as const, error: issue };
-  const hash = await bcrypt.hash(password, 12);
+  const hash = await bcrypt.hash(plain, 12);
   return bumpGate(siteId, { password_hash: hash, password_enabled: true });
 }
 

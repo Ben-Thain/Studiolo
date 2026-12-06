@@ -22,6 +22,7 @@ import { shouldCountPageView } from "@/lib/publish/page-view";
 import {
   BASE_PATH_HEADER,
   CLIENT_HOST_HEADER,
+  GATE_UNLOCKED_HEADER,
   resolveHostLookupKey,
   TENANT_HEADER,
   TENANT_QUERY,
@@ -228,21 +229,19 @@ export async function LivePublicPage({
   slug,
   pathSegments,
   searchParams,
+  unlockedProtected = false,
 }: {
   slug: string;
   pathSegments: string[] | undefined;
   searchParams?: Promise<SearchParams>;
+  unlockedProtected?: boolean;
 }) {
+  noStore();
   const live = await getLiveSiteBySlug(slug);
   if (!live) notFound();
 
-  if (live.passwordEnabled) {
-    noStore();
-    return (
-      <main className="flex min-h-dvh items-center justify-center px-6">
-        <p className="text-sm text-ink-2">This site is password protected.</p>
-      </main>
-    );
+  if (live.passwordEnabled && !unlockedProtected) {
+    notFound();
   }
 
   const wanted = publicPath(pathSegments);
@@ -267,7 +266,11 @@ export async function LivePublicPage({
   }
   const basePath = tenant ? "" : `/s/${live.slug}`;
 
-  if (shouldCountPageView(requestHeaders)) {
+  const unlocked =
+    unlockedProtected ||
+    requestHeaders.get(GATE_UNLOCKED_HEADER) === "1" ||
+    !live.passwordEnabled;
+  if (unlocked && shouldCountPageView(requestHeaders)) {
     try {
       const admin = createAdminClient();
       await admin.rpc("increment_page_views", {

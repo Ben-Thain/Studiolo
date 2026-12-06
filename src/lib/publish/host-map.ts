@@ -1,32 +1,29 @@
 import { getCache } from "@vercel/functions";
+import { resolveSiteGate } from "@/lib/publish/gate-state";
 import { resolveHostInMiddleware } from "@/lib/publish/middleware-resolve";
 import type { ResolvedHost } from "@/lib/publish/types";
 
 const POSITIVE_TTL = 300;
 const NEGATIVE_TTL = 60;
 
-type CachedHost = { hit: ResolvedHost | null };
+type HostIdentity = {
+  siteId: string;
+  slug: string;
+  canonicalHost: string | null;
+};
 
-const memory = new Map<string, { value: ResolvedHost | null; exp: number }>();
+type CachedHost = { hit: HostIdentity | null };
 
 function cacheKey(hostKey: string) {
   return `host:${hostKey.trim().toLowerCase()}`;
 }
 
-/** Test and invalidation hook. The local Map is not part of the Vercel cache. */
-export function resetHostMap(): void {
-  memory.clear();
-}
+/** Test hook; host identity is not cached in-process. */
+export function resetHostMap(): void {}
 
-export function forgetHostKeys(keys: string[]): void {
-  for (const key of keys) memory.delete(cacheKey(key));
-}
-
-function remember(key: string, value: ResolvedHost | null) {
-  memory.set(key, {
-    value,
-    exp: Date.now() + (value ? POSITIVE_TTL : NEGATIVE_TTL) * 1000,
-  });
+export function forgetHostKeys(_keys?: string[]): void {
+  void _keys;
+  /* invalidateSiteCaches expires runtime-cache tags */
 }
 
 function runtimeCache() {
@@ -37,24 +34,15 @@ function runtimeCache() {
   }
 }
 
-/**
- * Host → site, without a database call on a hit. Positive entries last 300s
- * and negative entries 60s. Tags let invalidateSiteCaches drop them.
- */
-export async function resolveHost(
+async function resolveHostIdentity(
   hostKey: string,
-): Promise<ResolvedHost | null> {
+): Promise<HostIdentity | null> {
   const key = cacheKey(hostKey);
-  const now = Date.now();
-  const local = memory.get(key);
-  if (local && local.exp > now) return local.value;
-
   const cache = runtimeCache();
   if (cache) {
     try {
       const stored = (await cache.get(key)) as CachedHost | null;
       if (stored && typeof stored === "object" && "hit" in stored) {
-        remember(key, stored.hit);
         return stored.hit;
       }
     } catch {
@@ -63,17 +51,36 @@ export async function resolveHost(
   }
 
   const value = await resolveHostInMiddleware(hostKey);
-  remember(key, value);
+  const identity: HostIdentity | null = value
+    ? {
+        siteId: value.siteId,
+        slug: value.slug,
+        canonicalHost: value.canonicalHost,
+      }
+    : null;
   if (cache) {
-    const tags = value ? [`site:${value.siteId}`, key] : [key];
+    const tags = identity ? [`site:${identity.siteId}`, key] : [key];
     try {
-      await cache.set(key, { hit: value } satisfies CachedHost, {
-        ttl: value ? POSITIVE_TTL : NEGATIVE_TTL,
+      await cache.set(key, { hit: identity } satisfies CachedHost, {
+        ttl: identity ? POSITIVE_TTL : NEGATIVE_TTL,
         tags,
       });
     } catch {
-      /* the in-memory entry still covers this process */
+      /* RPC result still valid */
     }
   }
-  return value;
+  return identity;
+}
+
+/**
+ * Host → site. Password-on is loaded separately on every resolution so a
+ * toggled lock is not hidden behind the host identity cache.
+ */
+export async function resolveHost(
+  hostKey: string,
+): Promise<ResolvedHost | null> {
+  const identity = await resolveHostIdentity(hostKey);
+  if (!identity) return null;
+  const gate = await resolveSiteGate(identity.siteId, identity.slug);
+  return { ...identity, ...gate };
 }

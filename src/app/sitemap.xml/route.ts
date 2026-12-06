@@ -5,6 +5,7 @@ import { isAppHost } from "@/lib/auth/routes";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
 import { resolveHost } from "@/lib/publish/host-map";
 import { sitemapXml } from "@/lib/publish/public-robots";
+import { privateNoStoreHeaders } from "@/lib/publish/private-response";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 
 export async function GET(request: Request) {
@@ -22,14 +23,20 @@ export async function GET(request: Request) {
   }
   const lookup = resolveHostLookupKey(host, env);
   const resolved = lookup ? await resolveHost(lookup) : null;
-  if (!resolved || resolved.passwordEnabled) return xml(sitemapXml([], origin));
+  if (!resolved) return xml(sitemapXml([], origin));
+  if (resolved.passwordEnabled) {
+    return xml(sitemapXml([], origin), true);
+  }
   const live = await getLiveSiteBySlug(resolved.slug);
   const paths = live?.snapshot.pages.map((page) => page.path) ?? [];
   return xml(sitemapXml(paths, origin));
 }
 
-function xml(body: string) {
+function xml(body: string, protectedSite = false) {
+  const cache = protectedSite
+    ? privateNoStoreHeaders({ varyCookie: true })
+    : {};
   return new Response(body, {
-    headers: { "Content-Type": "application/xml; charset=utf-8" },
+    headers: { "Content-Type": "application/xml; charset=utf-8", ...cache },
   });
 }

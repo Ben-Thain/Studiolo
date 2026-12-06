@@ -3,8 +3,14 @@ import { getPublicEnv } from "@/lib/env";
 import {
   assetHostMatches,
   blockedAssetHeaders,
+  privatePublishedAssetHeaders,
   publishedAssetHeaders,
 } from "@/lib/publish/asset-cache";
+import {
+  readGateCookieFromHeader,
+  verifyGateCookieValue,
+} from "@/lib/publish/gate-cookie";
+import { readGateSecret } from "@/lib/publish/gate-secret";
 import { resolveHost } from "@/lib/publish/host-map";
 import {
   assetTransformBadRequestHeaders,
@@ -80,7 +86,7 @@ export async function GET(
 
   const site = await admin
     .from("sites")
-    .select("live_publish_id, password_enabled, deleted_at")
+    .select("live_publish_id, password_enabled, gate_version, deleted_at")
     .eq("id", publish.data.site_id)
     .maybeSingle();
   if (
@@ -91,8 +97,23 @@ export async function GET(
   ) {
     return blocked(404);
   }
-  if (site.data.password_enabled) {
-    return blocked(403);
+  const protectedSite = site.data.password_enabled;
+  if (protectedSite) {
+    const secret = readGateSecret();
+    const cookie = readGateCookieFromHeader(
+      request.headers.get("cookie"),
+      publish.data.site_id,
+    );
+    const allowed =
+      secret &&
+      cookie &&
+      (await verifyGateCookieValue(
+        cookie,
+        publish.data.site_id,
+        site.data.gate_version,
+        secret,
+      ));
+    if (!allowed) return blocked(403);
   }
 
   const prefix = `${publish.data.site_id}/published/${publishId}`;
@@ -124,11 +145,14 @@ export async function GET(
         );
 
   const siteId = publish.data.site_id;
+  const cacheHeaders = protectedSite
+    ? privatePublishedAssetHeaders()
+    : publishedAssetHeaders(siteId);
   if (transformed) {
     const headers = {
       "Content-Type": transformed.contentType,
-      Vary: "Accept",
-      ...publishedAssetHeaders(siteId),
+      Vary: protectedSite ? "Cookie, Accept" : "Accept",
+      ...cacheHeaders,
     };
     return new NextResponse(new Uint8Array(transformed.body), { headers });
   }
@@ -144,7 +168,7 @@ export async function GET(
   return new NextResponse(new Uint8Array(raw), {
     headers: {
       "Content-Type": type,
-      ...publishedAssetHeaders(siteId),
+      ...cacheHeaders,
     },
   });
 }

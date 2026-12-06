@@ -76,6 +76,8 @@ export default defineConfig({
         NEXT_PUBLIC_APP_URL: APP_URL,
         NEXT_PUBLIC_ROOT_DOMAIN: "127.0.0.1:3000",
         SUPABASE_SERVICE_ROLE_KEY: localServiceRoleKey(),
+        SITE_GATE_SECRET: "studiolo-local-e2e-only-gate-secret-001",
+        IP_HASH_SALT: "studiolo-local-e2e-only-ip-hash-salt-001",
       },
     },
   ],

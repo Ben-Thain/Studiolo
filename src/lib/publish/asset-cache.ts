@@ -31,6 +31,16 @@ export function blockedAssetHeaders(): Record<string, string> {
   return { "Cache-Control": PRIVATE_CACHE };
 }
 
+/** Unlocked visitor on a password-protected site: no shared CDN tag. */
+export function privatePublishedAssetHeaders(): Record<string, string> {
+  return { "Cache-Control": PRIVATE_CACHE, Vary: "Cookie" };
+}
+
+/** Protected-site icon/OG: never shared or tagged. */
+export function privateMetaAssetHeaders(): Record<string, string> {
+  return { "Cache-Control": PRIVATE_CACHE, Vary: "Cookie" };
+}
+
 /**
  * App hosts can serve any live publish. A tenant or custom host can serve
  * only the publish that belongs to the site resolved for that host.

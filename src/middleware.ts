@@ -6,11 +6,21 @@ import {
   isAppRoute,
   isAuthRoute,
 } from "@/lib/auth/routes";
+import {
+  gateCookieName,
+  readGateCookieFromHeader,
+  verifyGateCookieValue,
+} from "@/lib/publish/gate-cookie";
+import { readGateSecret } from "@/lib/publish/gate-secret";
+import { resolveSiteGate } from "@/lib/publish/gate-state";
 import { resolveHost } from "@/lib/publish/host-map";
+import { applyPrivateNoStore } from "@/lib/publish/private-response";
 import { METHOD_HEADER } from "@/lib/publish/page-view";
 import {
   BASE_PATH_HEADER,
   CLIENT_HOST_HEADER,
+  GATE_REWRITE_HEADER,
+  GATE_UNLOCKED_HEADER,
   resolveHostLookupKey,
   SLUG_HEADER,
   TENANT_HEADER,
@@ -25,9 +35,10 @@ import {
 
 // Prompt 03: session refresh and auth guards on app hosts and app routes only.
 // Prompt 09: tenant-host rewrites for live sites.
+// Prompt 10: password gate rewrites for protected sites.
 export function liveRequestHeaders(
   request: NextRequest,
-  options: { tenant?: boolean; basePath?: string } = {},
+  options: { tenant?: boolean; basePath?: string; gateUnlocked?: boolean } = {},
 ) {
   const headers = new Headers(request.headers);
   headers.delete(PATH_HEADER);
@@ -36,6 +47,8 @@ export function liveRequestHeaders(
   headers.delete(SLUG_HEADER);
   headers.delete(BASE_PATH_HEADER);
   headers.delete(CLIENT_HOST_HEADER);
+  headers.delete(GATE_UNLOCKED_HEADER);
+  headers.delete(GATE_REWRITE_HEADER);
   headers.set(METHOD_HEADER, request.method);
   const slug = request.nextUrl.pathname.match(/^\/s\/([^/]+)/)?.[1];
   if (slug) headers.set(SLUG_HEADER, slug);
@@ -43,6 +56,7 @@ export function liveRequestHeaders(
   if (options.basePath !== undefined) {
     headers.set(BASE_PATH_HEADER, options.basePath);
   }
+  if (options.gateUnlocked) headers.set(GATE_UNLOCKED_HEADER, "1");
   return headers;
 }
 
@@ -55,9 +69,8 @@ function isVersionedMetaAsset(pathname: string): boolean {
   );
 }
 
-function privateNoStore(response: NextResponse) {
-  response.headers.set("Cache-Control", "private, no-store");
-  response.headers.delete("Vercel-Cache-Tag");
+function privateNoStore(response: NextResponse, varyCookie = false) {
+  applyPrivateNoStore(response.headers, { varyCookie });
 }
 
 function rscPreflightRedirect(
@@ -91,7 +104,7 @@ function applyLiveHtmlCache(
   const { pathname } = request.nextUrl;
   if (isVersionedMetaAsset(pathname)) return;
   if (resolved.passwordEnabled) {
-    privateNoStore(response);
+    privateNoStore(response, true);
     return;
   }
   // Do not set shared CDN cache headers on middleware continuations. Next may
@@ -100,7 +113,11 @@ function applyLiveHtmlCache(
 
 function nextWithoutClientPath(
   request: NextRequest,
-  options: { tenant?: boolean; basePath?: string } = {},
+  options: {
+    tenant?: boolean;
+    basePath?: string;
+    gateUnlocked?: boolean;
+  } = {},
 ) {
   return NextResponse.next({
     request: { headers: liveRequestHeaders(request, options) },
@@ -111,10 +128,12 @@ function tenantLiveHeaders(
   request: NextRequest,
   resolved: { slug: string },
   host: string | null,
+  gateUnlocked = false,
 ) {
   const headers = liveRequestHeaders(request, {
     tenant: true,
     basePath: "",
+    gateUnlocked,
   });
   const clientHost = host?.split(":")[0]?.trim();
   if (clientHost) headers.set(CLIENT_HOST_HEADER, clientHost);
@@ -122,12 +141,108 @@ function tenantLiveHeaders(
   return headers;
 }
 
+function gateNextForRequest(
+  request: NextRequest,
+  slug: string,
+  tenantStyle: boolean,
+): string {
+  const { pathname, search } = request.nextUrl;
+  if (tenantStyle) {
+    const rest = pathname.replace(/^\/s\/[^/]+/, "") || "/";
+    return `${rest}${search}`;
+  }
+  return `${pathname}${search}`;
+}
+
+async function gateCookieValid(
+  request: NextRequest,
+  resolved: {
+    siteId: string;
+    slug: string;
+    gateVersion: number;
+    passwordEnabled: boolean;
+  },
+): Promise<boolean> {
+  const gate = await resolveSiteGate(resolved.siteId, resolved.slug);
+  if (!gate.passwordEnabled) return false;
+  const secret = readGateSecret();
+  if (!secret) return false;
+  const fromJar = request.cookies.get(gateCookieName(resolved.siteId))?.value;
+  const raw =
+    fromJar ??
+    readGateCookieFromHeader(request.headers.get("cookie"), resolved.siteId);
+  if (!raw) return false;
+  return await verifyGateCookieValue(
+    raw,
+    resolved.siteId,
+    Number(gate.gateVersion),
+    secret,
+  );
+}
+
+function rewriteToGate(
+  request: NextRequest,
+  resolved: { slug: string },
+  headers: Headers,
+  nextPath: string,
+) {
+  const url = request.nextUrl.clone();
+  url.pathname = `/gate/${resolved.slug}`;
+  url.search = "";
+  url.searchParams.set("next", nextPath);
+  url.searchParams.set("_gate", "1");
+  headers.set(GATE_REWRITE_HEADER, "1");
+  const response = NextResponse.rewrite(url, { request: { headers } });
+  privateNoStore(response, true);
+  return response;
+}
+
+function rewriteToProtected(
+  request: NextRequest,
+  resolved: { slug: string },
+  headers: Headers,
+  extraPath: string,
+) {
+  const url = request.nextUrl.clone();
+  url.pathname = `/p/${resolved.slug}${extraPath}`;
+  url.searchParams.delete(TENANT_QUERY);
+  url.searchParams.set("_unlocked", "1");
+  const response = NextResponse.rewrite(url, { request: { headers } });
+  privateNoStore(response, true);
+  return response;
+}
+
 /** App screens and APIs are not served on a tenant or custom host. */
 export function blockedOnTenantHost(pathname: string): boolean {
   if (pathname.startsWith("/api/assets/")) return false;
+  if (pathname.startsWith("/api/gate")) return false;
   if (pathname.startsWith("/api/")) return true;
   if (pathname === "/") return false;
   return isAppRoute(pathname);
+}
+
+function isLiveMetaRoute(pathname: string, slug: string): boolean {
+  if (isVersionedMetaAsset(pathname)) return true;
+  return (
+    pathname === `/s/${slug}/icon` ||
+    pathname === `/s/${slug}/opengraph-image` ||
+    pathname.startsWith(`/s/${slug}/icon?`) ||
+    pathname.startsWith(`/s/${slug}/opengraph-image?`)
+  );
+}
+
+function rewriteToPublicLive(
+  request: NextRequest,
+  resolved: { slug: string },
+  headers: Headers,
+  extraPath: string,
+  tenantQuery: boolean,
+) {
+  const url = request.nextUrl.clone();
+  url.pathname = `/s/${resolved.slug}${extraPath}`;
+  if (tenantQuery) url.searchParams.set(TENANT_QUERY, "1");
+  else url.searchParams.delete(TENANT_QUERY);
+  return NextResponse.rewrite(url, { request: { headers } });
 }
 
 export async function middleware(request: NextRequest) {
@@ -166,29 +281,66 @@ export async function middleware(request: NextRequest) {
   }
 
   if (onAppHost && pathname.startsWith("/s/")) {
-    if (
+    const slug = pathname.split("/")[2];
+    if (!slug) {
+      return nextWithoutClientPath(request);
+    }
+    const resolved = await resolveHost(slug);
+    const tenantPass =
       request.nextUrl.searchParams.has(TENANT_QUERY) &&
-      request.headers.get(TENANT_HEADER) !== "1"
-    ) {
+      request.headers.get(TENANT_HEADER) !== "1";
+    const extraPath = pathname.replace(/^\/s\/[^/]+/, "") || "";
+
+    if (resolved?.passwordEnabled) {
+      const unlocked = await gateCookieValid(request, resolved);
+      const clientHost =
+        request.headers.get("x-forwarded-host")?.split(":")[0]?.trim() ??
+        request.headers.get(CLIENT_HOST_HEADER)?.split(":")[0]?.trim() ??
+        null;
+      if (unlocked) {
+        const headers = tenantPass
+          ? tenantLiveHeaders(request, resolved, clientHost, true)
+          : liveRequestHeaders(request, {
+              basePath: `/s/${slug}`,
+              gateUnlocked: true,
+            });
+        headers.set(SLUG_HEADER, slug);
+        const response = isLiveMetaRoute(pathname, slug)
+          ? rewriteToPublicLive(
+              request,
+              resolved,
+              headers,
+              extraPath,
+              tenantPass,
+            )
+          : rewriteToProtected(request, resolved, headers, extraPath);
+        privateNoStore(response, true);
+        applyLiveHtmlCache(request, response, resolved);
+        return response;
+      }
+      const headers = tenantPass
+        ? tenantLiveHeaders(request, resolved, clientHost)
+        : liveRequestHeaders(request, { basePath: `/s/${slug}` });
+      headers.set(SLUG_HEADER, slug);
+      const nextPath = gateNextForRequest(request, slug, tenantPass);
+      return rewriteToGate(request, resolved, headers, nextPath);
+    }
+
+    if (tenantPass) {
       const url = request.nextUrl.clone();
       url.searchParams.delete(TENANT_QUERY);
-      const slug = pathname.split("/")[2];
       return NextResponse.rewrite(url, {
         request: {
           headers: liveRequestHeaders(request, {
-            basePath: slug ? `/s/${slug}` : undefined,
+            basePath: `/s/${slug}`,
           }),
         },
       });
     }
-    const slug = pathname.split("/")[2];
     const response = nextWithoutClientPath(request, {
-      basePath: slug ? `/s/${slug}` : undefined,
+      basePath: `/s/${slug}`,
     });
-    if (slug) {
-      const resolved = await resolveHost(slug);
-      if (resolved) applyLiveHtmlCache(request, response, resolved);
-    }
+    if (resolved) applyLiveHtmlCache(request, response, resolved);
     return response;
   }
 
@@ -214,13 +366,29 @@ export async function middleware(request: NextRequest) {
       return NextResponse.rewrite(url, { request: { headers } });
     }
 
-    const url = request.nextUrl.clone();
     const extra =
       pathname === "/"
         ? ""
         : pathname.endsWith("/")
           ? pathname.slice(0, -1)
           : pathname;
+
+    if (resolved.passwordEnabled) {
+      const unlocked = await gateCookieValid(request, resolved);
+      const headers = tenantLiveHeaders(request, resolved, host, unlocked);
+      if (unlocked) {
+        const response = isLiveMetaRoute(pathname, resolved.slug)
+          ? rewriteToPublicLive(request, resolved, headers, extra, true)
+          : rewriteToProtected(request, resolved, headers, extra);
+        privateNoStore(response, true);
+        applyLiveHtmlCache(request, response, resolved);
+        return response;
+      }
+      const nextPath = `${pathname}${search}`;
+      return rewriteToGate(request, resolved, headers, nextPath);
+    }
+
+    const url = request.nextUrl.clone();
     url.pathname = `/s/${resolved.slug}${extra}`;
     url.searchParams.set(TENANT_QUERY, "1");
     const headers = tenantLiveHeaders(request, resolved, host);

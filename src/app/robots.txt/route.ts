@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { isAppHost } from "@/lib/auth/routes";
 import { resolveHost } from "@/lib/publish/host-map";
 import { robotsTxt } from "@/lib/publish/public-robots";
+import { privateNoStoreHeaders } from "@/lib/publish/private-response";
 import { resolveHostLookupKey } from "@/lib/publish/tenant-host";
 
 export async function GET(request: Request) {
@@ -24,7 +25,11 @@ export async function GET(request: Request) {
     sitemapUrl:
       resolved && !resolved.passwordEnabled ? `${origin}/sitemap.xml` : null,
   });
+  const cache =
+    resolved?.passwordEnabled === true
+      ? privateNoStoreHeaders({ varyCookie: true })
+      : {};
   return new Response(body, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    headers: { "Content-Type": "text/plain; charset=utf-8", ...cache },
   });
 }
