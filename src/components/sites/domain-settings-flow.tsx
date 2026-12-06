@@ -16,7 +16,7 @@ import {
 import {
   formatExpiryDate,
   type WrongRecordRow,
-} from "@/lib/domains/check";
+} from "@/lib/domains/check-shared";
 import { DomainDnsTable } from "@/components/sites/domain-dns-table";
 import { DomainWrongRecordsTable } from "@/components/sites/domain-wrong-records-table";
 import { useDomainCheckPolling } from "@/components/sites/use-domain-check-polling";

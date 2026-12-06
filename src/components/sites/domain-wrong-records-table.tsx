@@ -1,4 +1,4 @@
-import type { WrongRecordRow } from "@/lib/domains/check";
+import type { WrongRecordRow } from "@/lib/domains/check-shared";
 import { AREA_COPY } from "@/lib/sites/copy";
 
 export function DomainWrongRecordsTable({

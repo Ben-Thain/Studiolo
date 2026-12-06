@@ -20,7 +20,9 @@ export function useDomainCheckPolling({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hiddenRef = useRef(false);
   const onPollRef = useRef(onPoll);
-  onPollRef.current = onPoll;
+  useEffect(() => {
+    onPollRef.current = onPoll;
+  }, [onPoll]);
 
   useEffect(() => {
     const clear = () => {

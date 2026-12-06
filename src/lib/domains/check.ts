@@ -10,12 +10,12 @@ import {
   verifyProjectDomain,
 } from "@/lib/vercel/domains";
 
-export type WrongRecordRow = {
-  type: string;
-  name: string;
-  found: string;
-  shouldBe: string;
-};
+import {
+  formatExpiryDate as formatExpiryDateShared,
+  type WrongRecordRow,
+} from "@/lib/domains/check-shared";
+
+export type { WrongRecordRow };
 
 export type DomainCheckResult =
   | {
@@ -347,12 +347,4 @@ export async function runDomainCheck(
   return { ok: true, status: "pending" };
 }
 
-export function formatExpiryDate(createdAt: string): string {
-  const created = new Date(createdAt);
-  const expiry = new Date(created.getTime() + 7 * 24 * 60 * 60 * 1000);
-  return expiry.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+export const formatExpiryDate = formatExpiryDateShared;

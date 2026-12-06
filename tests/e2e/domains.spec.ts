@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { e2eDbUrl } from "./db";
 
 const UUID = "[0-9a-f-]{36}";
+const CRON_SECRET = "studiolo-local-e2e-only-cron-secret-001";
 
 function uniqueEmail(tag: string) {
   return `${tag}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@example.com`;
@@ -16,6 +18,20 @@ async function signIn(page: Page, email: string) {
     `/auth/callback?token_hash=${tokenHash}&type=magiclink&next=${encodeURIComponent("/sites")}`,
   );
   await expect(page).toHaveURL("/sites");
+}
+
+async function createDraftSite(page: Page) {
+  const name = `Domain draft ${randLabel()}`;
+  await page.getByRole("radio", { name: "Still, Photographer" }).click();
+  await page.getByRole("textbox", { name: "Site name" }).fill(name);
+  await page.getByRole("button", { name: "Create site" }).click();
+  await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`), {
+    timeout: 60_000,
+  });
+  const siteId = page.url().match(/\/sites\/([0-9a-f-]{36})/)?.[1];
+  if (!siteId) throw new Error(page.url());
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  return { siteId, name };
 }
 
 async function createPublishedSite(page: Page) {
@@ -37,6 +53,28 @@ async function createPublishedSite(page: Page) {
   if (!siteId) throw new Error(page.url());
   await page.goto(`/sites/${siteId}/settings/domain`);
   return { siteId, name };
+}
+
+async function addDomainToCheckStep(page: Page, domain: string) {
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByText("Add these records where you bought"),
+  ).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "I've added the records" }).click();
+  await expect(
+    page.locator("li[aria-current='step']", { hasText: "Check" }),
+  ).toBeVisible({ timeout: 30_000 });
+}
+
+async function cronDomains(
+  request: import("@playwright/test").APIRequestContext,
+  secret?: string,
+) {
+  return request.get(
+    "/api/cron/domains",
+    secret ? { headers: { authorization: `Bearer ${secret}` } } : {},
+  );
 }
 
 async function domainsLog(
@@ -289,4 +327,237 @@ test("fail-remove still deletes the site", async ({ page, request }) => {
   await expect(page.getByText(`${name} deleted`)).toBeVisible();
   const log = await domainsLog(request);
   expect(log.log.some((e) => e.path.includes("fail-remove"))).toBe(true);
+});
+
+test("connect dry-run path reaches Connected", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("connect"));
+  await createPublishedSite(page);
+  const domain = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("HTTPS is on.")).toBeVisible();
+});
+
+test("wrong-dns shows Not connected with Found vs Should be", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("wrong-dns"));
+  await createPublishedSite(page);
+  const domain = `wrong-dns-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Not connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("Your records point somewhere else.")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Found" }),
+  ).toBeVisible();
+  await expect(page.getByRole("cell", { name: "192.0.2.1" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "76.76.21.21" })).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "elsewhere.example.net" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "cname.vercel-dns.com" }),
+  ).toBeVisible();
+});
+
+test("change and remove domain flows", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("change-remove"));
+  const { siteId } = await createPublishedSite(page);
+  const domain = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: "Change domain" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Change domain" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Your domain" }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  const replacement = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, replacement);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: "Remove domain" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove domain" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/sites/${siteId}/settings$`));
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(
+    page.getByRole("textbox", { name: "Your domain" }),
+  ).toBeVisible();
+});
+
+test("draft site domain copy on pending check", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, uniqueEmail("draft-domain"));
+  const { siteId } = await createDraftSite(page);
+  const domain = `${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records")).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByText(
+      "This can take a few minutes after you save the DNS changes. You can leave this page; the status stays in Settings.",
+    ),
+  ).toBeVisible();
+});
+
+test("fail-remove-once retries via cron", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("fail-remove-once"));
+  const { siteId } = await createPublishedSite(page);
+  const domain = `fail-remove-once-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await page.getByRole("button", { name: "Remove domain" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove domain" })
+    .click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  const pg = await import("pg");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `update public.domain_detachments
+       set next_attempt_at = now() - interval '1 minute'
+       where site_id = $1 and status = 'pending'`,
+      [siteId],
+    );
+  } finally {
+    await db.end();
+  }
+
+  const cron = await cronDomains(request, CRON_SECRET);
+  expect(cron.status()).toBe(200);
+  const log = await domainsLog(request);
+  const deletes = log.log.filter(
+    (entry) =>
+      entry.method === "DELETE" &&
+      (entry.path.includes(domain) || entry.path.includes(`www.${domain}`)),
+  );
+  expect(deletes.length).toBeGreaterThanOrEqual(2);
+});
+
+test("cron expires pending domains after seven days", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("expire-domain"));
+  const { siteId } = await createPublishedSite(page);
+  const domain = `expire-${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records")).toBeVisible();
+
+  const pg = await import("pg");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `update public.domains
+       set created_at = now() - interval '8 days'
+       where site_id = $1`,
+      [siteId],
+    );
+  } finally {
+    await db.end();
+  }
+
+  const cron = await cronDomains(request, CRON_SECRET);
+  expect(cron.status()).toBe(200);
+  const body = (await cron.json()) as { expired?: number };
+  expect(body.expired).toBeGreaterThanOrEqual(1);
+
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(
+    page.getByText(`We removed ${domain} because it wasn't connected within 7 days`),
+  ).toBeVisible({ timeout: 30_000 });
+});
+
+test("cron route returns 401 without CRON_SECRET", async ({ request }) => {
+  expect((await cronDomains(request)).status()).toBe(401);
+  expect((await cronDomains(request, "wrong-secret")).status()).toBe(401);
+});
+
+test("connected custom host serves the live site", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("custom-host"));
+  const { siteId, name } = await createPublishedSite(page);
+  const domain = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const live = await request.get("/", { headers: { host: domain } });
+  expect(live.status()).toBe(200);
+  const html = await live.text();
+  expect(html).toContain(name);
+  expect(html).not.toContain(`/sites/${siteId}`);
+});
+
+test("C1 mobile TXT cells use break-all in DNS table", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, uniqueEmail("c1-txt"));
+  await createPublishedSite(page);
+  const domain = `txt-${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records")).toBeVisible({
+    timeout: 30_000,
+  });
+  const txtCell = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: "TXT", exact: true }) })
+  .getByRole("cell")
+    .nth(2);
+  await expect(txtCell).toHaveClass(/break-all/);
+});
+
+test("C4 field errors include the alert icon", async ({ page }) => {
+  await signIn(page, uniqueEmail("c4-alert"));
+  await createPublishedSite(page);
+  await page.getByRole("textbox", { name: "Your domain" }).fill("localhost");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator('[data-icon="alert"]')).toBeVisible();
+});
+
+test("C5 stepper labels stay on one line on narrow viewports", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, uniqueEmail("c5-stepper"));
+  await createPublishedSite(page);
+  const nowrap = page.locator(".whitespace-nowrap").first();
+  await expect(nowrap).toBeVisible();
+  const wraps = await nowrap.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return node.scrollWidth > rect.width + 1;
+  });
+  expect(wraps).toBe(false);
 });
