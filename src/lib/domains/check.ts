@@ -58,6 +58,29 @@ async function lookupFound(
   return "None";
 }
 
+export async function wrongRecordsForDomain(input: {
+  hostname: string;
+  alias_hostname: string | null;
+  dns_records: DnsRecordRow[] | null;
+}): Promise<WrongRecordRow[]> {
+  const shouldRows = input.dns_records ?? [];
+  const foundMap = new Map<string, string>();
+  for (const should of shouldRows) {
+    if (should.type === "TXT") continue;
+    const key = `${should.type}:${should.name}`;
+    foundMap.set(
+      key,
+      await lookupFound(input.hostname, input.alias_hostname, should),
+    );
+  }
+  return compareRecords(
+    shouldRows,
+    input.hostname,
+    input.alias_hostname,
+    foundMap,
+  );
+}
+
 function compareRecords(
   shouldRows: DnsRecordRow[],
   hostname: string,

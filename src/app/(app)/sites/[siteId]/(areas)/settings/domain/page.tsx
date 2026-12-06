@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DomainSettingsFlow } from "@/components/sites/domain-settings-flow";
 import { Icon } from "@/components/ui/icons";
+import { wrongRecordsForDomain } from "@/lib/domains/check";
 import { domainsConnectAvailable } from "@/lib/domains/available";
 import type { DnsRecordRow } from "@/lib/domains/dns-records";
 import { AREA_COPY } from "@/lib/sites/copy";
@@ -22,7 +23,7 @@ export default async function DomainPage({
   const { data: domainRow } = await supabase
     .from("domains")
     .select(
-      "hostname, status, dns_records, created_at, connected_at, error_code, error_message",
+      "hostname, alias_hostname, status, dns_records, created_at, connected_at, error_code, error_message",
     )
     .eq("site_id", siteId)
     .maybeSingle();
@@ -35,10 +36,19 @@ export default async function DomainPage({
           records: (domainRow.dns_records as DnsRecordRow[] | null) ?? [],
           createdAt: domainRow.created_at,
           connectedAt: domainRow.connected_at,
-          errorCode: domainRow.error_code,
+          errorCode: domainRow.error_code ?? undefined,
           errorMessage: domainRow.error_message,
         }
       : null;
+
+  const wrongRecords =
+    domain?.status === "error" && domain.errorCode === "wrong_records"
+      ? await wrongRecordsForDomain({
+          hostname: domain.hostname,
+          alias_hostname: domainRow?.alias_hostname ?? null,
+          dns_records: domain.records,
+        })
+      : [];
 
   let expiredHostname: string | null = null;
   if (!domain) {
@@ -86,6 +96,7 @@ export default async function DomainPage({
           studioloUrl={site.url}
           passwordOn={site.passwordOn}
           expiredHostname={expiredHostname}
+          wrongRecords={wrongRecords}
         />
       </div>
     </div>

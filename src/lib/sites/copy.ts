@@ -195,6 +195,8 @@ export const AREA_COPY = {
   domainChange: "Change domain",
   domainRemove: "Remove domain",
   domainCheckRateLimited: "Too many checks. Try again in a few minutes.",
+  domainWrongRecordsCaption:
+    "Values here are examples; the real ones come from your domain's current records.",
   domainExpiryLine: (date: string) =>
     `If it isn't connected by ${date}, we'll remove it so it isn't held for you. You can add it again any time.`,
   domainExpiredNotice: (hostname: string) =>
@@ -233,6 +235,6 @@ export const AREA_COPY = {
   status: {
     connected: "Connected",
     pending: "Pending",
-    error: "Needs attention",
+    error: "Not connected",
   },
 } as const;

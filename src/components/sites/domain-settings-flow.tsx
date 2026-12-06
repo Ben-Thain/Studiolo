@@ -13,8 +13,12 @@ import {
   changeDomain,
   removeDomain,
 } from "@/app/(app)/sites/[siteId]/actions/domain";
-import { formatExpiryDate } from "@/lib/domains/check";
+import {
+  formatExpiryDate,
+  type WrongRecordRow,
+} from "@/lib/domains/check";
 import { DomainDnsTable } from "@/components/sites/domain-dns-table";
+import { DomainWrongRecordsTable } from "@/components/sites/domain-wrong-records-table";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
@@ -44,6 +48,7 @@ export function DomainSettingsFlow({
   studioloUrl,
   passwordOn,
   expiredHostname,
+  wrongRecords: initialWrongRecords = [],
 }: {
   siteId: string;
   domainsAvailable: boolean;
@@ -53,6 +58,7 @@ export function DomainSettingsFlow({
   studioloUrl: string;
   passwordOn: boolean;
   expiredHostname?: string | null;
+  wrongRecords?: WrongRecordRow[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -78,6 +84,12 @@ export function DomainSettingsFlow({
     hostname: string;
     records: DnsRecordRow[];
   } | null>(null);
+  const [wrongRecords, setWrongRecords] =
+    useState<WrongRecordRow[]>(initialWrongRecords);
+
+  useEffect(() => {
+    setWrongRecords(initialWrongRecords);
+  }, [initialWrongRecords]);
 
   const showDns = flowStep === "dns" || (flowStep === "check" && viewDns);
   const checkDomainState =
@@ -143,6 +155,11 @@ export function DomainSettingsFlow({
         return;
       }
       setCheckMessage(result.message ?? null);
+      if (result.wrongRecords?.length) {
+        setWrongRecords(result.wrongRecords);
+      } else if (result.status !== "error") {
+        setWrongRecords([]);
+      }
       router.refresh();
     } catch (error) {
       handleDomainServerActionError(
@@ -360,6 +377,11 @@ export function DomainSettingsFlow({
           ) : null}
           {checkMessage ? (
             <p className="mt-2 text-sm leading-5 text-ink-2">{checkMessage}</p>
+          ) : null}
+          {checkDomainState.status === "error" &&
+          checkDomainState.errorCode === "wrong_records" &&
+          wrongRecords.length ? (
+            <DomainWrongRecordsTable rows={wrongRecords} />
           ) : null}
           <div className="mt-8 flex flex-wrap gap-3">
             {checkDomainState.status === "connected" ? (
