@@ -6,7 +6,7 @@ import { forgetGateState } from "@/lib/publish/gate-state";
 import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { removeProjectDomain } from "@/lib/vercel/domains";
+import { removeProjectDomainOrLog } from "@/lib/domains/vercel-remove-log";
 
 /**
  * Side effects of site changes that later prompts implement. Callers (create,
@@ -110,7 +110,6 @@ export async function detachSiteDomain(
   siteId: string,
   hosts?: { hostname: string; alias_hostname: string | null } | null,
 ): Promise<void> {
-  void siteId;
   let hostname = hosts?.hostname ?? null;
   let alias = hosts?.alias_hostname ?? null;
   if (!hostname) {
@@ -130,8 +129,8 @@ export async function detachSiteDomain(
   if (!hostname) return;
 
   try {
-    if (alias) await removeProjectDomain(alias);
-    await removeProjectDomain(hostname);
+    if (alias) await removeProjectDomainOrLog(siteId, alias);
+    await removeProjectDomainOrLog(siteId, hostname);
   } catch (error) {
     console.error(
       `[sites] detachSiteDomain Vercel remove failed for ${siteId}`,

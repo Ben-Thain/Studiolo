@@ -3,16 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { parse } from "tldts";
 import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
+import { removeProjectDomainOrLog } from "@/lib/domains/vercel-remove-log";
 import { normalizeDomainInput } from "@/lib/domains/normalize";
 import { invalidateSiteCaches } from "@/lib/sites/hooks";
 import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import {
-  addProjectDomain,
-  getDomainConfig,
-  removeProjectDomain,
-} from "@/lib/vercel/domains";
+import { addProjectDomain, getDomainConfig } from "@/lib/vercel/domains";
 
 export type AddDomainResult =
   | { ok: true; hostname: string; records: DnsRecordRow[] }
@@ -44,9 +41,9 @@ async function ownedSite(siteId: string) {
   return data;
 }
 
-async function rollbackVercel(names: string[]) {
+async function rollbackVercel(siteId: string, names: string[]) {
   for (const name of [...names].reverse()) {
-    await removeProjectDomain(name);
+    await removeProjectDomainOrLog(siteId, name);
   }
 }
 
@@ -107,7 +104,7 @@ export async function addDomain(
       redirectStatusCode: 308,
     });
     if (!aliasResult.ok) {
-      await rollbackVercel(added);
+      await rollbackVercel(siteId, added);
       if (aliasResult.code === "in_use") return { ok: false, code: "in_use" };
       if (aliasResult.code === "not_configured") {
         return { ok: false, code: "not_configured" };
@@ -119,7 +116,7 @@ export async function addDomain(
 
   const config = await getDomainConfig(hostname);
   if (!config.ok) {
-    await rollbackVercel(added);
+    await rollbackVercel(siteId, added);
     return { ok: false, code: "failed" };
   }
 
@@ -137,7 +134,7 @@ export async function addDomain(
   const hasA = records.some((r) => r.type === "A");
   const hasCname = records.some((r) => r.type === "CNAME");
   if ((isApex && !hasA) || ((alias || !isApex) && !hasCname)) {
-    await rollbackVercel(added);
+    await rollbackVercel(siteId, added);
     return { ok: false, code: "failed" };
   }
 
@@ -151,7 +148,7 @@ export async function addDomain(
     misconfigured: config.data.misconfigured ?? true,
   });
   if (insert.error) {
-    await rollbackVercel(added);
+    await rollbackVercel(siteId, added);
     if (insert.error.code === "23505") return { ok: false, code: "in_use" };
     return { ok: false, code: "failed" };
   }
@@ -178,8 +175,10 @@ export async function cancelPendingDomain(
     return { ok: false, code: "not_pending" };
   }
 
-  if (row.alias_hostname) await removeProjectDomain(row.alias_hostname);
-  await removeProjectDomain(row.hostname);
+  if (row.alias_hostname) {
+    await removeProjectDomainOrLog(siteId, row.alias_hostname);
+  }
+  await removeProjectDomainOrLog(siteId, row.hostname);
 
   const del = await admin.from("domains").delete().eq("site_id", siteId);
   if (del.error) return { ok: false, code: "failed" };
