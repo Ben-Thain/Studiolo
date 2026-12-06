@@ -22,11 +22,10 @@ const FORBIDDEN = [
 ] as const;
 
 const ALLOWED_VERCEL_PATHS = new Set([
-  "/v10/projects/{id}/domains",
-  "/v9/projects/{id}/domains/{domain}",
-  "/v9/projects/{id}/domains/{domain}/verify",
-  "/v9/projects/{id}/domains/{domain}",
-  "/v6/domains/{domain}/config",
+  "/v10/projects/{x}/domains",
+  "/v9/projects/{x}/domains/{x}",
+  "/v9/projects/{x}/domains/{x}/verify",
+  "/v6/domains/{x}/config",
 ]);
 
 function walk(dir: string): string[] {
@@ -40,14 +39,10 @@ function walk(dir: string): string[] {
   return out;
 }
 
-function normalizeVercelPath(raw: string): string {
+function normalizeVercelApiPath(raw: string): string {
   return raw
-    .replace(/\/v10\/projects\/[^/]+/g, "/v10/projects/{id}")
-    .replace(
-      /\/v9\/projects\/[^/]+\/domains\/[^/?"'`]+/g,
-      "/v9/projects/{id}/domains/{domain}",
-    )
-    .replace(/\/v6\/domains\/[^/?"'`]+/g, "/v6/domains/{domain}");
+    .replace(/\$\{[^}]*\}/g, "{x}")
+    .replace(/\/projects\/[a-z0-9_-]+(?=\/)/gi, "/projects/{x}");
 }
 
 describe("no-domain-purchase guard", () => {
@@ -65,28 +60,27 @@ describe("no-domain-purchase guard", () => {
     }
   });
 
-  it("allows only the five Vercel Domains API paths under src/lib/vercel/", () => {
-    const vercelDir = path.join(srcRoot, "lib", "vercel");
-    let files: string[] = [];
-    try {
-      files = walk(vercelDir);
-    } catch {
-      return;
-    }
-    const paths = new Set<string>();
-    const pattern = /https:\/\/api\.vercel\.com(\/v\d+\/[^"'`\s)]+)/g;
+  it("allows only the four Vercel Domains API path families under src/", () => {
+    const files = walk(srcRoot);
+    let pathCount = 0;
     for (const file of files) {
+      const rel = path.relative(root, file);
       const source = readFileSync(file, "utf8");
-      for (const match of source.matchAll(pattern)) {
-        const pathOnly = match[1]?.split("?")[0] ?? "";
-        paths.add(normalizeVercelPath(pathOnly));
+      if (source.includes("api.vercel.com")) {
+        expect(
+          rel.replaceAll("\\", "/"),
+          "api.vercel.com must only appear in domains.ts",
+        ).toBe("src/lib/vercel/domains.ts");
+      }
+      for (const match of source.matchAll(/[`"'](\/v\d+\/[^`"'\s?]*)/g)) {
+        pathCount += 1;
+        const normalized = normalizeVercelApiPath(match[1] ?? "");
+        expect(
+          ALLOWED_VERCEL_PATHS.has(normalized),
+          `${rel} uses disallowed Vercel path ${normalized}`,
+        ).toBe(true);
       }
     }
-    for (const used of paths) {
-      expect(
-        ALLOWED_VERCEL_PATHS.has(used),
-        `disallowed Vercel path ${used}`,
-      ).toBe(true);
-    }
+    expect(pathCount).toBeGreaterThanOrEqual(5);
   });
 });
