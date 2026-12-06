@@ -180,13 +180,67 @@ test("the gate form unlocks without showing a wrong-password error", async ({
   await guest.goto(`/s/${slug}`);
   await guest.getByRole("textbox", { name: "Password" }).fill(password);
   await guest.getByRole("button", { name: "View site" }).click();
-  await expect(guest.getByText("That password isn't right. Try again.")).toHaveCount(
-    0,
-  );
+  await expect(
+    guest.getByText("That password isn't right. Try again."),
+  ).toHaveCount(0);
   await expect(guest.locator("body")).toContainText(LIVE_HEADING, {
     timeout: 60_000,
   });
   await visitor.close();
+});
+
+test("custom-domain visitors can unlock through POST /api/gate", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("custom-gate"));
+  const password = `gate-${Math.random().toString(36).slice(2, 10)}`;
+  const slug = await createPublishAndLock(page, password);
+  const siteId = page.url().match(/\/sites\/([0-9a-f-]{36})/)?.[1];
+  if (!siteId) throw new Error(page.url());
+  const host = `gate-${slug}.example`;
+  const pg = await import("pg");
+  const { e2eDbUrl } = await import("./db");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into public.domains (site_id, hostname, status)
+       values ($1, $2, 'connected')`,
+      [siteId, host],
+    );
+
+    const locked = await request.get("/", { headers: { host } });
+    expect(locked.status()).toBe(200);
+    expect(await locked.text()).toContain(
+      "This site is private. Enter the password to view it.",
+    );
+
+    const unlock = await request.post("/api/gate", {
+      headers: { host },
+      data: { slug, password, next: "/" },
+      maxRedirects: 0,
+    });
+    expect(unlock.status()).toBe(303);
+    const setCookie = unlock.headers()["set-cookie"] ?? "";
+    expect(setCookie).toContain("sl_gate_");
+
+    const cookies = setCookie
+      .split(/,(?=\s*sl_gate_)/)
+      .map((part) => part.split(";")[0]?.trim())
+      .filter(Boolean)
+      .join("; ");
+    const home = await request.get("/", {
+      headers: { host, cookie: cookies },
+    });
+    expect(home.status()).toBe(200);
+    expect(await home.text()).toContain(LIVE_HEADING);
+  } finally {
+    await db.query(`delete from public.domains where hostname = $1`, [host]);
+    await db.end();
+  }
 });
 
 test("the gate rate-limits repeated wrong passwords", async ({
