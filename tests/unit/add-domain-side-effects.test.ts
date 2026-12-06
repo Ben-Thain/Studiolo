@@ -9,7 +9,9 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/sites/hooks", () => ({
-  invalidateSiteCaches: vi.fn().mockRejectedValue(new Error("cdn purge failed")),
+  invalidateSiteCaches: vi
+    .fn()
+    .mockRejectedValue(new Error("cdn purge failed")),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -53,9 +55,20 @@ describe("addDomain post-write side effects", () => {
             select: vi.fn().mockReturnThis(),
             eq: vi.fn().mockReturnThis(),
             or: vi.fn().mockReturnThis(),
+            in: vi.fn().mockReturnThis(),
             limit: vi.fn().mockReturnThis(),
             maybeSingle: vi.fn().mockResolvedValue({ data: null }),
             insert: vi.fn().mockResolvedValue({ error: null }),
+          };
+          return chain;
+        }
+        if (table === "domain_detachments") {
+          const chain = {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            in: vi.fn().mockResolvedValue({ data: [] }),
+            limit: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({ data: null }),
           };
           return chain;
         }
@@ -86,9 +99,8 @@ describe("addDomain post-write side effects", () => {
       })),
     } as never);
 
-    const { addDomain } = await import(
-      "@/app/(app)/sites/[siteId]/actions/domain"
-    );
+    const { addDomain } =
+      await import("@/app/(app)/sites/[siteId]/actions/domain");
     await expect(addDomain(siteId, "example.com")).resolves.toEqual({
       ok: true,
       hostname: "example.com",

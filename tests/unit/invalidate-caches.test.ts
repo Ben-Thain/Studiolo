@@ -18,13 +18,29 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { slug: "riverton-house" } }),
+    from: (table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: async () => {
+          if (table === "sites") return { data: { slug: "riverton-house" } };
+          if (table === "domains") {
+            return {
+              data: {
+                hostname: "rivertonhouse.example.com",
+                alias_hostname: null,
+                status: "connected",
+              },
+            };
+          }
+          return { data: null };
+        },
+        order: () => ({
+          limit: async () => ({ data: [] }),
         }),
-      }),
-    }),
+      };
+      return chain;
+    },
   }),
 }));
 

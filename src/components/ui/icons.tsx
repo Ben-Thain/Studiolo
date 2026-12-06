@@ -31,7 +31,9 @@ export type IconName =
   | "sign-out"
   | "gear"
   | "eye"
-  | "grip";
+  | "grip"
+  | "alert"
+  | "spinner";
 
 type IconProps = {
   name: IconName;
@@ -308,6 +310,37 @@ const glyphs: Record<IconName, ReactNode> = {
       <Stroke d="M7 2.75H4a1.25 1.25 0 0 0-1.25 1.25v8c0 .69.56 1.25 1.25 1.25h3" />
       <Stroke d="M6.5 8h6.75M10.5 5.25 13.25 8l-2.75 2.75" />
     </>
+  ),
+  alert: (
+    <>
+      <circle
+        cx="8"
+        cy="8"
+        r="5.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <path
+        d="M8 5v3.25M8 10.75h.01"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  spinner: (
+    <circle
+      cx="8"
+      cy="8"
+      r="5.25"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeDasharray="18 18"
+      fill="none"
+      className="motion-safe:animate-spin motion-reduce:opacity-70"
+    />
   ),
 };
 

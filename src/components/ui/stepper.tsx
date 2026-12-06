@@ -10,14 +10,16 @@ export type Step = {
 
 export function Stepper({ steps }: { steps: Step[] }) {
   return (
-    <ol className="flex items-center gap-3">
+    <ol className="flex items-center gap-3 max-[399px]:gap-1.5">
       {steps.map((step, index) => (
         <li
           key={step.label}
           aria-current={step.state === "current" ? "step" : undefined}
-          className="flex items-center gap-3"
+          className="flex items-center gap-3 max-[399px]:gap-1.5"
         >
-          {index > 0 ? <span className="h-px w-6 bg-line" /> : null}
+          {index > 0 ? (
+            <span className="h-px w-6 bg-line max-[399px]:hidden" />
+          ) : null}
           <span className="flex items-center gap-2">
             <span
               className={cn(
@@ -35,7 +37,7 @@ export function Stepper({ steps }: { steps: Step[] }) {
             </span>
             <span
               className={cn(
-                "text-sm",
+                "whitespace-nowrap text-sm",
                 step.state === "upcoming"
                   ? "font-normal text-ink-3"
                   : "font-medium text-ink",

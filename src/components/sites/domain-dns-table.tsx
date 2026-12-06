@@ -40,10 +40,7 @@ export function DomainDnsTable({ records }: { records: DnsRecordRow[] }) {
             >
               <td className="pr-4 font-medium text-ink">{row.type}</td>
               <td className="pr-4 text-ink">{row.name}</td>
-              <td
-                className="max-w-[240px] truncate pr-4 text-ink"
-                title={row.value}
-              >
+              <td className="break-all pr-4 text-ink" title={row.value}>
                 {row.value}
               </td>
               <td className="text-right">
