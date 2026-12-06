@@ -165,6 +165,30 @@ test("protected /p URLs never bypass the gate without a valid cookie", async ({
   await expect(page.getByText(leak)).toHaveCount(0);
 });
 
+test("the gate form unlocks without showing a wrong-password error", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("form"));
+  const password = `gate-${Math.random().toString(36).slice(2, 10)}`;
+  const slug = await createPublishAndLock(page, password);
+
+  const visitor = await freshContext(browser);
+  const guest = await visitor.newPage();
+  await guest.goto(`/s/${slug}`);
+  await guest.getByRole("textbox", { name: "Password" }).fill(password);
+  await guest.getByRole("button", { name: "View site" }).click();
+  await expect(guest.getByText("That password isn't right. Try again.")).toHaveCount(
+    0,
+  );
+  await expect(guest.locator("body")).toContainText(LIVE_HEADING, {
+    timeout: 60_000,
+  });
+  await visitor.close();
+});
+
 test("the gate rate-limits repeated wrong passwords", async ({
   browser,
   page,

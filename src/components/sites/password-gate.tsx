@@ -39,7 +39,9 @@ export function PasswordGate({ siteName, slug, nextPath, creditHref }: Props) {
         redirect: "manual",
         credentials: "same-origin",
       });
-      if (response.status === 303) {
+      const redirected =
+        response.type === "opaqueredirect" || response.status === 303;
+      if (redirected) {
         const target = response.headers.get("Location") ?? nextPath;
         window.location.assign(target);
         return;
