@@ -44,7 +44,6 @@ test("live pages ship icon and OG URLs the browser resolves correctly", async ({
   for (const href of contactIcons) {
     expect(href).toMatch(/\/s\/north-light\/icon\?v=[0-9a-f-]{36}/);
   }
-
 });
 
 test("versioned icon and OG responses keep immutable cache", async ({
