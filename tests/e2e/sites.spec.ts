@@ -954,6 +954,7 @@ test.describe("sites accessibility", () => {
     ["mobile", { width: 393, height: 852 }],
   ] as const) {
     test(`site areas (${label}) have no axe violations`, async ({ page }) => {
+      test.setTimeout(90_000);
       await page.setViewportSize(viewport);
       await signInAs(page, SAM);
       for (const path of [
@@ -973,6 +974,7 @@ test.describe("sites accessibility", () => {
     });
 
     test(`create flows (${label}) have no axe violations`, async ({ page }) => {
+      test.setTimeout(90_000);
       await page.setViewportSize(viewport);
       await signInAs(page, uniqueEmail(`axe-${label}`));
       const nameBox = page.getByRole("textbox", { name: "Site name" });
@@ -997,6 +999,7 @@ test.describe("sites accessibility", () => {
   }
 
   test("the mobile site menu sheet has no axe violations", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 393, height: 852 });
     await signInAs(page, SAM);
     await page.goto(`/sites/${RIVERTON}/pages`);

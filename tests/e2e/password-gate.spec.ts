@@ -249,6 +249,10 @@ test("the gate rate-limits repeated wrong passwords", async ({
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  const secondOfMinute = Math.floor(Date.now() / 1000) % 60;
+  if (secondOfMinute > 40) {
+    await page.waitForTimeout((60 - secondOfMinute) * 1000);
+  }
   await signIn(page, uniqueEmail("rate"));
   const slug = await createPublishAndLock(
     page,
