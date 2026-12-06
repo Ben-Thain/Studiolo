@@ -10,21 +10,29 @@ export type DomainsDryRunLogEntry = {
   body?: unknown;
 };
 
-const log: DomainsDryRunLogEntry[] = [];
+type DryRunGlobal = {
+  __studioloDomainsDryRunLog?: DomainsDryRunLogEntry[];
+};
+
+function logStore(): DomainsDryRunLogEntry[] {
+  const g = globalThis as DryRunGlobal;
+  if (!g.__studioloDomainsDryRunLog) g.__studioloDomainsDryRunLog = [];
+  return g.__studioloDomainsDryRunLog;
+}
 
 export function getDomainsDryRunLog(): DomainsDryRunLogEntry[] {
-  return [...log];
+  return [...logStore()];
 }
 
 export function clearDomainsDryRunLog(): void {
-  log.length = 0;
+  logStore().length = 0;
 }
 
 function record(method: string, path: string, body?: unknown) {
-  log.push({ method, path, body });
+  logStore().push({ method, path, body });
 }
 
-function configFor(name: string): VercelDomainConfig {
+function configFor(): VercelDomainConfig {
   return {
     misconfigured: true,
     recommendedIPv4: ["76.76.21.21"],
@@ -93,5 +101,5 @@ export function dryRunGetDomainConfig(
   name: string,
 ): VercelDomainResult<VercelDomainConfig> {
   record("GET", `/v6/domains/${name}/config`);
-  return { ok: true, data: configFor(name) };
+  return { ok: true, data: configFor() };
 }

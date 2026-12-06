@@ -1,0 +1,180 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
+import { normalizeDomainInput } from "@/lib/domains/normalize";
+import { invalidateSiteCaches } from "@/lib/sites/hooks";
+import { requireUser } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import {
+  addProjectDomain,
+  getDomainConfig,
+  removeProjectDomain,
+} from "@/lib/vercel/domains";
+
+export type AddDomainResult =
+  | { ok: true; hostname: string; records: DnsRecordRow[] }
+  | {
+      ok: false;
+      code:
+        | "invalid"
+        | "in_use"
+        | "already_has_domain"
+        | "not_configured"
+        | "failed";
+    };
+
+export type CancelPendingDomainResult =
+  { ok: true } | { ok: false; code: "not_pending" | "failed" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function ownedSite(siteId: string) {
+  await requireUser();
+  if (!UUID.test(siteId)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("sites")
+    .select("id, slug")
+    .eq("id", siteId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  return data;
+}
+
+async function rollbackVercel(names: string[]) {
+  for (const name of [...names].reverse()) {
+    await removeProjectDomain(name);
+  }
+}
+
+export async function addDomain(
+  siteId: string,
+  rawInput: string,
+): Promise<AddDomainResult> {
+  const site = await ownedSite(siteId);
+  if (!site) return { ok: false, code: "failed" };
+
+  const normalised = normalizeDomainInput(rawInput);
+  if (!normalised.ok) return { ok: false, code: "invalid" };
+
+  const admin = createAdminClient();
+  const { hostname, alias } = normalised;
+
+  const { data: existingSiteRow } = await admin
+    .from("domains")
+    .select("hostname, status, dns_records")
+    .eq("site_id", siteId)
+    .maybeSingle();
+
+  if (existingSiteRow) {
+    if (existingSiteRow.hostname !== hostname) {
+      return { ok: false, code: "already_has_domain" };
+    }
+    return {
+      ok: true,
+      hostname,
+      records: (existingSiteRow.dns_records as DnsRecordRow[] | null) ?? [],
+    };
+  }
+
+  const hostKeys = [hostname, alias].filter(Boolean) as string[];
+  for (const key of hostKeys) {
+    const { data: taken } = await admin
+      .from("domains")
+      .select("id")
+      .or(`hostname.eq.${key},alias_hostname.eq.${key}`)
+      .limit(1)
+      .maybeSingle();
+    if (taken) return { ok: false, code: "in_use" };
+  }
+
+  const added: string[] = [];
+  const apex = await addProjectDomain(hostname);
+  if (!apex.ok) {
+    if (apex.code === "not_configured")
+      return { ok: false, code: "not_configured" };
+    if (apex.code === "in_use") return { ok: false, code: "in_use" };
+    return { ok: false, code: "failed" };
+  }
+  added.push(hostname);
+
+  if (alias) {
+    const aliasResult = await addProjectDomain(alias, {
+      redirect: hostname,
+      redirectStatusCode: 308,
+    });
+    if (!aliasResult.ok) {
+      await rollbackVercel(added);
+      if (aliasResult.code === "in_use") return { ok: false, code: "in_use" };
+      if (aliasResult.code === "not_configured") {
+        return { ok: false, code: "not_configured" };
+      }
+      return { ok: false, code: "failed" };
+    }
+    added.push(alias);
+  }
+
+  const config = await getDomainConfig(hostname);
+  if (!config.ok) {
+    await rollbackVercel(added);
+    return { ok: false, code: "failed" };
+  }
+
+  const records = buildDnsRecords({
+    hostname,
+    alias,
+    config: config.data,
+    verified: apex.data.verified,
+    verification: apex.data.verification,
+  });
+
+  const insert = await admin.from("domains").insert({
+    site_id: siteId,
+    hostname,
+    alias_hostname: alias,
+    status: "pending",
+    verification: apex.data.verification ?? null,
+    dns_records: records,
+    misconfigured: config.data.misconfigured ?? true,
+  });
+  if (insert.error) {
+    await rollbackVercel(added);
+    if (insert.error.code === "23505") return { ok: false, code: "in_use" };
+    return { ok: false, code: "failed" };
+  }
+
+  await invalidateSiteCaches(siteId);
+  revalidatePath(`/sites/${siteId}/settings`);
+  revalidatePath(`/sites/${siteId}/settings/domain`);
+  return { ok: true, hostname, records };
+}
+
+export async function cancelPendingDomain(
+  siteId: string,
+): Promise<CancelPendingDomainResult> {
+  const site = await ownedSite(siteId);
+  if (!site) return { ok: false, code: "failed" };
+
+  const admin = createAdminClient();
+  const { data: row } = await admin
+    .from("domains")
+    .select("hostname, alias_hostname, status")
+    .eq("site_id", siteId)
+    .maybeSingle();
+  if (!row || row.status !== "pending") {
+    return { ok: false, code: "not_pending" };
+  }
+
+  if (row.alias_hostname) await removeProjectDomain(row.alias_hostname);
+  await removeProjectDomain(row.hostname);
+
+  const del = await admin.from("domains").delete().eq("site_id", siteId);
+  if (del.error) return { ok: false, code: "failed" };
+
+  await invalidateSiteCaches(siteId);
+  revalidatePath(`/sites/${siteId}/settings`);
+  revalidatePath(`/sites/${siteId}/settings/domain`);
+  return { ok: true };
+}

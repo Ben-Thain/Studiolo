@@ -17,7 +17,7 @@ import {
 
 const API_BASE = "https://api.vercel.com";
 
-function useDryRun(): boolean {
+function isDomainsDryRun(): boolean {
   return process.env.DOMAINS_DRY_RUN === "1";
 }
 
@@ -81,7 +81,7 @@ async function vercelFetch<T>(
       }
       return { ok: false, code: mapHttpError(response.status) };
     }
-  if (init.method === "DELETE") {
+    if (init.method === "DELETE") {
       return { ok: true, data: undefined as T };
     }
     const json = (await response.json()) as T;
@@ -95,7 +95,7 @@ export async function addProjectDomain(
   name: string,
   options?: { redirect?: string; redirectStatusCode?: number },
 ): Promise<VercelDomainResult<VercelProjectDomain>> {
-  if (useDryRun()) return dryRunAddProjectDomain(name, options);
+  if (isDomainsDryRun()) return dryRunAddProjectDomain(name, options);
   const config = vercelConfig();
   if (!config.ok) return config;
   const body: Record<string, unknown> = { name };
@@ -112,7 +112,7 @@ export async function addProjectDomain(
 export async function getProjectDomain(
   name: string,
 ): Promise<VercelDomainResult<VercelProjectDomain>> {
-  if (useDryRun()) return dryRunGetProjectDomain(name);
+  if (isDomainsDryRun()) return dryRunGetProjectDomain(name);
   const config = vercelConfig();
   if (!config.ok) return config;
   return vercelFetch<VercelProjectDomain>(
@@ -124,7 +124,7 @@ export async function getProjectDomain(
 export async function verifyProjectDomain(
   name: string,
 ): Promise<VercelDomainResult<VercelProjectDomain>> {
-  if (useDryRun()) return dryRunVerifyProjectDomain(name);
+  if (isDomainsDryRun()) return dryRunVerifyProjectDomain(name);
   const config = vercelConfig();
   if (!config.ok) return config;
   return vercelFetch<VercelProjectDomain>(
@@ -136,7 +136,7 @@ export async function verifyProjectDomain(
 export async function removeProjectDomain(
   name: string,
 ): Promise<VercelDomainResult<void>> {
-  if (useDryRun()) return dryRunRemoveProjectDomain(name);
+  if (isDomainsDryRun()) return dryRunRemoveProjectDomain(name);
   const config = vercelConfig();
   if (!config.ok) return config;
   return vercelFetch<void>(
@@ -148,7 +148,7 @@ export async function removeProjectDomain(
 export async function getDomainConfig(
   name: string,
 ): Promise<VercelDomainResult<VercelDomainConfig>> {
-  if (useDryRun()) return dryRunGetDomainConfig(name);
+  if (isDomainsDryRun()) return dryRunGetDomainConfig(name);
   const config = vercelConfig();
   if (!config.ok) return config;
   return vercelFetch<VercelDomainConfig>(

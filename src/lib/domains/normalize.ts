@@ -2,8 +2,7 @@ import { parse } from "tldts";
 import { readPublicEnv } from "@/lib/env";
 
 export type NormalizeDomainResult =
-  | { ok: true; hostname: string; alias: string | null }
-  | { ok: false };
+  { ok: true; hostname: string; alias: string | null } | { ok: false };
 
 const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 
@@ -27,7 +26,9 @@ function stripInput(raw: string): string {
 
 function labelLengthsOk(host: string): boolean {
   if (host.length > 253) return false;
-  return host.split(".").every((label) => label.length > 0 && label.length <= 63);
+  return host
+    .split(".")
+    .every((label) => label.length > 0 && label.length <= 63);
 }
 
 function hostBlocked(

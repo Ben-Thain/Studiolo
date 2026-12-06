@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DomainSettingsFlow } from "@/components/sites/domain-settings-flow";
 import { Icon } from "@/components/ui/icons";
+import { domainsConnectAvailable } from "@/lib/domains/available";
+import type { DnsRecordRow } from "@/lib/domains/dns-records";
 import { AREA_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Custom domain · Studiolo" };
 
-// Custom domain (prompt 11 builds connect, DNS and status). Read-only.
 export default async function DomainPage({
   params,
 }: {
@@ -14,6 +17,22 @@ export default async function DomainPage({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
+  const supabase = await createClient();
+  const { data: domainRow } = await supabase
+    .from("domains")
+    .select("hostname, status, dns_records")
+    .eq("site_id", siteId)
+    .maybeSingle();
+
+  const domain =
+    domainRow && domainRow.hostname
+      ? {
+          hostname: domainRow.hostname,
+          status: domainRow.status as "pending" | "connected" | "error",
+          records: (domainRow.dns_records as DnsRecordRow[] | null) ?? [],
+        }
+      : null;
+
   return (
     <div className="max-w-[640px]">
       <Link
@@ -29,18 +48,13 @@ export default async function DomainPage({
       <p className="mt-1 text-sm leading-5 text-ink-3">
         {AREA_COPY.domainLead}
       </p>
-      <p className="mt-6 text-sm leading-5 text-ink">
-        {site.domain
-          ? `${site.domain.hostname} · ${
-              AREA_COPY.status[
-                site.domain.status as keyof typeof AREA_COPY.status
-              ] ?? site.domain.status
-            }`
-          : AREA_COPY.domainNone}
-      </p>
-      <p className="mt-4 text-xs leading-4 text-ink-3">
-        {AREA_COPY.domainNote}
-      </p>
+      <div className="mt-6">
+        <DomainSettingsFlow
+          siteId={site.id}
+          domainsAvailable={domainsConnectAvailable()}
+          domain={domain}
+        />
+      </div>
     </div>
   );
 }
