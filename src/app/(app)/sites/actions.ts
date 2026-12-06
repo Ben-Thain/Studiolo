@@ -413,6 +413,12 @@ export async function deleteSite(siteId: string): Promise<DeleteSiteResult> {
     return { ok: false, error: SITES_COPY.deleteFailed };
   }
 
+  const { data: domainRow } = await admin
+    .from("domains")
+    .select("hostname, alias_hostname")
+    .eq("site_id", siteId)
+    .maybeSingle();
+
   const { data: deleted, error: deleteError } = await admin.rpc(
     "soft_delete_site",
     { p_site: siteId, p_owner: user.id },
@@ -426,8 +432,7 @@ export async function deleteSite(siteId: string): Promise<DeleteSiteResult> {
   }
 
   try {
-    // prompt 11 TODO: detach the custom domain from the Vercel project.
-    await detachSiteDomain(siteId);
+    await detachSiteDomain(siteId, domainRow);
   } catch (error) {
     logHookError("detachSiteDomain", siteId, error);
   }

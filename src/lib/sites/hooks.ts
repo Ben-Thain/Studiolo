@@ -6,6 +6,7 @@ import { forgetGateState } from "@/lib/publish/gate-state";
 import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeProjectDomain } from "@/lib/vercel/domains";
 
 /**
  * Side effects of site changes that later prompts implement. Callers (create,
@@ -105,6 +106,49 @@ export async function invalidateSiteCaches(
   }
 }
 
-export async function detachSiteDomain(siteId: string): Promise<void> {
+export async function detachSiteDomain(
+  siteId: string,
+  hosts?: { hostname: string; alias_hostname: string | null } | null,
+): Promise<void> {
   void siteId;
+  let hostname = hosts?.hostname ?? null;
+  let alias = hosts?.alias_hostname ?? null;
+  if (!hostname) {
+    try {
+      const admin = createAdminClient();
+      const { data } = await admin
+        .from("domains")
+        .select("hostname, alias_hostname")
+        .eq("site_id", siteId)
+        .maybeSingle();
+      hostname = data?.hostname ?? null;
+      alias = data?.alias_hostname ?? null;
+    } catch {
+      return;
+    }
+  }
+  if (!hostname) return;
+
+  try {
+    if (alias) await removeProjectDomain(alias);
+    await removeProjectDomain(hostname);
+  } catch (error) {
+    console.error(
+      `[sites] detachSiteDomain Vercel remove failed for ${siteId}`,
+      error,
+    );
+  }
+
+  const keys = [hostname, alias]
+    .filter(Boolean)
+    .map((value) => value!.toLowerCase());
+  for (const key of keys) {
+    expire(`host:${key}`);
+    try {
+      await getCache().expireTag([`host:${key}`]);
+    } catch {
+      /* no runtime cache in local dev */
+    }
+  }
+  if (keys.length) forgetHostKeys(keys);
 }
