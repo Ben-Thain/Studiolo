@@ -19,6 +19,7 @@ import {
 } from "@/lib/domains/check";
 import { DomainDnsTable } from "@/components/sites/domain-dns-table";
 import { DomainWrongRecordsTable } from "@/components/sites/domain-wrong-records-table";
+import { useDomainCheckPolling } from "@/components/sites/use-domain-check-polling";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
@@ -84,12 +85,11 @@ export function DomainSettingsFlow({
     hostname: string;
     records: DnsRecordRow[];
   } | null>(null);
-  const [wrongRecords, setWrongRecords] =
-    useState<WrongRecordRow[]>(initialWrongRecords);
-
-  useEffect(() => {
-    setWrongRecords(initialWrongRecords);
-  }, [initialWrongRecords]);
+  const [clientWrongRecords, setClientWrongRecords] = useState<
+    WrongRecordRow[] | null
+  >(null);
+  const wrongRecords = clientWrongRecords ?? initialWrongRecords;
+  const [pollGeneration, setPollGeneration] = useState(0);
 
   const showDns = flowStep === "dns" || (flowStep === "check" && viewDns);
   const checkDomainState =
@@ -102,6 +102,12 @@ export function DomainSettingsFlow({
         }
       : null);
   const showCheck = flowStep === "check" && !viewDns && checkDomainState;
+
+  useDomainCheckPolling({
+    enabled: Boolean(showCheck && checkDomainState?.status === "pending"),
+    resetKey: pollGeneration,
+    onPoll: () => runCheck(),
+  });
   const fieldErrorMessage =
     clientError === "invalid"
       ? AREA_COPY.domainInvalid
@@ -156,9 +162,9 @@ export function DomainSettingsFlow({
       }
       setCheckMessage(result.message ?? null);
       if (result.wrongRecords?.length) {
-        setWrongRecords(result.wrongRecords);
+        setClientWrongRecords(result.wrongRecords);
       } else if (result.status !== "error") {
-        setWrongRecords([]);
+        setClientWrongRecords(null);
       }
       router.refresh();
     } catch (error) {
@@ -175,6 +181,14 @@ export function DomainSettingsFlow({
   function onDnsAdded() {
     setFlowStep("check");
     setViewDns(false);
+    setPollGeneration((value) => value + 1);
+    startTransition(() => {
+      void runCheck();
+    });
+  }
+
+  function onCheckAgain() {
+    setPollGeneration((value) => value + 1);
     startTransition(() => {
       void runCheck();
     });
@@ -409,7 +423,7 @@ export function DomainSettingsFlow({
               <>
                 <Button
                   type="button"
-                  onClick={() => runCheck()}
+                  onClick={onCheckAgain}
                   disabled={pending}
                 >
                   {AREA_COPY.domainCheckAgain}
