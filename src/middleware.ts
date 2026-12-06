@@ -270,6 +270,10 @@ export async function middleware(request: NextRequest) {
     return nextWithoutClientPath(request);
   }
 
+  if (pathname === "/api/gate") {
+    return nextWithoutClientPath(request);
+  }
+
   if (rscRedirect) {
     const tenantRewrite =
       !onAppHost &&

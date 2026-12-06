@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { GATE_UNLOCKED_HEADER } from "../../src/lib/publish/tenant-host";
 
 const UUID = "[0-9a-f-]{36}";
 const LIVE_HEADING = "Photographs of the Atlantic coast";
@@ -133,6 +134,36 @@ test("protected sites show the gate, unlock and re-lock after a password change"
     guest.getByText("This site is private. Enter the password to view it."),
   ).toBeVisible();
   await visitor.close();
+});
+
+test("protected /p URLs never bypass the gate without a valid cookie", async ({
+  page,
+  request,
+}) => {
+  const slug = "riverton-house";
+  const leak = "Photographs of the Atlantic";
+  const direct = await request.get(`/p/${slug}?_unlocked=1`);
+  expect(direct.status()).toBe(404);
+  expect(await direct.text()).not.toContain(leak);
+
+  const headered = await request.get(`/p/${slug}?_unlocked=1`, {
+    headers: { [GATE_UNLOCKED_HEADER]: "1" },
+  });
+  expect(headered.status()).toBe(404);
+  expect(await headered.text()).not.toContain(leak);
+
+  const rsc = await request.get(`/p/${slug}?_unlocked=1&_rsc=x`, {
+    headers: { RSC: "1" },
+    maxRedirects: 0,
+  });
+  expect([307, 404]).toContain(rsc.status());
+  const follow =
+    rsc.status() === 307
+      ? await request.get(rsc.headers()["location"] ?? `/p/${slug}`)
+      : rsc;
+  expect(follow.status()).toBe(404);
+  expect(await follow.text()).not.toContain(leak);
+  await expect(page.getByText(leak)).toHaveCount(0);
 });
 
 test("the gate rate-limits repeated wrong passwords", async ({

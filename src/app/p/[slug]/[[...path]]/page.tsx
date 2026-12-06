@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { hasValidGateCookie } from "@/lib/publish/gate-unlock-page";
 import {
   LivePublicPage,
   livePublicMetadata,
 } from "@/lib/publish/live-public-page";
-import { GATE_UNLOCKED_HEADER } from "@/lib/publish/tenant-host";
 
 export const dynamic = "force-dynamic";
 
@@ -16,19 +15,17 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { slug, path } = await props.params;
+  if (!(await hasValidGateCookie(slug))) {
+    return { title: "Not found", robots: { index: false, follow: false } };
+  }
   return livePublicMetadata(slug, path, props.searchParams);
 }
 
 export default async function ProtectedLivePage(props: Props) {
-  const requestHeaders = await headers();
-  const query = (await props.searchParams) ?? {};
-  if (
-    query._unlocked !== "1" &&
-    requestHeaders.get(GATE_UNLOCKED_HEADER) !== "1"
-  ) {
+  const { slug, path } = await props.params;
+  if (!(await hasValidGateCookie(slug))) {
     notFound();
   }
-  const { slug, path } = await props.params;
   return (
     <LivePublicPage
       slug={slug}
