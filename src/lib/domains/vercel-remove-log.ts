@@ -1,4 +1,3 @@
-import type { VercelDomainErrorCode } from "@/lib/vercel/domain-codes";
 import { removeProjectDomain } from "@/lib/vercel/domains";
 
 export async function removeProjectDomainOrLog(

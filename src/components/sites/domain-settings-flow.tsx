@@ -91,7 +91,8 @@ export function DomainSettingsFlow({
       }
       if (result.code === "invalid") setClientError("invalid");
       else if (result.code === "in_use") setClientError("in_use");
-      else if (result.code === "not_configured") setClientError("not_configured");
+      else if (result.code === "not_configured")
+        setClientError("not_configured");
       else if (result.code === "rate_limited") setClientError("rate_limited");
       else if (result.code === "already_has_domain") {
         setClientError("already_has_domain");
@@ -150,9 +151,7 @@ export function DomainSettingsFlow({
           <div className="mt-6 w-full max-w-[480px]">
             <Field
               label={AREA_COPY.domainFieldLabel}
-              hint={
-                !fieldErrorMessage ? AREA_COPY.domainFieldHint : undefined
-              }
+              hint={!fieldErrorMessage ? AREA_COPY.domainFieldHint : undefined}
               error={fieldErrorMessage}
             >
               <Input

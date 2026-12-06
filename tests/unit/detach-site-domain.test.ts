@@ -51,7 +51,11 @@ describe("detachSiteDomain", () => {
     expect(errorSpy).toHaveBeenCalledTimes(2);
     for (const call of errorSpy.mock.calls) {
       expect(call[0]).toBe("[domains] vercel remove failed");
-      const payload = call[1] as { siteId: string; hostname: string; code: string };
+      const payload = call[1] as {
+        siteId: string;
+        hostname: string;
+        code: string;
+      };
       expect(payload.code).toBe("vercel_unavailable");
       expect(JSON.stringify(call)).not.toMatch(/Bearer/i);
     }
