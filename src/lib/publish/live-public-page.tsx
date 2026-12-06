@@ -71,10 +71,7 @@ async function requestContext(
     .get(CLIENT_HOST_HEADER)
     ?.split(":")[0]
     ?.trim();
-  if (
-    requestHeaders.get(TENANT_HEADER) === "1" &&
-    middlewareClientHost
-  ) {
+  if (requestHeaders.get(TENANT_HEADER) === "1" && middlewareClientHost) {
     const lookup = resolveHostLookupKey(middlewareClientHost, env);
     if (lookup) {
       const resolved = await resolveHost(lookup);
@@ -134,10 +131,9 @@ async function requestContext(
   }
   const onAppHost = hostIsApp && !tenant;
   const middlewareBasePath = requestHeaders.get(BASE_PATH_HEADER);
-  let basePath = middlewareBasePath ?? liveBasePath(onAppHost, tenant, slug);
-  if (requestHeaders.get(TENANT_HEADER) === "1") {
-    basePath = "";
-  }
+  const basePath = tenant
+    ? ""
+    : (middlewareBasePath ?? liveBasePath(onAppHost, tenant, slug));
   return {
     requestHeaders,
     basePath,
