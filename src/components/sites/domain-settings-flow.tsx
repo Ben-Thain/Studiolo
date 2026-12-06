@@ -32,7 +32,13 @@ export function DomainSettingsFlow({
   const [pending, startTransition] = useTransition();
   const [input, setInput] = useState("");
   const [clientError, setClientError] = useState<
-    "invalid" | "in_use" | "not_configured" | null
+    | "invalid"
+    | "in_use"
+    | "not_configured"
+    | "rate_limited"
+    | "failed"
+    | "already_has_domain"
+    | null
   >(null);
   const [pendingDns, setPendingDns] = useState<{
     hostname: string;
@@ -44,6 +50,18 @@ export function DomainSettingsFlow({
   );
 
   const showDns = pendingDns !== null;
+  const fieldErrorMessage =
+    clientError === "invalid"
+      ? AREA_COPY.domainInvalid
+      : clientError === "in_use"
+        ? AREA_COPY.domainInUse
+        : clientError === "rate_limited"
+          ? AREA_COPY.domainRateLimited
+          : clientError === "failed"
+            ? AREA_COPY.domainAddFailed
+            : clientError === "already_has_domain"
+              ? AREA_COPY.domainAlreadyHas
+              : undefined;
   const showInUse = clientError === "in_use";
   const showAdd = !showDns && !domain?.hostname;
 
@@ -73,8 +91,11 @@ export function DomainSettingsFlow({
       }
       if (result.code === "invalid") setClientError("invalid");
       else if (result.code === "in_use") setClientError("in_use");
-      else if (result.code === "not_configured")
-        setClientError("not_configured");
+      else if (result.code === "not_configured") setClientError("not_configured");
+      else if (result.code === "rate_limited") setClientError("rate_limited");
+      else if (result.code === "already_has_domain") {
+        setClientError("already_has_domain");
+      } else if (result.code === "failed") setClientError("failed");
     });
   }
 
@@ -118,17 +139,9 @@ export function DomainSettingsFlow({
             <Field
               label={AREA_COPY.domainFieldLabel}
               hint={
-                !showInUse && clientError !== "invalid"
-                  ? AREA_COPY.domainFieldHint
-                  : undefined
+                !fieldErrorMessage ? AREA_COPY.domainFieldHint : undefined
               }
-              error={
-                clientError === "invalid"
-                  ? AREA_COPY.domainInvalid
-                  : showInUse
-                    ? AREA_COPY.domainInUse
-                    : undefined
-              }
+              error={fieldErrorMessage}
             >
               <Input
                 value={input}

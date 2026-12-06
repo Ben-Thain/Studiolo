@@ -48,6 +48,9 @@ export function dryRunAddProjectDomain(
     name,
     ...options,
   });
+  if (name.includes("fail-add")) {
+    return { ok: false, code: "vercel_unavailable" };
+  }
   if (name.includes("in-use")) {
     return { ok: false, code: "in_use" };
   }

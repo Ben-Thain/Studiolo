@@ -20,7 +20,8 @@ export type AddDomainResult =
         | "in_use"
         | "already_has_domain"
         | "not_configured"
-        | "failed";
+        | "failed"
+        | "rate_limited";
     };
 
 export type CancelPendingDomainResult =
@@ -56,6 +57,21 @@ export async function addDomain(
 
   const normalised = normalizeDomainInput(rawInput);
   if (!normalised.ok) return { ok: false, code: "invalid" };
+
+  const user = await requireUser();
+  try {
+    const { data: allowed, error } = await createAdminClient().rpc(
+      "rate_limit_hit",
+      {
+        b: `domain-add|${user.id}`,
+        window_seconds: 3600,
+        max: 10,
+      },
+    );
+    if (error || allowed !== true) return { ok: false, code: "rate_limited" };
+  } catch {
+    return { ok: false, code: "rate_limited" };
+  }
 
   const admin = createAdminClient();
   const { hostname, alias } = normalised;
@@ -94,6 +110,8 @@ export async function addDomain(
     if (apex.code === "not_configured")
       return { ok: false, code: "not_configured" };
     if (apex.code === "in_use") return { ok: false, code: "in_use" };
+    if (apex.code === "rate_limited")
+      return { ok: false, code: "rate_limited" };
     return { ok: false, code: "failed" };
   }
   added.push(hostname);
@@ -108,6 +126,9 @@ export async function addDomain(
       if (aliasResult.code === "in_use") return { ok: false, code: "in_use" };
       if (aliasResult.code === "not_configured") {
         return { ok: false, code: "not_configured" };
+      }
+      if (aliasResult.code === "rate_limited") {
+        return { ok: false, code: "rate_limited" };
       }
       return { ok: false, code: "failed" };
     }

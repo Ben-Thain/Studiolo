@@ -177,6 +177,9 @@ export const AREA_COPY = {
   domainInUse: "This domain is already in use elsewhere.",
   domainInUseHint:
     "If it's yours, remove it from the other site or service first, then try again.",
+  domainRateLimited: "Too many tries. Wait a while and try again.",
+  domainAddFailed: "Couldn't add this domain. Try again in a minute.",
+  domainAlreadyHas: "This site already has a domain.",
   domainNotConfigured: "Domains can't be connected in this environment.",
   domainDnsLead: (domain: string) =>
     `Add these records where you bought ${domain}.`,

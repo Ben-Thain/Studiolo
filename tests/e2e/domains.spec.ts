@@ -187,6 +187,51 @@ test("delete removes pending domain from Vercel dry-run log", async ({
   expect(hostStatus.status()).toBe(404);
 });
 
+test("domain add rate limits after ten attempts", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("domain-rate"));
+  await createPublishedSite(page);
+  const label = randLabel();
+  const domain = `in-use-${label}.com`;
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(
+      page.getByText("This domain is already in use elsewhere."),
+    ).toBeVisible();
+  }
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByText("Too many tries. Wait a while and try again."),
+  ).toBeVisible();
+
+  const log = await domainsLog(request);
+  const posts = log.log.filter((entry) => {
+    if (entry.method !== "POST" || !entry.path.includes("/domains")) {
+      return false;
+    }
+    if (entry.path.includes("/verify")) return false;
+    const body = (entry as { body?: { name?: string } }).body;
+    return body?.name === domain || body?.name === `www.${domain}`;
+  });
+  expect(posts.length).toBeLessThanOrEqual(10);
+});
+
+test("fail-add shows a field error", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, uniqueEmail("fail-add"));
+  await createPublishedSite(page);
+  const domain = `fail-add-${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByText("Couldn't add this domain. Try again in a minute."),
+  ).toBeVisible();
+  void domain;
+});
+
 test("fail-remove still deletes the site", async ({ page, request }) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("fail-remove"));
