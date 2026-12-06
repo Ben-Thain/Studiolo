@@ -49,6 +49,46 @@ async function domainsLog(
   };
 }
 
+test("server action skew reloads instead of the error page", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, uniqueEmail("action-skew"));
+  await createPublishedSite(page);
+  const domain = `skew-${randLabel()}.com`;
+  let blockAction = true;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (
+      blockAction &&
+      request.method() === "POST" &&
+      request.headers()["next-action"]
+    ) {
+      blockAction = false;
+      await route.fulfill({
+        status: 404,
+        headers: { "x-nextjs-action-not-found": "1" },
+        body: "",
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByText("Studiolo was just updated. Reloading…"),
+  ).toBeVisible();
+  await page.waitForLoadState("load");
+  await expect(page.getByText("Something went wrong")).not.toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Your domain" })).toHaveValue(
+    domain,
+  );
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records where you bought")).toBeVisible(
+    { timeout: 30_000 },
+  );
+});
+
 test("custom domain add, DNS, in-use and normalisation", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -5,7 +5,7 @@ import { parse } from "tldts";
 import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
 import { removeProjectDomainOrLog } from "@/lib/domains/vercel-remove-log";
 import { normalizeDomainInput } from "@/lib/domains/normalize";
-import { invalidateSiteCaches } from "@/lib/sites/hooks";
+import { runDomainPostWrite } from "@/lib/domains/post-write";
 import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -177,9 +177,7 @@ export async function addDomain(
     return { ok: false, code: "failed" };
   }
 
-  await invalidateSiteCaches(siteId);
-  revalidatePath(`/sites/${siteId}/settings`);
-  revalidatePath(`/sites/${siteId}/settings/domain`);
+  await runDomainPostWrite(siteId, "addDomain");
   return { ok: true, hostname, records };
 }
 
@@ -207,8 +205,6 @@ export async function cancelPendingDomain(
   const del = await admin.from("domains").delete().eq("site_id", siteId);
   if (del.error) return { ok: false, code: "failed" };
 
-  await invalidateSiteCaches(siteId);
-  revalidatePath(`/sites/${siteId}/settings`);
-  revalidatePath(`/sites/${siteId}/settings/domain`);
+  await runDomainPostWrite(siteId, "cancelPendingDomain");
   return { ok: true };
 }

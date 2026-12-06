@@ -1,7 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import {
+  handleDomainServerActionError,
+  readSavedDomainInput,
+} from "@/lib/domains/domain-action-client";
 import {
   addDomain,
   cancelPendingDomain,
@@ -31,6 +35,7 @@ export function DomainSettingsFlow({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [input, setInput] = useState("");
+  const [reloadNotice, setReloadNotice] = useState(false);
   const [clientError, setClientError] = useState<
     | "invalid"
     | "in_use"
@@ -65,6 +70,11 @@ export function DomainSettingsFlow({
   const showInUse = clientError === "in_use";
   const showAdd = !showDns && !domain?.hostname;
 
+  useEffect(() => {
+    const restored = readSavedDomainInput(siteId);
+    if (restored) setInput(restored);
+  }, [siteId]);
+
   const steps = [
     {
       label: AREA_COPY.domainStepDomain,
@@ -82,21 +92,32 @@ export function DomainSettingsFlow({
 
   function onContinue() {
     setClientError(null);
+    setReloadNotice(false);
     startTransition(async () => {
-      const result = await addDomain(siteId, input);
-      if (result.ok) {
-        setPendingDns({ hostname: result.hostname, records: result.records });
-        router.refresh();
-        return;
+      try {
+        const result = await addDomain(siteId, input);
+        if (result.ok) {
+          setPendingDns({ hostname: result.hostname, records: result.records });
+          router.refresh();
+          return;
+        }
+        if (result.code === "invalid") setClientError("invalid");
+        else if (result.code === "in_use") setClientError("in_use");
+        else if (result.code === "not_configured")
+          setClientError("not_configured");
+        else if (result.code === "rate_limited") setClientError("rate_limited");
+        else if (result.code === "already_has_domain") {
+          setClientError("already_has_domain");
+        } else if (result.code === "failed") setClientError("failed");
+      } catch (error) {
+        handleDomainServerActionError(
+          siteId,
+          error,
+          input,
+          () => setReloadNotice(true),
+          () => setClientError("failed"),
+        );
       }
-      if (result.code === "invalid") setClientError("invalid");
-      else if (result.code === "in_use") setClientError("in_use");
-      else if (result.code === "not_configured")
-        setClientError("not_configured");
-      else if (result.code === "rate_limited") setClientError("rate_limited");
-      else if (result.code === "already_has_domain") {
-        setClientError("already_has_domain");
-      } else if (result.code === "failed") setClientError("failed");
     });
   }
 
@@ -143,6 +164,11 @@ export function DomainSettingsFlow({
 
       {showAdd ? (
         <div className="mt-8">
+          {reloadNotice ? (
+            <p className="text-sm leading-5 text-ink-2">
+              {AREA_COPY.domainReloading}
+            </p>
+          ) : null}
           {!domainsAvailable || clientError === "not_configured" ? (
             <p className="text-sm leading-5 text-ink-2">
               {AREA_COPY.domainNotConfigured}
