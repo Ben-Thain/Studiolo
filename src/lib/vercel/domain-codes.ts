@@ -6,8 +6,7 @@ export type VercelDomainErrorCode =
   | "not_configured";
 
 export type VercelDomainResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: VercelDomainErrorCode };
+  { ok: true; data: T } | { ok: false; code: VercelDomainErrorCode };
 
 export type VercelVerificationRecord = {
   type: string;

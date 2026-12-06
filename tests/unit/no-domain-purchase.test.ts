@@ -42,10 +42,7 @@ function walk(dir: string): string[] {
 
 function normalizeVercelPath(raw: string): string {
   return raw
-    .replace(
-      /\/v10\/projects\/[^/]+/g,
-      "/v10/projects/{id}",
-    )
+    .replace(/\/v10\/projects\/[^/]+/g, "/v10/projects/{id}")
     .replace(
       /\/v9\/projects\/[^/]+\/domains\/[^/?"'`]+/g,
       "/v9/projects/{id}/domains/{domain}",
@@ -60,9 +57,10 @@ describe("no-domain-purchase guard", () => {
       const source = readFileSync(file, "utf8");
       const lower = source.toLowerCase();
       for (const token of FORBIDDEN) {
-        expect(lower, `${path.relative(root, file)} must not contain ${token}`).not.toContain(
-          token,
-        );
+        expect(
+          lower,
+          `${path.relative(root, file)} must not contain ${token}`,
+        ).not.toContain(token);
       }
     }
   });
@@ -76,8 +74,7 @@ describe("no-domain-purchase guard", () => {
       return;
     }
     const paths = new Set<string>();
-    const pattern =
-      /https:\/\/api\.vercel\.com(\/v\d+\/[^"'`\s)]+)/g;
+    const pattern = /https:\/\/api\.vercel\.com(\/v\d+\/[^"'`\s)]+)/g;
     for (const file of files) {
       const source = readFileSync(file, "utf8");
       for (const match of source.matchAll(pattern)) {
@@ -86,9 +83,10 @@ describe("no-domain-purchase guard", () => {
       }
     }
     for (const used of paths) {
-      expect(ALLOWED_VERCEL_PATHS.has(used), `disallowed Vercel path ${used}`).toBe(
-        true,
-      );
+      expect(
+        ALLOWED_VERCEL_PATHS.has(used),
+        `disallowed Vercel path ${used}`,
+      ).toBe(true);
     }
   });
 });
