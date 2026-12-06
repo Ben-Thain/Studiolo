@@ -18,7 +18,11 @@ import {
 const API_BASE = "https://api.vercel.com";
 
 function isDomainsDryRun(): boolean {
-  return process.env.DOMAINS_DRY_RUN === "1";
+  try {
+    return readServerEnv().DOMAINS_DRY_RUN === "1";
+  } catch {
+    return false;
+  }
 }
 
 type VercelConfig = {
@@ -43,6 +47,8 @@ function vercelConfig(): VercelDomainResult<VercelConfig> {
 }
 
 function mapHttpError(status: number): VercelDomainErrorCode {
+  if (status === 400) return "invalid";
+  if (status === 401) return "not_configured";
   if (status === 409) return "in_use";
   if (status === 429) return "rate_limited";
   if (status === 403) return "forbidden";

@@ -10,7 +10,7 @@ export async function removeProjectDomainOrLog(
     console.error("[domains] vercel remove failed", {
       siteId,
       hostname,
-      code: result.code satisfies VercelDomainErrorCode,
+      code: result.code,
     });
   }
 }

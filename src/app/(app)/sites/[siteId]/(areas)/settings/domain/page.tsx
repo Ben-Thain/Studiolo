@@ -45,10 +45,7 @@ export default async function DomainPage({
       <h1 className="mt-4 text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
         {AREA_COPY.domainTitle}
       </h1>
-      <p className="mt-1 text-sm leading-5 text-ink-3">
-        {AREA_COPY.domainLead}
-      </p>
-      <div className="mt-6">
+      <div className="mt-1">
         <DomainSettingsFlow
           siteId={site.id}
           domainsAvailable={domainsConnectAvailable()}

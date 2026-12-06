@@ -1,3 +1,4 @@
+import { domainToASCII } from "node:url";
 import { parse } from "tldts";
 import { readPublicEnv } from "@/lib/env";
 
@@ -50,7 +51,8 @@ export function normalizeDomainInput(
   raw: string,
   options?: { rootDomain?: string; appHost?: string },
 ): NormalizeDomainResult {
-  const host = stripInput(raw);
+  const ascii = domainToASCII(stripInput(raw));
+  const host = ascii || stripInput(raw);
   if (!host || !labelLengthsOk(host)) return { ok: false };
   const parsed = parse(host, { allowPrivateDomains: true });
   if (!parsed.domain || !parsed.isIcann) return { ok: false };

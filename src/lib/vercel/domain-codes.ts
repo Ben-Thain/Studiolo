@@ -3,7 +3,8 @@ export type VercelDomainErrorCode =
   | "rate_limited"
   | "forbidden"
   | "vercel_unavailable"
-  | "not_configured";
+  | "not_configured"
+  | "invalid";
 
 export type VercelDomainResult<T> =
   { ok: true; data: T } | { ok: false; code: VercelDomainErrorCode };

@@ -112,6 +112,7 @@ export async function addDomain(
     if (apex.code === "in_use") return { ok: false, code: "in_use" };
     if (apex.code === "rate_limited")
       return { ok: false, code: "rate_limited" };
+    if (apex.code === "invalid") return { ok: false, code: "invalid" };
     return { ok: false, code: "failed" };
   }
   added.push(hostname);
@@ -170,7 +171,9 @@ export async function addDomain(
   });
   if (insert.error) {
     await rollbackVercel(siteId, added);
-    if (insert.error.code === "23505") return { ok: false, code: "in_use" };
+    if (insert.error.code === "23505" || insert.error.code === "ST009") {
+      return { ok: false, code: "in_use" };
+    }
     return { ok: false, code: "failed" };
   }
 

@@ -121,9 +121,21 @@ export function DomainSettingsFlow({
         }`
       : null;
 
+  const pageLead =
+    showDns && pendingDns
+      ? AREA_COPY.domainDnsLead(pendingDns.hostname)
+      : showAdd
+        ? AREA_COPY.domainLead
+        : null;
+
   return (
     <div>
-      <Stepper steps={steps} />
+      {pageLead ? (
+        <p className="text-sm leading-5 text-ink-3">{pageLead}</p>
+      ) : null}
+      <div className={pageLead ? "mt-6" : undefined}>
+        <Stepper steps={steps} />
+      </div>
       {connectedLine && !showDns ? (
         <p className="mt-6 text-sm leading-5 text-ink">{connectedLine}</p>
       ) : null}
@@ -135,7 +147,7 @@ export function DomainSettingsFlow({
               {AREA_COPY.domainNotConfigured}
             </p>
           ) : null}
-          <div className="mt-6">
+          <div className="mt-6 w-full max-w-[480px]">
             <Field
               label={AREA_COPY.domainFieldLabel}
               hint={
@@ -178,9 +190,6 @@ export function DomainSettingsFlow({
 
       {showDns && pendingDns ? (
         <div className="mt-8">
-          <p className="text-sm leading-5 text-ink">
-            {AREA_COPY.domainDnsLead(pendingDns.hostname)}
-          </p>
           <DomainDnsTable records={pendingDns.records} />
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Button
