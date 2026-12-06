@@ -54,6 +54,13 @@ export function readServerEnv(
     );
   }
 
+  const vercelEnv = trimmed(source, "VERCEL_ENV");
+  if (parsed.data.DOMAINS_DRY_RUN === "1" && vercelEnv === "production") {
+    throw new Error(
+      "DOMAINS_DRY_RUN cannot be enabled when VERCEL_ENV is production.",
+    );
+  }
+
   return parsed.data;
 }
 
