@@ -21,8 +21,11 @@ export type VercelProjectDomain = {
   verification?: VercelVerificationRecord[];
 };
 
+export type VercelRankedIPv4 = { rank: number; value: string[] };
+export type VercelRankedCNAME = { rank: number; value: string };
+
 export type VercelDomainConfig = {
   misconfigured: boolean;
-  recommendedIPv4?: string[][] | string[];
-  recommendedCNAME?: Array<{ rank?: number; value: string }> | string[];
+  recommendedIPv4?: VercelRankedIPv4[];
+  recommendedCNAME?: VercelRankedCNAME[];
 };

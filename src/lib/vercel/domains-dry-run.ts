@@ -35,8 +35,8 @@ function record(method: string, path: string, body?: unknown) {
 function configFor(): VercelDomainConfig {
   return {
     misconfigured: true,
-    recommendedIPv4: ["76.76.21.21"],
-    recommendedCNAME: [{ rank: 1, value: "cname.vercel-dns.com" }],
+    recommendedIPv4: [{ rank: 1, value: ["76.76.21.21"] }],
+    recommendedCNAME: [{ rank: 1, value: "cname.vercel-dns.com." }],
   };
 }
 

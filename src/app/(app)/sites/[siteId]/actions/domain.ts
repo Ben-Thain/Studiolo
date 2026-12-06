@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parse } from "tldts";
 import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
 import { normalizeDomainInput } from "@/lib/domains/normalize";
 import { invalidateSiteCaches } from "@/lib/sites/hooks";
@@ -129,6 +130,16 @@ export async function addDomain(
     verified: apex.data.verified,
     verification: apex.data.verification,
   });
+
+  const registrable =
+    parse(hostname, { allowPrivateDomains: true }).domain ?? hostname;
+  const isApex = hostname === registrable;
+  const hasA = records.some((r) => r.type === "A");
+  const hasCname = records.some((r) => r.type === "CNAME");
+  if ((isApex && !hasA) || ((alias || !isApex) && !hasCname)) {
+    await rollbackVercel(added);
+    return { ok: false, code: "failed" };
+  }
 
   const insert = await admin.from("domains").insert({
     site_id: siteId,

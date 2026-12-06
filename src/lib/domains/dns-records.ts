@@ -1,6 +1,8 @@
 import { parse } from "tldts";
 import type {
   VercelDomainConfig,
+  VercelRankedCNAME,
+  VercelRankedIPv4,
   VercelVerificationRecord,
 } from "@/lib/vercel/domain-codes";
 
@@ -10,22 +12,30 @@ export type DnsRecordRow = {
   value: string;
 };
 
+function pickLowestRank<T extends { rank: number }>(
+  entries: T[] | undefined,
+): T | null {
+  if (!entries?.length) return null;
+  return [...entries].sort((a, b) => a.rank - b.rank)[0] ?? null;
+}
+
+function stripTrailingDot(value: string): string {
+  return value.endsWith(".") ? value.slice(0, -1) : value;
+}
+
 function firstIpv4(
   value: VercelDomainConfig["recommendedIPv4"],
 ): string | null {
-  if (!value?.length) return null;
-  const first = value[0];
-  if (typeof first === "string") return first;
-  return first?.[0] ?? null;
+  const entry = pickLowestRank(value as VercelRankedIPv4[] | undefined);
+  return entry?.value?.[0] ?? null;
 }
 
 function firstCname(
   value: VercelDomainConfig["recommendedCNAME"],
 ): string | null {
-  if (!value?.length) return null;
-  const first = value[0];
-  if (typeof first === "string") return first;
-  return first?.value ?? null;
+  const entry = pickLowestRank(value as VercelRankedCNAME[] | undefined);
+  if (!entry?.value) return null;
+  return stripTrailingDot(entry.value);
 }
 
 function recordName(host: string, registrable: string): string {
