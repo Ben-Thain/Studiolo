@@ -98,11 +98,9 @@ test("server action skew reloads instead of the error page", async ({
   let blockAction = true;
   await page.route("**/*", async (route) => {
     const request = route.request();
-    if (
-      blockAction &&
-      request.method() === "POST" &&
-      request.headers()["next-action"]
-    ) {
+    const headers = request.headers();
+    const actionHeader = headers["next-action"] ?? headers["Next-Action"];
+    if (blockAction && request.method() === "POST" && actionHeader) {
       blockAction = false;
       await route.fulfill({
         status: 404,
@@ -117,7 +115,7 @@ test("server action skew reloads instead of the error page", async ({
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByText("Studiolo was just updated. Reloading…"),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState("load");
   await expect(page.getByText("Something went wrong")).not.toBeVisible();
   await expect(page.getByRole("textbox", { name: "Your domain" })).toHaveValue(
@@ -155,6 +153,10 @@ test("custom domain add, DNS, in-use and normalisation", async ({ page }) => {
   ).toBeVisible();
 
   await page.reload();
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "View DNS records" }).click();
   await expect(
     page.getByText("Add these records where you bought"),
   ).toBeVisible();
@@ -171,6 +173,7 @@ test("custom domain add, DNS, in-use and normalisation", async ({ page }) => {
   ).toContainText("Pending");
 
   await page.goto(page.url().replace(/\/settings.*/, "/settings/domain"));
+  await page.getByRole("button", { name: "View DNS records" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByLabel("Custom domain")).toHaveValue("");
@@ -353,10 +356,10 @@ test("wrong-dns shows Not connected with Found vs Should be", async ({
   await expect(page.getByText("Not connected", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText("Your records point somewhere else.")).toBeVisible();
   await expect(
-    page.getByRole("columnheader", { name: "Found" }),
+    page.getByText("Your records point somewhere else."),
   ).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Found" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "192.0.2.1" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "76.76.21.21" })).toBeVisible();
   await expect(
@@ -378,10 +381,13 @@ test("change and remove domain flows", async ({ page }) => {
   });
 
   await page.getByRole("button", { name: "Change domain" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Change domain" }).click();
-  await expect(
-    page.getByRole("textbox", { name: "Your domain" }),
-  ).toBeVisible({ timeout: 30_000 });
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Change domain" })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Your domain" })).toBeVisible({
+    timeout: 30_000,
+  });
 
   const replacement = `connect-${randLabel()}.com`;
   await addDomainToCheckStep(page, replacement);
@@ -493,7 +499,9 @@ test("cron expires pending domains after seven days", async ({
 
   await page.goto(`/sites/${siteId}/settings/domain`);
   await expect(
-    page.getByText(`We removed ${domain} because it wasn't connected within 7 days`),
+    page.getByText(
+      `We removed ${domain} because it wasn't connected within 7 days`,
+    ),
   ).toBeVisible({ timeout: 30_000 });
 });
 
@@ -502,7 +510,10 @@ test("cron route returns 401 without CRON_SECRET", async ({ request }) => {
   expect((await cronDomains(request, "wrong-secret")).status()).toBe(401);
 });
 
-test("connected custom host serves the live site", async ({ page, request }) => {
+test("connected custom host serves the live site", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(180_000);
   await signIn(page, uniqueEmail("custom-host"));
   const { siteId, name } = await createPublishedSite(page);
@@ -521,9 +532,11 @@ test("connected custom host serves the live site", async ({ page, request }) => 
 
 test("C1 mobile TXT cells use break-all in DNS table", async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("c1-txt"));
-  await createPublishedSite(page);
+  const { siteId } = await createPublishedSite(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/sites/${siteId}/settings/domain`);
   const domain = `txt-${randLabel()}.com`;
   await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -533,7 +546,7 @@ test("C1 mobile TXT cells use break-all in DNS table", async ({ page }) => {
   const txtCell = page
     .getByRole("row")
     .filter({ has: page.getByRole("cell", { name: "TXT", exact: true }) })
-  .getByRole("cell")
+    .getByRole("cell")
     .nth(2);
   await expect(txtCell).toHaveClass(/break-all/);
 });
@@ -550,10 +563,14 @@ test("C5 stepper labels stay on one line on narrow viewports", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("c5-stepper"));
-  await createPublishedSite(page);
-  const nowrap = page.locator(".whitespace-nowrap").first();
+  const { siteId } = await createPublishedSite(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  const nowrap = page
+    .locator("ol li span.whitespace-nowrap")
+    .filter({ hasText: "DNS records" });
   await expect(nowrap).toBeVisible();
   const wraps = await nowrap.evaluate((node) => {
     const rect = node.getBoundingClientRect();

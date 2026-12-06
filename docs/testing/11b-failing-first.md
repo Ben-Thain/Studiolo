@@ -50,9 +50,12 @@ AssertionError: expected { processed: 1, done: 0 } to deeply equal { processed: 
 
 Guarded condition in `src/lib/domains/check.ts`: `if (verified && !misconfigured)` for connected.
 
-Mutation: force `if (false && !misconfigured)`. Test output:
+Mutation: `if (verified && !misconfigured)` → `if (false && !misconfigured)`. Test output:
 
 ```
  FAIL  tests/unit/check.test.ts
 AssertionError: expected { ok: true, status: 'pending' } to deeply equal { ok: true, status: 'connected' }
+
+ ❯ tests/unit/check.test.ts:77:20
+     expect(result).toEqual({ ok: true, status: "connected" });
 ```

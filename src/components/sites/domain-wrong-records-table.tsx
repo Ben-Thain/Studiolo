@@ -1,11 +1,7 @@
 import type { WrongRecordRow } from "@/lib/domains/check-shared";
 import { AREA_COPY } from "@/lib/sites/copy";
 
-export function DomainWrongRecordsTable({
-  rows,
-}: {
-  rows: WrongRecordRow[];
-}) {
+export function DomainWrongRecordsTable({ rows }: { rows: WrongRecordRow[] }) {
   if (!rows.length) return null;
 
   return (

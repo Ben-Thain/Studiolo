@@ -421,11 +421,7 @@ export function DomainSettingsFlow({
               </>
             ) : (
               <>
-                <Button
-                  type="button"
-                  onClick={onCheckAgain}
-                  disabled={pending}
-                >
+                <Button type="button" onClick={onCheckAgain} disabled={pending}>
                   {AREA_COPY.domainCheckAgain}
                 </Button>
                 <Button
