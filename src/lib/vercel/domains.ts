@@ -32,18 +32,22 @@ type VercelConfig = {
 };
 
 function vercelConfig(): VercelDomainResult<VercelConfig> {
-  const env = readServerEnv();
-  if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID || !env.VERCEL_TEAM_ID) {
+  try {
+    const env = readServerEnv();
+    if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID || !env.VERCEL_TEAM_ID) {
+      return { ok: false, code: "not_configured" };
+    }
+    return {
+      ok: true,
+      data: {
+        token: env.VERCEL_TOKEN,
+        projectId: env.VERCEL_PROJECT_ID,
+        teamId: env.VERCEL_TEAM_ID,
+      },
+    };
+  } catch {
     return { ok: false, code: "not_configured" };
   }
-  return {
-    ok: true,
-    data: {
-      token: env.VERCEL_TOKEN,
-      projectId: env.VERCEL_PROJECT_ID,
-      teamId: env.VERCEL_TEAM_ID,
-    },
-  };
 }
 
 function mapHttpError(status: number): VercelDomainErrorCode {
@@ -78,6 +82,13 @@ async function vercelFetch<T>(
     });
     if (response.status === 404 && init.method === "DELETE") {
       return { ok: true, data: undefined as T };
+    }
+    if (
+      response.status === 404 &&
+      init.method === "GET" &&
+      path.includes("/domains/")
+    ) {
+      return { ok: false, code: "missing" };
     }
     if (!response.ok) {
       if (response.status === 409) return { ok: false, code: "in_use" };

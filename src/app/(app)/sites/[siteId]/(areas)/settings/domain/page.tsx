@@ -6,6 +6,7 @@ import { domainsConnectAvailable } from "@/lib/domains/available";
 import type { DnsRecordRow } from "@/lib/domains/dns-records";
 import { AREA_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Custom domain · Studiolo" };
@@ -20,7 +21,9 @@ export default async function DomainPage({
   const supabase = await createClient();
   const { data: domainRow } = await supabase
     .from("domains")
-    .select("hostname, status, dns_records")
+    .select(
+      "hostname, status, dns_records, created_at, connected_at, error_code, error_message",
+    )
     .eq("site_id", siteId)
     .maybeSingle();
 
@@ -30,8 +33,36 @@ export default async function DomainPage({
           hostname: domainRow.hostname,
           status: domainRow.status as "pending" | "connected" | "error",
           records: (domainRow.dns_records as DnsRecordRow[] | null) ?? [],
+          createdAt: domainRow.created_at,
+          connectedAt: domainRow.connected_at,
+          errorCode: domainRow.error_code,
+          errorMessage: domainRow.error_message,
         }
       : null;
+
+  let expiredHostname: string | null = null;
+  if (!domain) {
+    try {
+      const admin = createAdminClient();
+      const cutoff = new Date();
+      cutoff.setUTCDate(cutoff.getUTCDate() - 30);
+      const { data: expired } = await admin
+        .from("domain_detachments")
+        .select("hostname")
+        .eq("site_id", siteId)
+        .eq("reason", "expired")
+        .eq("status", "done")
+        .gte("done_at", cutoff.toISOString())
+        .order("done_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (expired?.hostname) {
+        expiredHostname = expired.hostname;
+      }
+    } catch {
+      expiredHostname = null;
+    }
+  }
 
   return (
     <div className="max-w-[640px]">
@@ -50,6 +81,11 @@ export default async function DomainPage({
           siteId={site.id}
           domainsAvailable={domainsConnectAvailable()}
           domain={domain}
+          siteName={site.name}
+          siteStatus={site.status === "live" ? "live" : "draft"}
+          studioloUrl={site.url}
+          passwordOn={site.passwordOn}
+          expiredHostname={expiredHostname}
         />
       </div>
     </div>

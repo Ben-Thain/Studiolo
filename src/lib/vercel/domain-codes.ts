@@ -4,7 +4,8 @@ export type VercelDomainErrorCode =
   | "forbidden"
   | "vercel_unavailable"
   | "not_configured"
-  | "invalid";
+  | "invalid"
+  | "missing";
 
 export type VercelDomainResult<T> =
   { ok: true; data: T } | { ok: false; code: VercelDomainErrorCode };

@@ -49,7 +49,9 @@ async function domainsLog(
   };
 }
 
-test("server action skew reloads instead of the error page", async ({ page }) => {
+test("server action skew reloads instead of the error page", async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("action-skew"));
@@ -84,9 +86,9 @@ test("server action skew reloads instead of the error page", async ({ page }) =>
     domain,
   );
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Add these records where you bought")).toBeVisible(
-    { timeout: 30_000 },
-  );
+  await expect(
+    page.getByText("Add these records where you bought"),
+  ).toBeVisible({ timeout: 30_000 });
 });
 
 test("custom domain add, DNS, in-use and normalisation", async ({ page }) => {

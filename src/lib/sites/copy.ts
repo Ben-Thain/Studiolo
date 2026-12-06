@@ -186,6 +186,47 @@ export const AREA_COPY = {
     `Add these records where you bought ${domain}.`,
   domainDnsAdded: "I've added the records",
   domainDnsLater: "I'll do this later",
+  domainPendingLooking: "Looking up your records.",
+  domainNotConnectedLead: "Your records point somewhere else.",
+  domainConnectedHttps: "HTTPS is on.",
+  domainCheckAgain: "Check again",
+  domainViewDns: "View DNS records",
+  domainViewLive: "View live",
+  domainChange: "Change domain",
+  domainRemove: "Remove domain",
+  domainCheckRateLimited: "Too many checks. Try again in a few minutes.",
+  domainExpiryLine: (date: string) =>
+    `If it isn't connected by ${date}, we'll remove it so it isn't held for you. You can add it again any time.`,
+  domainExpiredNotice: (hostname: string) =>
+    `We removed ${hostname} because it wasn't connected within 7 days. Add it again when your DNS records are ready.`,
+  domainPendingBody: (studioloUrl: string, siteStatus: "live" | "draft") =>
+    siteStatus === "draft"
+      ? "This can take a few minutes after you save the DNS changes. You can leave this page; the status stays in Settings."
+      : `This can take a few minutes after you save the DNS changes. You can leave this page; the status stays in Settings and the site stays live at ${studioloUrl}.`,
+  domainErrorBody: (
+    domain: string,
+    studioloUrl: string,
+    siteStatus: "live" | "draft",
+  ) =>
+    siteStatus === "draft"
+      ? `Change these records where you bought ${domain}, then check again.`
+      : `Change these records where you bought ${domain}, then check again. The site stays live at ${studioloUrl} meanwhile.`,
+  domainConnectedBody: (
+    siteName: string,
+    domain: string,
+    passwordOn: boolean,
+    siteStatus: "live" | "draft",
+  ) => {
+    if (siteStatus === "draft") {
+      return `${domain} will show ${siteName} once you publish.`;
+    }
+    const base = `${siteName} is now live at ${domain}.`;
+    return passwordOn ? `${base} Visitors still need the password.` : base;
+  },
+  domainRemoveBody: (studioloUrl: string) =>
+    `The site stays live at ${studioloUrl}.`,
+  domainChangeBody: (domain: string, studioloUrl: string) =>
+    `${domain} will be disconnected. The site stays live at ${studioloUrl} until the new domain is connected.`,
   domainStepDomain: "Domain",
   domainStepDns: "DNS records",
   domainStepCheck: "Check",
