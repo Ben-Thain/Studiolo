@@ -128,7 +128,6 @@ test("protected sites show the gate, unlock and re-lock after a password change"
   ).toBeVisible();
   await stranger.close();
 
-  await visitor.clearCookies();
   await guest.reload();
   await expect(
     guest.getByText("This site is private. Enter the password to view it."),
