@@ -79,6 +79,7 @@ export default defineConfig({
         SITE_GATE_SECRET: "studiolo-local-e2e-only-gate-secret-001",
         IP_HASH_SALT: "studiolo-local-e2e-only-ip-hash-salt-001",
         DOMAINS_DRY_RUN: "1",
+        CRON_SECRET: "studiolo-local-e2e-only-cron-secret-001",
         VERCEL_PROJECT_ID: "prj_e2e",
         VERCEL_TEAM_ID: "team_e2e",
       },

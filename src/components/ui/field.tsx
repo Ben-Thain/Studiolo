@@ -135,8 +135,12 @@ export function Field({
       </label>
       {control}
       {error ? (
-        <p id={messageId} className="text-xs leading-4 text-error">
-          {error}
+        <p
+          id={messageId}
+          className="flex items-start gap-1.5 text-xs leading-4 text-error"
+        >
+          <Icon name="alert" size={14} className="mt-px shrink-0" />
+          <span>{error}</span>
         </p>
       ) : hint ? (
         <p id={messageId} className="text-xs leading-4 text-ink-3">

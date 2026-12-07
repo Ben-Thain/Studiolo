@@ -1,65 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { detachSiteDomain } from "@/lib/sites/hooks";
+import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/vercel/domains", () => ({
-  removeProjectDomain: vi.fn(),
+const detachDomain = vi.fn().mockResolvedValue(["example.com"]);
+
+vi.mock("@/lib/domains/detach", () => ({
+  detachDomain,
 }));
-
-vi.mock("next/cache", () => ({
-  revalidatePath: vi.fn(),
-  revalidateTag: vi.fn(),
-  updateTag: vi.fn(),
-}));
-
-vi.mock("@vercel/functions", () => ({
-  dangerouslyDeleteByTag: vi.fn(),
-  getCache: () => ({ expireTag: vi.fn() }),
-}));
-
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: vi.fn(),
-}));
-
-import { removeProjectDomain } from "@/lib/vercel/domains";
-
-const siteId = "a0000000-0000-4000-8000-000000000099";
 
 describe("detachSiteDomain", () => {
-  beforeEach(() => {
-    vi.mocked(removeProjectDomain).mockResolvedValue({
-      ok: false,
-      code: "vercel_unavailable",
-    });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("logs each failed Vercel remove without leaking auth", async () => {
+  it("delegates to detachDomain", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    await detachSiteDomain(siteId, {
-      hostname: "a.com",
-      alias_hostname: "www.a.com",
+    const { detachSiteDomain } = await import("@/lib/sites/hooks");
+    await detachSiteDomain("site-1", {
+      hostname: "example.com",
+      alias_hostname: "www.example.com",
     });
-
-    expect(removeProjectDomain).toHaveBeenCalledTimes(2);
-    expect(removeProjectDomain).toHaveBeenNthCalledWith(1, "www.a.com");
-    expect(removeProjectDomain).toHaveBeenNthCalledWith(2, "a.com");
-
-    expect(errorSpy).toHaveBeenCalledTimes(2);
-    for (const call of errorSpy.mock.calls) {
-      expect(call[0]).toBe("[domains] vercel remove failed");
-      const payload = call[1] as {
-        siteId: string;
-        hostname: string;
-        code: string;
-      };
-      expect(payload.code).toBe("vercel_unavailable");
-      expect(JSON.stringify(call)).not.toMatch(/Bearer/i);
-    }
-
+    expect(detachDomain).toHaveBeenCalledWith("site-1", "removed");
+    expect(errorSpy).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 });

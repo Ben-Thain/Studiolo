@@ -1,11 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { parse } from "tldts";
 import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
+import { runDomainCheck, type DomainCheckResult } from "@/lib/domains/check";
+import {
+  detachDomain,
+  flushPendingDetachmentsForHosts,
+  hasPendingDetachment,
+} from "@/lib/domains/detach";
 import { removeProjectDomainOrLog } from "@/lib/domains/vercel-remove-log";
 import { normalizeDomainInput } from "@/lib/domains/normalize";
-import { invalidateSiteCaches } from "@/lib/sites/hooks";
+import { runDomainPostWrite } from "@/lib/domains/post-write";
 import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +31,13 @@ export type AddDomainResult =
 
 export type CancelPendingDomainResult =
   { ok: true } | { ok: false; code: "not_pending" | "failed" };
+
+export type CheckDomainResult = DomainCheckResult;
+
+export type RemoveDomainResult =
+  { ok: true } | { ok: false; code: "no_domain" | "failed" };
+
+export type ChangeDomainResult = { ok: true } | { ok: false; code: "failed" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,6 +106,12 @@ export async function addDomain(
   }
 
   const hostKeys = [hostname, alias].filter(Boolean) as string[];
+  await flushPendingDetachmentsForHosts(hostKeys);
+  for (const key of hostKeys) {
+    if (await hasPendingDetachment(key)) {
+      return { ok: false, code: "in_use" };
+    }
+  }
   for (const key of hostKeys) {
     const { data: taken } = await admin
       .from("domains")
@@ -177,9 +195,7 @@ export async function addDomain(
     return { ok: false, code: "failed" };
   }
 
-  await invalidateSiteCaches(siteId);
-  revalidatePath(`/sites/${siteId}/settings`);
-  revalidatePath(`/sites/${siteId}/settings/domain`);
+  await runDomainPostWrite(siteId, "addDomain");
   return { ok: true, hostname, records };
 }
 
@@ -192,23 +208,75 @@ export async function cancelPendingDomain(
   const admin = createAdminClient();
   const { data: row } = await admin
     .from("domains")
-    .select("hostname, alias_hostname, status")
+    .select("status")
     .eq("site_id", siteId)
     .maybeSingle();
   if (!row || row.status !== "pending") {
     return { ok: false, code: "not_pending" };
   }
 
-  if (row.alias_hostname) {
-    await removeProjectDomainOrLog(siteId, row.alias_hostname);
+  try {
+    await detachDomain(siteId, "cancelled");
+  } catch {
+    return { ok: false, code: "failed" };
   }
-  await removeProjectDomainOrLog(siteId, row.hostname);
 
-  const del = await admin.from("domains").delete().eq("site_id", siteId);
-  if (del.error) return { ok: false, code: "failed" };
+  await runDomainPostWrite(siteId, "cancelPendingDomain");
+  return { ok: true };
+}
 
-  await invalidateSiteCaches(siteId);
-  revalidatePath(`/sites/${siteId}/settings`);
-  revalidatePath(`/sites/${siteId}/settings/domain`);
+async function checkRateLimited(siteId: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
+      b: `domain-check|${siteId}`,
+      window_seconds: 600,
+      max: 30,
+    });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function checkDomain(siteId: string): Promise<CheckDomainResult> {
+  if (!(await ownedSite(siteId))) return { ok: false, code: "failed" };
+  if (!(await checkRateLimited(siteId))) {
+    return { ok: false, code: "rate_limited" };
+  }
+  const result = await runDomainCheck(siteId);
+  if (!result.ok) return result;
+  return result;
+}
+
+export async function removeDomain(
+  siteId: string,
+): Promise<RemoveDomainResult> {
+  if (!(await ownedSite(siteId))) return { ok: false, code: "failed" };
+  const admin = createAdminClient();
+  const { data: existing } = await admin
+    .from("domains")
+    .select("id")
+    .eq("site_id", siteId)
+    .maybeSingle();
+  if (!existing) return { ok: false, code: "no_domain" };
+  try {
+    await detachDomain(siteId, "removed");
+  } catch {
+    return { ok: false, code: "failed" };
+  }
+  await runDomainPostWrite(siteId, "removeDomain");
+  return { ok: true };
+}
+
+export async function changeDomain(
+  siteId: string,
+): Promise<ChangeDomainResult> {
+  if (!(await ownedSite(siteId))) return { ok: false, code: "failed" };
+  try {
+    await detachDomain(siteId, "changed");
+  } catch {
+    return { ok: false, code: "failed" };
+  }
+  await runDomainPostWrite(siteId, "changeDomain");
   return { ok: true };
 }

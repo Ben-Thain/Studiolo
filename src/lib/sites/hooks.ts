@@ -6,7 +6,7 @@ import { forgetGateState } from "@/lib/publish/gate-state";
 import { forgetHostKeys } from "@/lib/publish/host-map";
 import { canonicalAddress, studioloAddress } from "@/lib/addresses";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { removeProjectDomainOrLog } from "@/lib/domains/vercel-remove-log";
+import { detachDomain } from "@/lib/domains/detach";
 
 /**
  * Side effects of site changes that later prompts implement. Callers (create,
@@ -86,12 +86,29 @@ export async function invalidateSiteCaches(
       .maybeSingle();
     const hostKeys: string[] = [];
     if (domain?.hostname) {
-      expire(`host:${domain.hostname.toLowerCase()}`);
       hostKeys.push(domain.hostname.toLowerCase());
     }
     if (domain?.alias_hostname) {
-      expire(`host:${domain.alias_hostname.toLowerCase()}`);
       hostKeys.push(domain.alias_hostname.toLowerCase());
+    }
+    if (!hostKeys.length) {
+      const { data: detached } = await admin
+        .from("domain_detachments")
+        .select("hostname")
+        .eq("site_id", siteId)
+        .order("created_at", { ascending: false })
+        .limit(4);
+      for (const entry of detached ?? []) {
+        hostKeys.push(entry.hostname.toLowerCase());
+      }
+    }
+    for (const key of hostKeys) {
+      expire(`host:${key}`);
+      try {
+        await getCache().expireTag([`host:${key}`]);
+      } catch {
+        /* no runtime cache in local dev */
+      }
     }
     if (hostKeys.length) forgetHostKeys(hostKeys);
     if (site?.slug) {
@@ -108,46 +125,12 @@ export async function invalidateSiteCaches(
 
 export async function detachSiteDomain(
   siteId: string,
-  hosts?: { hostname: string; alias_hostname: string | null } | null,
+  _hosts?: { hostname: string; alias_hostname: string | null } | null,
 ): Promise<void> {
-  let hostname = hosts?.hostname ?? null;
-  let alias = hosts?.alias_hostname ?? null;
-  if (!hostname) {
-    try {
-      const admin = createAdminClient();
-      const { data } = await admin
-        .from("domains")
-        .select("hostname, alias_hostname")
-        .eq("site_id", siteId)
-        .maybeSingle();
-      hostname = data?.hostname ?? null;
-      alias = data?.alias_hostname ?? null;
-    } catch {
-      return;
-    }
-  }
-  if (!hostname) return;
-
+  void _hosts;
   try {
-    if (alias) await removeProjectDomainOrLog(siteId, alias);
-    await removeProjectDomainOrLog(siteId, hostname);
+    await detachDomain(siteId, "removed");
   } catch (error) {
-    console.error(
-      `[sites] detachSiteDomain Vercel remove failed for ${siteId}`,
-      error,
-    );
+    console.error(`[sites] detachSiteDomain failed for ${siteId}`, error);
   }
-
-  const keys = [hostname, alias]
-    .filter(Boolean)
-    .map((value) => value!.toLowerCase());
-  for (const key of keys) {
-    expire(`host:${key}`);
-    try {
-      await getCache().expireTag([`host:${key}`]);
-    } catch {
-      /* no runtime cache in local dev */
-    }
-  }
-  if (keys.length) forgetHostKeys(keys);
 }

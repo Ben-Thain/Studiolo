@@ -3882,4 +3882,83 @@ begin
   end loop;
 end $$;
 \echo ok: legacy12To96 SQL matches TS for all 78 pairs
-\echo ok: legacy12To96 SQL matches TS for all 78 pairs
+
+-- 0013: domain detachment queue and soft delete ---------------------------
+begin;
+
+insert into auth.users (id, email)
+values ('f3000000-0000-4000-8000-000000000001', 'detach-owner@example.com');
+
+insert into public.sites (id, owner_id, name, slug)
+values ('f3000000-0000-4000-8000-000000000099', 'f3000000-0000-4000-8000-000000000001', 'Detach Me', 'f3-detach');
+
+insert into public.domains (site_id, hostname, alias_hostname, status)
+values (
+  'f3000000-0000-4000-8000-000000000099',
+  'f3-apex.example.com',
+  'www.f3-apex.example.com',
+  'pending'
+);
+
+set local role service_role;
+
+do $$
+declare
+  owner constant uuid := 'f3000000-0000-4000-8000-000000000001';
+  site constant uuid := 'f3000000-0000-4000-8000-000000000099';
+  n bigint;
+begin
+  perform public.soft_delete_site(site, owner);
+
+  if exists (select 1 from public.domains where site_id = site) then
+    raise exception 'soft delete left domains row behind';
+  end if;
+
+  select count(*) into n
+  from public.domain_detachments
+  where site_id = site and status = 'pending';
+
+  if n <> 2 then
+    raise exception 'expected two pending detachments, got %', n;
+  end if;
+end
+$$;
+
+set local role service_role;
+
+do $$
+declare
+  site constant uuid := 'f3000000-0000-4000-8000-000000000010';
+  n bigint;
+begin
+  insert into public.sites (id, owner_id, name, slug)
+  values (site, 'f3000000-0000-4000-8000-000000000001', 'No domain', 'f3-empty')
+  on conflict do nothing;
+
+  select count(*) into n from public.detach_site_domain(site, 'removed');
+  if n <> 0 then
+    raise exception 'detach_site_domain without domain should queue nothing, got %', n;
+  end if;
+end
+$$;
+
+set local role anon;
+do $$
+begin
+  perform pg_temp.expect_denied('select * from public.domain_detachments');
+  perform pg_temp.expect_denied('insert into public.domain_detachments (hostname, reason) values (''x.example.com'', ''removed'')');
+  perform pg_temp.expect_denied('select * from public.detach_site_domain(gen_random_uuid(), ''removed'')');
+end
+$$;
+
+set local role authenticated;
+do $$
+begin
+  perform pg_temp.expect_denied('select * from public.domain_detachments');
+  perform pg_temp.expect_denied('select * from public.detach_site_domain(gen_random_uuid(), ''removed'')');
+end
+$$;
+
+rollback;
+
+\echo ok: domain detachment queue (0013)

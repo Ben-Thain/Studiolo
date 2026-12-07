@@ -7,7 +7,8 @@ import { z } from "zod";
 import { studioloAddress } from "@/lib/addresses";
 import { requireUser } from "@/lib/auth/session";
 import { SITES_COPY } from "@/lib/sites/copy";
-import { detachSiteDomain, invalidateSiteCaches } from "@/lib/sites/hooks";
+import { processDetachments } from "@/lib/domains/detach";
+import { invalidateSiteCaches } from "@/lib/sites/hooks";
 import { isValidSlug } from "@/lib/sites/slug";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -413,12 +414,6 @@ export async function deleteSite(siteId: string): Promise<DeleteSiteResult> {
     return { ok: false, error: SITES_COPY.deleteFailed };
   }
 
-  const { data: domainRow } = await admin
-    .from("domains")
-    .select("hostname, alias_hostname")
-    .eq("site_id", siteId)
-    .maybeSingle();
-
   const { data: deleted, error: deleteError } = await admin.rpc(
     "soft_delete_site",
     { p_site: siteId, p_owner: user.id },
@@ -432,9 +427,9 @@ export async function deleteSite(siteId: string): Promise<DeleteSiteResult> {
   }
 
   try {
-    await detachSiteDomain(siteId, domainRow);
+    await processDetachments({ siteId });
   } catch (error) {
-    logHookError("detachSiteDomain", siteId, error);
+    logHookError("processDetachments", siteId, error);
   }
   try {
     await invalidateSiteCaches(siteId);

@@ -541,6 +541,53 @@ export type Database = {
         };
         Relationships: [];
       };
+      domain_detachments: {
+        Row: {
+          id: string;
+          site_id: string | null;
+          hostname: string;
+          reason: string;
+          status: string;
+          attempts: number;
+          last_error: string | null;
+          next_attempt_at: string;
+          created_at: string;
+          done_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          site_id?: string | null;
+          hostname: string;
+          reason: string;
+          status?: string;
+          attempts?: number;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          created_at?: string;
+          done_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          site_id?: string | null;
+          hostname?: string;
+          reason?: string;
+          status?: string;
+          attempts?: number;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          created_at?: string;
+          done_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "domain_detachments_site_id_fkey";
+            columns: ["site_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       domains: {
         Row: {
           id: string;
@@ -662,6 +709,15 @@ export type Database = {
         Returns: {
           slug: string;
           slug_changed: boolean;
+        }[];
+      };
+      detach_site_domain: {
+        Args: {
+          p_site: string;
+          p_reason: string;
+        };
+        Returns: {
+          hostname: string;
         }[];
       };
       soft_delete_site: {
