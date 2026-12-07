@@ -16,3 +16,23 @@ FAIL  ... > errors with only the A row when apex is wrong and CNAME is DNS_NONE
 AssertionError: expected [ Array(2) ] to deeply equal [ { type: 'A', ... } ]
 +   { "found": "None", "name": "www", "type": "CNAME" },
 ```
+
+## Fix 2: expiry includes `error` status
+
+e2e `cron expires wrong-dns in error after seven days` on `48293a0`: `body.expired` was 0 and the expired notice never appeared.
+
+## Fix 3: cron auth
+
+Unit test expected `timingSafeEqual` — failed with `expect(timingSafeEqual).toHaveBeenCalled()` (not called; route used `===`).
+
+## Fix 5: post-write on unchanged pending
+
+```
+expected runDomainPostWrite to be called +0 times, but got 2 times
+```
+
+## Fix 7: StrictMode restore
+
+```
+expected readSavedDomainInput second call to still return value; key was removed on first read
+```

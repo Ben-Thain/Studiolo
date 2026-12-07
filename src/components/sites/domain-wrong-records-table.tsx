@@ -1,6 +1,4 @@
 import type { WrongRecordRow } from "@/lib/domains/check-shared";
-import { AREA_COPY } from "@/lib/sites/copy";
-
 export function DomainWrongRecordsTable({ rows }: { rows: WrongRecordRow[] }) {
   if (!rows.length) return null;
 
@@ -33,9 +31,6 @@ export function DomainWrongRecordsTable({ rows }: { rows: WrongRecordRow[] }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-xs leading-4 text-ink-3">
-        {AREA_COPY.domainWrongRecordsCaption}
-      </p>
     </div>
   );
 }
