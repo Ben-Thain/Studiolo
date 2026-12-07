@@ -3,6 +3,8 @@ import { unstable_isUnrecognizedActionError } from "next/navigation";
 export const domainInputStorageKey = (siteId: string) =>
   `studiolo:domain-input:${siteId}`;
 
+const restoredBySite = new Map<string, boolean>();
+
 export function handleDomainServerActionError(
   siteId: string,
   error: unknown,
@@ -17,19 +19,26 @@ export function handleDomainServerActionError(
       /* private mode */
     }
     onReloading();
-    window.location.reload();
+    window.setTimeout(() => window.location.reload(), 600);
     return;
   }
   onFailed();
 }
 
 export function readSavedDomainInput(siteId: string): string | null {
+  if (restoredBySite.get(siteId)) return null;
   try {
-    const key = domainInputStorageKey(siteId);
-    const value = sessionStorage.getItem(key);
-    if (value) sessionStorage.removeItem(key);
-    return value;
+    return sessionStorage.getItem(domainInputStorageKey(siteId));
   } catch {
     return null;
   }
+}
+
+export function commitSavedDomainInput(siteId: string): void {
+  try {
+    sessionStorage.removeItem(domainInputStorageKey(siteId));
+  } catch {
+    /* private mode */
+  }
+  restoredBySite.set(siteId, true);
 }

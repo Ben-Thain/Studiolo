@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
+  commitSavedDomainInput,
   handleDomainServerActionError,
   readSavedDomainInput,
 } from "@/lib/domains/domain-action-client";
@@ -126,7 +127,10 @@ export function DomainSettingsFlow({
   useEffect(() => {
     const restored = readSavedDomainInput(siteId);
     if (!restored) return;
-    const id = window.requestAnimationFrame(() => setInput(restored));
+    const id = window.requestAnimationFrame(() => {
+      setInput(restored);
+      commitSavedDomainInput(siteId);
+    });
     return () => window.cancelAnimationFrame(id);
   }, [siteId]);
 
@@ -147,7 +151,11 @@ export function DomainSettingsFlow({
     {
       label: AREA_COPY.domainStepCheck,
       state:
-        flowStep === "check" ? ("current" as const) : ("upcoming" as const),
+        domain?.status === "connected"
+          ? ("done" as const)
+          : flowStep === "check"
+            ? ("current" as const)
+            : ("upcoming" as const),
     },
   ];
 
@@ -232,11 +240,21 @@ export function DomainSettingsFlow({
 
   function onCancelPending() {
     startTransition(async () => {
-      await cancelPendingDomain(siteId);
-      setPendingDns(null);
-      setInput("");
-      router.refresh();
-      router.push(`/sites/${siteId}/settings`);
+      try {
+        await cancelPendingDomain(siteId);
+        setPendingDns(null);
+        setInput("");
+        router.refresh();
+        router.push(`/sites/${siteId}/settings`);
+      } catch (error) {
+        handleDomainServerActionError(
+          siteId,
+          error,
+          input,
+          () => setReloadNotice(true),
+          () => setClientError("failed"),
+        );
+      }
     });
   }
 
@@ -472,7 +490,7 @@ export function DomainSettingsFlow({
             </Button>
             <Button
               type="button"
-              className="text-error"
+              variant="destructive"
               onClick={() => {
                 startTransition(async () => {
                   try {
