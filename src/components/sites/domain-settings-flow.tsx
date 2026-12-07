@@ -303,7 +303,7 @@ export function DomainSettingsFlow({
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="example.com"
-                disabled={!domainsAvailable || pending}
+                disabled={!domainsAvailable || pending || reloadNotice}
               />
             </Field>
             {showInUse ? (
@@ -316,7 +316,9 @@ export function DomainSettingsFlow({
             <Button
               type="button"
               onClick={onContinue}
-              disabled={!domainsAvailable || pending || !input.trim()}
+              disabled={
+                !domainsAvailable || pending || reloadNotice || !input.trim()
+              }
             >
               Continue
             </Button>
@@ -324,7 +326,7 @@ export function DomainSettingsFlow({
               type="button"
               variant="secondary"
               onClick={onCancelAdd}
-              disabled={pending}
+              disabled={pending || reloadNotice}
             >
               Cancel
             </Button>
@@ -407,7 +409,7 @@ export function DomainSettingsFlow({
               )}
             </p>
           ) : null}
-          {checkMessage ? (
+          {checkMessage && checkDomainState.status !== "pending" ? (
             <p className="mt-2 text-sm leading-5 text-ink-2">{checkMessage}</p>
           ) : null}
           {checkDomainState.status === "error" &&
@@ -419,7 +421,7 @@ export function DomainSettingsFlow({
             {checkDomainState.status === "connected" ? (
               <>
                 <Button type="button" href={`/sites/${siteId}/settings`}>
-                  {AREA_COPY.backToSettings}
+                  {AREA_COPY.domainBackToSettings}
                 </Button>
                 {siteStatus === "live" ? (
                   <Button

@@ -118,12 +118,17 @@ test("server action skew reloads instead of the error page", async ({
     }
     await route.continue();
   });
+  const reloaded = page.waitForEvent("load");
   await page.getByRole("textbox", { name: "Your domain" }).fill(domain);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByText("Studiolo was just updated. Reloading…"),
   ).toBeVisible({ timeout: 30_000 });
-  await page.waitForLoadState("load");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await reloaded;
+  await expect(
+    page.getByText("Studiolo was just updated. Reloading…"),
+  ).not.toBeVisible();
   await expect(page.getByText("Something went wrong")).not.toBeVisible();
   await expect(page.getByRole("textbox", { name: "Your domain" })).toHaveValue(
     domain,
@@ -350,6 +355,9 @@ test("connect dry-run path reaches Connected", async ({ page }) => {
     timeout: 30_000,
   });
   await expect(page.getByText("HTTPS is on.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back to Settings" }),
+  ).toBeVisible();
 });
 
 test("default dry-run host stays Pending when DNS is not found yet", async ({
@@ -363,6 +371,20 @@ test("default dry-run host stays Pending when DNS is not found yet", async ({
   await expect(page.getByText("Pending", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
+  await expect(
+    page.getByText(/Waiting for the TXT record|Looking up your records/),
+  ).toHaveCount(1);
+  const circle = page.locator('[data-icon="spinner"] circle');
+  await expect(circle).toBeVisible();
+  const spinnerStyle = await circle.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      transformBox: style.transformBox,
+      transformOrigin: style.transformOrigin,
+    };
+  });
+  expect(spinnerStyle.transformBox).toBe("fill-box");
+  expect(spinnerStyle.transformOrigin).not.toBe("0px 0px");
   await page.waitForTimeout(5000);
   await expect(
     page.getByText("Not connected", { exact: true }),
@@ -428,6 +450,20 @@ test("change and remove domain flows", async ({ page }) => {
   await page.goto(`/sites/${siteId}/settings/domain`);
   await expect(
     page.getByRole("textbox", { name: "Your domain" }),
+  ).toBeVisible();
+});
+
+test("draft connect shows Back to Settings on Connected", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("draft-connect-btn"));
+  await createDraftSite(page);
+  const domain = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Back to Settings" }),
   ).toBeVisible();
 });
 
@@ -637,9 +673,9 @@ test("expired notice hides after a later domain is removed", async ({
   }
   await cronDomains(request, CRON_SECRET);
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(
-    page.getByText(expiredNoticePattern(expiredDomain)),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(expiredNoticePattern(expiredDomain))).toBeVisible(
+    { timeout: 30_000 },
+  );
 
   const replacement = `connect-${randLabel()}.com`;
   await page.getByRole("textbox", { name: "Your domain" }).fill(replacement);
