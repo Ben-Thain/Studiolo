@@ -356,7 +356,7 @@ test("connect dry-run path reaches Connected", async ({ page }) => {
   });
   await expect(page.getByText("HTTPS is on.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Back to Settings" }),
+    page.getByRole("link", { name: "Back to Settings" }),
   ).toBeVisible();
 });
 
@@ -463,7 +463,7 @@ test("draft connect shows Back to Settings on Connected", async ({ page }) => {
     timeout: 30_000,
   });
   await expect(
-    page.getByRole("button", { name: "Back to Settings" }),
+    page.getByRole("link", { name: "Back to Settings" }),
   ).toBeVisible();
 });
 
