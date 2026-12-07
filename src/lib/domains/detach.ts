@@ -37,7 +37,9 @@ export async function detachDomain(
 
 export async function processDetachments(options?: {
   siteId?: string;
+  hostnames?: string[];
   limit?: number;
+  deadline?: number;
 }): Promise<{ processed: number; done: number }> {
   const limit = options?.limit ?? 25;
   const admin = createAdminClient();
@@ -49,12 +51,19 @@ export async function processDetachments(options?: {
     .order("next_attempt_at", { ascending: true })
     .limit(limit);
   if (options?.siteId) query = query.eq("site_id", options.siteId);
+  if (options?.hostnames?.length) {
+    query = query.in(
+      "hostname",
+      options.hostnames.map((host) => host.toLowerCase()),
+    );
+  }
 
   const { data: rows, error } = await query;
   if (error || !rows?.length) return { processed: 0, done: 0 };
 
   let done = 0;
   for (const row of rows) {
+    if (options?.deadline && Date.now() >= options.deadline) break;
     const result = await removeProjectDomain(row.hostname);
     if (result.ok) {
       await admin
@@ -121,7 +130,10 @@ export async function flushPendingDetachmentsForHosts(
       hostnames.map((h) => h.toLowerCase()),
     );
   if (!data?.length) return;
-  await processDetachments({ limit: data.length });
+  await processDetachments({
+    hostnames: data.map((row) => row.hostname),
+    limit: data.length,
+  });
 }
 
 export async function hasPendingDetachment(hostname: string): Promise<boolean> {
