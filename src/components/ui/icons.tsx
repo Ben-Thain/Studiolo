@@ -340,6 +340,7 @@ const glyphs: Record<IconName, ReactNode> = {
       strokeDasharray="18 18"
       fill="none"
       className="motion-safe:animate-spin motion-reduce:opacity-70"
+      style={{ transformOrigin: "center", transformBox: "fill-box" }}
     />
   ),
 };

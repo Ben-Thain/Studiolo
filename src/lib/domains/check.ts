@@ -399,7 +399,7 @@ export async function runDomainCheck(
 
   const txtRow = !verified ? shouldRows.find((r) => r.type === "TXT") : null;
   const pendingMessage = txtRow
-    ? `Waiting for the TXT record for ${txtRow.name}.`
+    ? "Waiting for the TXT record."
     : verified && misconfigured
       ? "HTTPS is still being set up."
       : "Looking up your records.";
