@@ -556,13 +556,17 @@ test("cron expires pending domains after seven days", async ({
 
   const cron = await cronDomains(request, CRON_SECRET);
   expect(cron.status()).toBe(200);
-  const body = (await cron.json()) as { expired?: number };
-  expect(body.expired).toBeGreaterThanOrEqual(1);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
   await expect(page.getByText(expiredNoticePattern(domain))).toBeVisible({
     timeout: 30_000,
   });
+  const log = await domainsLog(request);
+  expect(
+    log.log.some(
+      (entry) => entry.method === "DELETE" && entry.path.includes(domain),
+    ),
+  ).toBe(true);
 });
 
 test("cron expires wrong-dns in error after seven days", async ({
