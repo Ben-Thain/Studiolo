@@ -345,6 +345,21 @@ test("connect dry-run path reaches Connected", async ({ page }) => {
   await expect(page.getByText("HTTPS is on.")).toBeVisible();
 });
 
+test("default dry-run host stays Pending when DNS is not found yet", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("pending-default"));
+  await createPublishedSite(page);
+  const domain = `pending-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.waitForTimeout(5000);
+  await expect(page.getByText("Not connected", { exact: true })).not.toBeVisible();
+});
+
 test("wrong-dns shows Not connected with Found vs Should be", async ({
   page,
 }) => {

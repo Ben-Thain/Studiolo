@@ -2,12 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const adminUpdate = vi.fn().mockResolvedValue({ error: null });
 
-vi.mock("@/lib/domains/dns-lookup", () => ({
-  createDnsResolver: () => ({
-    lookupApex: async () => "76.76.21.21",
-    lookupCname: async () => "cname.vercel-dns.com",
-  }),
-}));
+vi.mock("@/lib/domains/dns-lookup", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/domains/dns-lookup")>();
+  return {
+    ...mod,
+    createDnsResolver: () => ({
+      lookupApex: async () => "76.76.21.21",
+      lookupCname: async () => "cname.vercel-dns.com",
+    }),
+  };
+});
 
 vi.mock("@/lib/domains/post-write", () => ({
   runDomainPostWrite: vi.fn(),

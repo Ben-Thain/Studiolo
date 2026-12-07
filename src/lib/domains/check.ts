@@ -1,7 +1,7 @@
 import "server-only";
 
 import { buildDnsRecords, type DnsRecordRow } from "@/lib/domains/dns-records";
-import { createDnsResolver } from "@/lib/domains/dns-lookup";
+import { createDnsResolver, NOT_FOUND } from "@/lib/domains/dns-lookup";
 import { runDomainPostWrite } from "@/lib/domains/post-write";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -31,8 +31,10 @@ export type DomainCheckResult =
       code: "no_row" | "rate_limited" | "not_configured" | "failed";
     };
 
-function normalizeFound(value: string | "None"): string {
-  return value === "None" ? "None" : value.toLowerCase().replace(/\.$/, "");
+function normalizeFound(value: string | typeof NOT_FOUND): string {
+  return value === NOT_FOUND
+    ? NOT_FOUND
+    : value.toLowerCase().replace(/\.$/, "");
 }
 
 function normalizeShould(value: string): string {
@@ -53,9 +55,9 @@ async function lookupFound(
     return normalizeFound(await resolver.lookupCname(target));
   }
   if (row.type === "TXT") {
-    return "None";
+    return NOT_FOUND;
   }
-  return "None";
+  return NOT_FOUND;
 }
 
 export async function wrongRecordsForDomain(input: {
@@ -91,13 +93,14 @@ function compareRecords(
   for (const row of shouldRows) {
     if (row.type === "TXT") continue;
     const key = `${row.type}:${row.name}`;
-    const found = foundMap.get(key) ?? "None";
+    const found = foundMap.get(key) ?? NOT_FOUND;
+    if (found === NOT_FOUND) continue;
     const shouldBe = normalizeShould(row.value);
-    if (found !== shouldBe && !(found === "none" && shouldBe)) {
+    if (found !== shouldBe) {
       wrong.push({
         type: row.type,
         name: row.name,
-        found: found === "none" ? "None" : found,
+        found,
         shouldBe: row.value,
       });
     }
@@ -291,28 +294,6 @@ export async function runDomainCheck(
     };
   }
 
-  if (!verified) {
-    const txtRow = shouldRows.find((r) => r.type === "TXT");
-    if (txtRow) {
-      await admin
-        .from("domains")
-        .update({
-          ...updateBase,
-          status: "error",
-          error_code: "txt_missing",
-          error_message: `We can't see the TXT record for ${txtRow.name} yet.`,
-        })
-        .eq("site_id", siteId);
-      await runDomainPostWrite(siteId, "checkDomain:txt");
-      return {
-        ok: true,
-        status: "error",
-        errorCode: "txt_missing",
-        errorMessage: `We can't see the TXT record for ${txtRow.name} yet.`,
-      };
-    }
-  }
-
   const wrong = compareRecords(shouldRows, hostname, alias, foundMap);
   if (wrong.length) {
     await admin
@@ -334,17 +315,24 @@ export async function runDomainCheck(
     };
   }
 
+  const txtRow = !verified ? shouldRows.find((r) => r.type === "TXT") : null;
+  const pendingMessage = txtRow
+    ? `Waiting for the TXT record for ${txtRow.name}.`
+    : verified && misconfigured
+      ? "HTTPS is still being set up."
+      : "Looking up your records.";
+
   await admin
     .from("domains")
     .update({
       ...updateBase,
       status: "pending",
-      error_code: null,
+      error_code: txtRow ? "txt_missing" : null,
       error_message: null,
     })
     .eq("site_id", siteId);
   await runDomainPostWrite(siteId, "checkDomain:pending");
-  return { ok: true, status: "pending" };
+  return { ok: true, status: "pending", message: pendingMessage };
 }
 
 export const formatExpiryDate = formatExpiryDateShared;

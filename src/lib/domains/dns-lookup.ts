@@ -3,6 +3,8 @@ import "server-only";
 import { Resolver } from "node:dns/promises";
 import { readServerEnv } from "@/lib/env.server";
 
+export const NOT_FOUND = "None";
+
 export type DnsLookupResult = {
   a: string | "None";
   cname: string | "None";
@@ -17,11 +19,11 @@ function dryRunResolver(): DnsResolver {
   return {
     async lookupApex(host) {
       if (host.includes("wrong-dns-")) return "192.0.2.1";
-      return "None";
+      return NOT_FOUND;
     },
     async lookupCname(host) {
       if (host.includes("wrong-dns-")) return "elsewhere.example.net";
-      return "None";
+      return NOT_FOUND;
     },
   };
 }
@@ -33,17 +35,17 @@ function liveResolver(): DnsResolver {
     async lookupApex(host) {
       try {
         const results = await resolver.resolve4(host);
-        return results[0] ?? "None";
+        return results[0] ?? NOT_FOUND;
       } catch {
-        return "None";
+        return NOT_FOUND;
       }
     },
     async lookupCname(host) {
       try {
         const results = await resolver.resolveCname(host);
-        return results[0] ?? "None";
+        return results[0] ?? NOT_FOUND;
       } catch {
-        return "None";
+        return NOT_FOUND;
       }
     },
   };
@@ -70,6 +72,6 @@ export async function lookupRecords(
       ? await resolver.lookupCname(cnameTarget)
       : alias
         ? await resolver.lookupCname(alias)
-        : "None";
+        : NOT_FOUND;
   return { a, cname };
 }

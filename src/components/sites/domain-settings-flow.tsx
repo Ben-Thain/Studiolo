@@ -363,7 +363,7 @@ export function DomainSettingsFlow({
                 : checkDomainState.status === "error"
                   ? (checkDomainState.errorMessage ??
                     AREA_COPY.domainNotConnectedLead)
-                  : AREA_COPY.domainPendingLooking}
+                  : (checkMessage ?? AREA_COPY.domainPendingLooking)}
             </span>
           </div>
           <p className="mt-4 text-sm leading-5 text-ink-2">
