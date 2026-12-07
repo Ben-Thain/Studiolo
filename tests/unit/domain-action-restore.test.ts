@@ -25,8 +25,11 @@ describe("readSavedDomainInput", () => {
   }
 
   it("returns the value once across StrictMode mount cleanup remount", async () => {
-    const { commitSavedDomainInput, domainInputStorageKey, readSavedDomainInput } =
-      await loadClient();
+    const {
+      commitSavedDomainInput,
+      domainInputStorageKey,
+      readSavedDomainInput,
+    } = await loadClient();
     const siteId = "site-strict";
     sessionStorage.setItem(domainInputStorageKey(siteId), "skew.example.com");
     expect(readSavedDomainInput(siteId)).toBe("skew.example.com");

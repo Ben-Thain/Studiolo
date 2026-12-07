@@ -173,7 +173,8 @@ describe("runDomainCheck status when DNS is empty", () => {
     const { runDomainCheck } = await import("@/lib/domains/check");
     const result = await runDomainCheck("site-1");
     expect(result.ok).toBe(true);
-    if (!result.ok || result.status !== "error") throw new Error("expected error");
+    if (!result.ok || result.status !== "error")
+      throw new Error("expected error");
     expect(result.wrongRecords).toEqual([
       {
         type: "A",

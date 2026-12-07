@@ -357,7 +357,9 @@ test("default dry-run host stays Pending when DNS is not found yet", async ({
     timeout: 30_000,
   });
   await page.waitForTimeout(5000);
-  await expect(page.getByText("Not connected", { exact: true })).not.toBeVisible();
+  await expect(
+    page.getByText("Not connected", { exact: true }),
+  ).not.toBeVisible();
 });
 
 test("wrong-dns shows Not connected with Found vs Should be", async ({
@@ -632,9 +634,9 @@ test("expired notice hides after a later domain is removed", async ({
   }
   await cronDomains(request, CRON_SECRET);
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(
-    page.getByText(`We removed ${expiredDomain}`),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(`We removed ${expiredDomain}`)).toBeVisible({
+    timeout: 30_000,
+  });
 
   const replacement = `connect-${randLabel()}.com`;
   await page.getByRole("textbox", { name: "Your domain" }).fill(replacement);

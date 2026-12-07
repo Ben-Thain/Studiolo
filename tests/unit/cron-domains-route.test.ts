@@ -97,7 +97,9 @@ describe("GET /api/cron/domains", () => {
           call.args[1][1] === "error",
       ),
     ).toBe(true);
-    const limits = queryCalls.filter((c) => c.method === "limit").map((c) => c.args[0]);
+    const limits = queryCalls
+      .filter((c) => c.method === "limit")
+      .map((c) => c.args[0]);
     expect(limits).toContain(25);
     expect(limits).toContain(20);
   });

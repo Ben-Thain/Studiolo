@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
+let resolverOptions: unknown;
 const Resolver = vi.fn(function MockResolver(
   this: { setServers: ReturnType<typeof vi.fn> },
   options: unknown,
 ) {
+  resolverOptions = options;
   this.setServers = vi.fn();
-  (this as { options: unknown }).options = options;
 });
 
 vi.mock("node:dns/promises", () => ({ Resolver }));
@@ -23,7 +24,7 @@ describe("live DNS resolver", () => {
     vi.resetModules();
     const { createDnsResolver } = await import("@/lib/domains/dns-lookup");
     createDnsResolver();
-    expect(Resolver).toHaveBeenCalledWith({ timeout: 3000, tries: 1 });
+    expect(resolverOptions).toEqual({ timeout: 3000, tries: 1 });
     process.env.DOMAINS_DRY_RUN = previous;
   });
 });
