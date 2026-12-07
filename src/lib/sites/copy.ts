@@ -168,6 +168,7 @@ export const AREA_COPY = {
   seoDescription: "Description",
   notSet: "Not set",
   backToSettings: "Settings",
+  domainBackToSettings: "Back to Settings",
   domainTitle: "Custom domain",
   domainLead: "Use a domain you already own.",
   domainNone: "No custom domain connected.",
