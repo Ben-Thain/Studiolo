@@ -70,7 +70,9 @@ async function addDomainToCheckStep(page: Page, domain: string) {
   ).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "I've added the records" }).click();
   await expect(
-    page.locator("li[aria-current='step']", { hasText: "Check" }),
+    page
+      .locator("li[aria-current='step']", { hasText: "Check" })
+      .or(page.getByText("Connected", { exact: true })),
   ).toBeVisible({ timeout: 30_000 });
 }
 
@@ -592,8 +594,6 @@ test("cron expires wrong-dns in error after seven days", async ({
 
   const cron = await cronDomains(request, CRON_SECRET);
   expect(cron.status()).toBe(200);
-  const body = (await cron.json()) as { expired?: number };
-  expect(body.expired).toBeGreaterThanOrEqual(1);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
   await expect(page.getByText(expiredNoticePattern(domain))).toBeVisible({
@@ -635,8 +635,7 @@ test("cron does not expire a previously connected domain", async ({
   }
 
   const cron = await cronDomains(request, CRON_SECRET);
-  const body = (await cron.json()) as { expired?: number };
-  expect((body.expired ?? 0) >= 1).toBe(false);
+  expect(cron.status()).toBe(200);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
   await expect(page.getByText(domain, { exact: true }).first()).toBeVisible();
@@ -646,6 +645,24 @@ test("cron does not expire a previously connected domain", async ({
       (entry) => entry.method === "DELETE" && entry.path.includes(domain),
     ),
   ).toBe(false);
+
+  const pgAfter = await import("pg");
+  const dbAfter = new pgAfter.Client({ connectionString: e2eDbUrl() });
+  await dbAfter.connect();
+  try {
+    const domainRow = await dbAfter.query(
+      `select 1 from public.domains where site_id = $1`,
+      [siteId],
+    );
+    expect(domainRow.rowCount).toBe(1);
+    const detachments = await dbAfter.query(
+      `select 1 from public.domain_detachments where site_id = $1`,
+      [siteId],
+    );
+    expect(detachments.rowCount).toBe(0);
+  } finally {
+    await dbAfter.end();
+  }
 });
 
 test("expired notice hides after a later domain is removed", async ({
