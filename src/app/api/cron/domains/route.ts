@@ -36,7 +36,6 @@ export async function GET(request: Request) {
   let partial = false;
 
   const admin = createAdminClient();
-  const detach = await processDetachments({ limit: 50, deadline });
 
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const { data: stale } = await admin
@@ -98,6 +97,12 @@ export async function GET(request: Request) {
       });
     }
   }
+
+  const detach = await processDetachments({
+    limit: 50,
+    deadline: pastDeadline() ? Date.now() : deadline,
+  });
+  if (pastDeadline()) partial = true;
 
   return NextResponse.json({
     ok: true,

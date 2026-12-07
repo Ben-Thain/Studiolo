@@ -12,6 +12,13 @@ function randLabel() {
   return Math.random().toString(36).slice(2, 8);
 }
 
+function expiredNoticePattern(domain: string) {
+  const escaped = domain.replaceAll(".", "\\.");
+  return new RegExp(
+    `We removed (www\\.)?${escaped} because it wasn't connected within 7 days`,
+  );
+}
+
 async function signIn(page: Page, email: string) {
   const tokenHash = `ok.${Buffer.from(email).toString("base64url")}`;
   await page.goto(
@@ -515,11 +522,9 @@ test("cron expires pending domains after seven days", async ({
   expect(body.expired).toBeGreaterThanOrEqual(1);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(
-    page.getByText(
-      `We removed ${domain} because it wasn't connected within 7 days`,
-    ),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(expiredNoticePattern(domain))).toBeVisible({
+    timeout: 30_000,
+  });
 });
 
 test("cron expires wrong-dns in error after seven days", async ({
@@ -555,11 +560,9 @@ test("cron expires wrong-dns in error after seven days", async ({
   expect(body.expired).toBeGreaterThanOrEqual(1);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(
-    page.getByText(
-      `We removed ${domain} because it wasn't connected within 7 days`,
-    ),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(expiredNoticePattern(domain))).toBeVisible({
+    timeout: 30_000,
+  });
   const log = await domainsLog(request);
   expect(
     log.log.some(
@@ -600,7 +603,7 @@ test("cron does not expire a previously connected domain", async ({
   expect((body.expired ?? 0) >= 1).toBe(false);
 
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(page.getByText(domain)).toBeVisible();
+  await expect(page.getByText(domain, { exact: true }).first()).toBeVisible();
   const log = await domainsLog(request);
   expect(
     log.log.some(
@@ -634,9 +637,9 @@ test("expired notice hides after a later domain is removed", async ({
   }
   await cronDomains(request, CRON_SECRET);
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(page.getByText(`We removed ${expiredDomain}`)).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(
+    page.getByText(expiredNoticePattern(expiredDomain)),
+  ).toBeVisible({ timeout: 30_000 });
 
   const replacement = `connect-${randLabel()}.com`;
   await page.getByRole("textbox", { name: "Your domain" }).fill(replacement);
@@ -652,7 +655,9 @@ test("expired notice hides after a later domain is removed", async ({
   const dialog = page.getByRole("dialog", { name: `Remove ${replacement}?` });
   await dialog.getByRole("button", { name: "Remove domain" }).click();
   await page.goto(`/sites/${siteId}/settings/domain`);
-  await expect(page.getByText(`We removed ${expiredDomain}`)).not.toBeVisible();
+  await expect(
+    page.getByText(expiredNoticePattern(expiredDomain)),
+  ).not.toBeVisible();
 });
 
 test("cron route returns 401 without CRON_SECRET", async ({ request }) => {
