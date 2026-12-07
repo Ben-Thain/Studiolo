@@ -89,8 +89,8 @@ grant execute on function public.soft_delete_site(uuid, uuid) to service_role;
 do $do$
 begin
   if to_regclass('supabase_migrations.schema_migrations') is not null then
-    insert into supabase_migrations.schema_migrations (version, name)
-    select '0013', 'domain_detachments'
+    insert into supabase_migrations.schema_migrations (version)
+    select '0013'
     where not exists (select 1 from supabase_migrations.schema_migrations where version = '0013');
   end if;
 end
