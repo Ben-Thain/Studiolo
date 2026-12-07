@@ -120,6 +120,52 @@ export type DomainCheckRow = {
   connected_at: string | null;
 };
 
+type DomainRowSnapshot = {
+  status: string;
+  hostname: string;
+  alias_hostname: string | null;
+  connected_at: string | null;
+};
+
+function domainRowChanged(
+  before: DomainCheckRow,
+  after: DomainRowSnapshot,
+): boolean {
+  return (
+    before.status !== after.status ||
+    before.hostname !== after.hostname ||
+    before.alias_hostname !== after.alias_hostname ||
+    (before.connected_at ?? null) !== (after.connected_at ?? null)
+  );
+}
+
+async function maybeRunDomainPostWrite(
+  siteId: string,
+  before: DomainCheckRow,
+  after: DomainRowSnapshot,
+  label: string,
+) {
+  if (domainRowChanged(before, after)) {
+    await runDomainPostWrite(siteId, label);
+  }
+}
+
+async function buildFoundMap(
+  hostname: string,
+  alias: string | null,
+  shouldRows: DnsRecordRow[],
+): Promise<Map<string, string>> {
+  const lookupRows = shouldRows.filter((row) => row.type !== "TXT");
+  const entries = await Promise.all(
+    lookupRows.map(async (should) => {
+      const key = `${should.type}:${should.name}`;
+      const value = await lookupFound(hostname, alias, should);
+      return [key, value] as const;
+    }),
+  );
+  return new Map(entries);
+}
+
 export async function runDomainCheck(
   siteId: string,
   rowInput?: DomainCheckRow | null,
@@ -207,12 +253,7 @@ export async function runDomainCheck(
     verification,
   });
 
-  const foundMap = new Map<string, string>();
-  for (const should of shouldRows) {
-    if (should.type === "TXT") continue;
-    const key = `${should.type}:${should.name}`;
-    foundMap.set(key, await lookupFound(hostname, alias, should));
-  }
+  const foundMap = await buildFoundMap(hostname, alias, shouldRows);
 
   const misconfigured =
     apexConfig.data.misconfigured || (alias ? aliasMisconfigured : false);
@@ -226,13 +267,14 @@ export async function runDomainCheck(
   };
 
   if (verified && !misconfigured) {
+    const connectedAt = row.connected_at ?? now;
     await admin
       .from("domains")
       .update({
         ...updateBase,
         status: "connected",
         verified_at: now,
-        connected_at: row.connected_at ?? now,
+        connected_at: connectedAt,
         error_code: null,
         error_message: null,
       })
@@ -252,7 +294,17 @@ export async function runDomainCheck(
     } catch {
       /* optional */
     }
-    await runDomainPostWrite(siteId, "checkDomain:connected");
+    await maybeRunDomainPostWrite(
+      siteId,
+      row,
+      {
+        status: "connected",
+        hostname,
+        alias_hostname: alias,
+        connected_at: connectedAt,
+      },
+      "checkDomain:connected",
+    );
     return { ok: true, status: "connected" };
   }
 
@@ -268,7 +320,17 @@ export async function runDomainCheck(
           error_message: "Your records point somewhere else.",
         })
         .eq("site_id", siteId);
-      await runDomainPostWrite(siteId, "checkDomain:wrong");
+      await maybeRunDomainPostWrite(
+        siteId,
+        row,
+        {
+          status: "error",
+          hostname,
+          alias_hostname: alias,
+          connected_at: row.connected_at,
+        },
+        "checkDomain:wrong",
+      );
       return {
         ok: true,
         status: "error",
@@ -286,7 +348,17 @@ export async function runDomainCheck(
         error_message: null,
       })
       .eq("site_id", siteId);
-    await runDomainPostWrite(siteId, "checkDomain:https-setup");
+    await maybeRunDomainPostWrite(
+      siteId,
+      row,
+      {
+        status: "pending",
+        hostname,
+        alias_hostname: alias,
+        connected_at: row.connected_at,
+      },
+      "checkDomain:https-setup",
+    );
     return {
       ok: true,
       status: "pending",
@@ -305,7 +377,17 @@ export async function runDomainCheck(
         error_message: "Your records point somewhere else.",
       })
       .eq("site_id", siteId);
-    await runDomainPostWrite(siteId, "checkDomain:wrong");
+    await maybeRunDomainPostWrite(
+      siteId,
+      row,
+      {
+        status: "error",
+        hostname,
+        alias_hostname: alias,
+        connected_at: row.connected_at,
+      },
+      "checkDomain:wrong",
+    );
     return {
       ok: true,
       status: "error",
@@ -331,7 +413,17 @@ export async function runDomainCheck(
       error_message: null,
     })
     .eq("site_id", siteId);
-  await runDomainPostWrite(siteId, "checkDomain:pending");
+  await maybeRunDomainPostWrite(
+    siteId,
+    row,
+    {
+      status: "pending",
+      hostname,
+      alias_hostname: alias,
+      connected_at: row.connected_at,
+    },
+    "checkDomain:pending",
+  );
   return { ok: true, status: "pending", message: pendingMessage };
 }
 
