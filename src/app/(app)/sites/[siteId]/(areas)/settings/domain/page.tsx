@@ -56,18 +56,20 @@ export default async function DomainPage({
       const admin = createAdminClient();
       const cutoff = new Date();
       cutoff.setUTCDate(cutoff.getUTCDate() - 30);
-      const { data: expired } = await admin
+      const { data: latest } = await admin
         .from("domain_detachments")
-        .select("hostname")
+        .select("hostname, reason, status, done_at")
         .eq("site_id", siteId)
-        .eq("reason", "expired")
-        .eq("status", "done")
-        .gte("done_at", cutoff.toISOString())
-        .order("done_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (expired?.hostname) {
-        expiredHostname = expired.hostname;
+      if (
+        latest?.reason === "expired" &&
+        latest.status === "done" &&
+        latest.done_at &&
+        latest.done_at >= cutoff.toISOString()
+      ) {
+        expiredHostname = latest.hostname;
       }
     } catch {
       expiredHostname = null;
