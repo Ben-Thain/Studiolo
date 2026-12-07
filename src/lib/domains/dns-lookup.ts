@@ -29,7 +29,7 @@ function dryRunResolver(): DnsResolver {
 }
 
 function liveResolver(): DnsResolver {
-  const resolver = new Resolver();
+  const resolver = new Resolver({ timeout: 3000, tries: 1 });
   resolver.setServers(["1.1.1.1", "8.8.8.8"]);
   return {
     async lookupApex(host) {
@@ -65,13 +65,11 @@ export async function lookupRecords(
   options?: { resolver?: DnsResolver },
 ): Promise<DnsLookupResult> {
   const resolver = options?.resolver ?? createDnsResolver();
-  const a = await resolver.lookupApex(hostname);
-  const cnameTarget = alias ?? hostname;
-  const cname =
+  const [a, cname] = await Promise.all([
+    resolver.lookupApex(hostname),
     alias || hostname.split(".").length > 2
-      ? await resolver.lookupCname(cnameTarget)
-      : alias
-        ? await resolver.lookupCname(alias)
-        : NOT_FOUND;
+      ? resolver.lookupCname(alias ?? hostname)
+      : Promise.resolve(NOT_FOUND),
+  ]);
   return { a, cname };
 }

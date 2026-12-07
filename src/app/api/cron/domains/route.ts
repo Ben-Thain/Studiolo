@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runDomainCheck } from "@/lib/domains/check";
 import { detachDomain, processDetachments } from "@/lib/domains/detach";
@@ -6,15 +7,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
 
+const CRON_DEADLINE_MS = 45_000;
+
 function authorised(request: Request): boolean {
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) return false;
   const token = header.slice("Bearer ".length);
+  if (!token.length) return false;
+  let secret: string;
   try {
-    return token.length > 0 && token === getServerEnv().CRON_SECRET;
+    secret = getServerEnv().CRON_SECRET;
   } catch {
     return false;
   }
+  if (!secret.length) return false;
+  const digestA = createHash("sha256").update(token).digest();
+  const digestB = createHash("sha256").update(secret).digest();
+  return timingSafeEqual(digestA, digestB);
 }
 
 export async function GET(request: Request) {
@@ -22,19 +31,29 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
 
+  const deadline = Date.now() + CRON_DEADLINE_MS;
+  const pastDeadline = () => Date.now() >= deadline;
+  let partial = false;
+
   const admin = createAdminClient();
-  const detach = await processDetachments({ limit: 50 });
+  const detach = await processDetachments({ limit: 50, deadline });
 
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const { data: stale } = await admin
     .from("domains")
     .select("site_id")
-    .eq("status", "pending")
+    .in("status", ["pending", "error"])
     .is("connected_at", null)
-    .lt("created_at", cutoff);
+    .lt("created_at", cutoff)
+    .order("created_at", { ascending: true })
+    .limit(25);
 
   let expired = 0;
   for (const row of stale ?? []) {
+    if (pastDeadline()) {
+      partial = true;
+      break;
+    }
     try {
       await detachDomain(row.site_id, "expired");
       expired += 1;
@@ -53,10 +72,14 @@ export async function GET(request: Request) {
     )
     .in("status", ["pending", "error"])
     .order("last_checked_at", { ascending: true, nullsFirst: true })
-    .limit(40);
+    .limit(20);
 
   let rechecked = 0;
   for (const row of recheckRows ?? []) {
+    if (pastDeadline()) {
+      partial = true;
+      break;
+    }
     try {
       const result = await runDomainCheck(row.site_id, {
         hostname: row.hostname,
@@ -81,5 +104,6 @@ export async function GET(request: Request) {
     detach,
     expired,
     rechecked,
+    ...(partial ? { partial: true } : {}),
   });
 }

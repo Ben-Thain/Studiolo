@@ -520,6 +520,139 @@ test("cron expires pending domains after seven days", async ({
   ).toBeVisible({ timeout: 30_000 });
 });
 
+test("cron expires wrong-dns in error after seven days", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("expire-wrong-dns"));
+  const { siteId } = await createPublishedSite(page);
+  const domain = `wrong-dns-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Not connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const pg = await import("pg");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `update public.domains
+       set created_at = now() - interval '8 days'
+       where site_id = $1`,
+      [siteId],
+    );
+  } finally {
+    await db.end();
+  }
+
+  const cron = await cronDomains(request, CRON_SECRET);
+  expect(cron.status()).toBe(200);
+  const body = (await cron.json()) as { expired?: number };
+  expect(body.expired).toBeGreaterThanOrEqual(1);
+
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(
+    page.getByText(
+      `We removed ${domain} because it wasn't connected within 7 days`,
+    ),
+  ).toBeVisible({ timeout: 30_000 });
+  const log = await domainsLog(request);
+  expect(
+    log.log.some(
+      (entry) => entry.method === "DELETE" && entry.path.includes(domain),
+    ),
+  ).toBe(true);
+});
+
+test("cron does not expire a previously connected domain", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  await signIn(page, uniqueEmail("expire-connected"));
+  const { siteId } = await createPublishedSite(page);
+  const domain = `connect-${randLabel()}.com`;
+  await addDomainToCheckStep(page, domain);
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const pg = await import("pg");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `update public.domains
+       set status = 'error', created_at = now() - interval '8 days'
+       where site_id = $1`,
+      [siteId],
+    );
+  } finally {
+    await db.end();
+  }
+
+  const cron = await cronDomains(request, CRON_SECRET);
+  const body = (await cron.json()) as { expired?: number };
+  expect((body.expired ?? 0) >= 1).toBe(false);
+
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(page.getByText(domain)).toBeVisible();
+  const log = await domainsLog(request);
+  expect(
+    log.log.some(
+      (entry) => entry.method === "DELETE" && entry.path.includes(domain),
+    ),
+  ).toBe(false);
+});
+
+test("expired notice hides after a later domain is removed", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await signIn(page, uniqueEmail("expire-then-remove"));
+  const { siteId } = await createPublishedSite(page);
+  const expiredDomain = `expire-${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(expiredDomain);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records")).toBeVisible();
+
+  const pg = await import("pg");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `update public.domains set created_at = now() - interval '8 days' where site_id = $1`,
+      [siteId],
+    );
+  } finally {
+    await db.end();
+  }
+  await cronDomains(request, CRON_SECRET);
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(
+    page.getByText(`We removed ${expiredDomain}`),
+  ).toBeVisible({ timeout: 30_000 });
+
+  const replacement = `connect-${randLabel()}.com`;
+  await page.getByRole("textbox", { name: "Your domain" }).fill(replacement);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Add these records")).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "I've added the records" }).click();
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Remove domain" }).click();
+  const dialog = page.getByRole("dialog", { name: `Remove ${replacement}?` });
+  await dialog.getByRole("button", { name: "Remove domain" }).click();
+  await page.goto(`/sites/${siteId}/settings/domain`);
+  await expect(page.getByText(`We removed ${expiredDomain}`)).not.toBeVisible();
+});
+
 test("cron route returns 401 without CRON_SECRET", async ({ request }) => {
   expect((await cronDomains(request)).status()).toBe(401);
   expect((await cronDomains(request, "wrong-secret")).status()).toBe(401);
