@@ -54,6 +54,14 @@ export async function GET(request: Request) {
       break;
     }
     try {
+      const { data: fresh } = await admin
+        .from("domains")
+        .select("connected_at")
+        .eq("site_id", row.site_id)
+        .maybeSingle();
+      if (!fresh || fresh.connected_at) {
+        continue;
+      }
       await detachDomain(row.site_id, "expired");
       expired += 1;
     } catch (error) {
