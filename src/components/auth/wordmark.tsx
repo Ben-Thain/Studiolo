@@ -12,7 +12,7 @@ export function Wordmark({ className }: { className?: string }) {
         "inline-flex min-h-11 items-center rounded-control text-base leading-6 font-medium tracking-[-0.02em] text-ink",
         className,
       )}
-      >
+    >
       <BrandMark size={18} />
     </Link>
   );
