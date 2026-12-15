@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { Wordmark } from "@/components/auth/wordmark";
 import { Button } from "@/components/ui/button";
+import { appBrandMetadata } from "@/lib/brand/metadata";
+import { getPublicEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_APP_URL),
   title: "Page not found · Studiolo",
   robots: { index: false, follow: false },
+  ...appBrandMetadata,
 };
 
 // App 404 (app-404.png): unknown app routes, and notFound() for another

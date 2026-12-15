@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import { Wordmark } from "@/components/auth/wordmark";
 import { Button } from "@/components/ui/button";
+import { appBrandMetadata, appShareMetadata } from "@/lib/brand/metadata";
+import { getPublicEnv } from "@/lib/env";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_APP_URL),
+  title: "Studiolo",
+  ...appBrandMetadata,
+  ...appShareMetadata,
+};
 
 // Public landing. Signed-in visitors are sent to /sites by the middleware.
 // `?ref=<slug>` (the "Made with Studiolo" credit) is accepted and ignored.

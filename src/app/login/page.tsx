@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/auth-panel";
 import { WordmarkBar } from "@/components/auth/wordmark";
+import { appBrandMetadata, appShareMetadata } from "@/lib/brand/metadata";
 import { safeNext } from "@/lib/auth/next";
 import { isGoogleEnabled } from "@/lib/auth/providers";
+import { getPublicEnv } from "@/lib/env";
 
-export const metadata: Metadata = { title: "Log in · Studiolo" };
+export const metadata: Metadata = {
+  metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_APP_URL),
+  title: "Log in · Studiolo",
+  ...appBrandMetadata,
+  ...appShareMetadata,
+};
 
 type Props = { searchParams: Promise<{ next?: string | string[] }> };
 
