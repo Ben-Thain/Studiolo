@@ -5,9 +5,9 @@
 
 /** Gap between symbol and wordmark: 2 stems = 422 units = 0.206 em of the wordmark size. */
 export const BRAND_GAP_UNITS = 422;
-export const BRAND_GAP_EM = 422/2048;
+export const BRAND_GAP_EM = 422 / 2048;
 /** Clear space around the lockup: 4 stems = 844 units = 0.41 em. */
-export const BRAND_CLEAR_EM = 844/2048;
+export const BRAND_CLEAR_EM = 844 / 2048;
 
 export const BRAND_EM = 2048;
 export const BRAND_CROWN = 1514;
