@@ -46,14 +46,6 @@ export function SidebarShell({
   );
 }
 
-export function SidebarWordmark({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-base leading-5 font-medium tracking-[-0.02em] text-ink">
-      {children}
-    </span>
-  );
-}
-
 export function SidebarBack({
   children,
   href = "#sites",

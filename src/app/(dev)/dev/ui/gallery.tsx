@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, type ForceState } from "@/components/ui/button";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { StudioloCredit } from "@/components/ui/credit";
 import { CopyField } from "@/components/ui/copy-field";
 import { Dialog } from "@/components/ui/dialog";
@@ -39,7 +40,6 @@ import {
   SidebarBack,
   SidebarRow,
   SidebarShell,
-  SidebarWordmark,
   TrialLine,
 } from "@/components/ui/sidebar";
 import { Stepper } from "@/components/ui/stepper";
@@ -130,7 +130,7 @@ function HomeSidebar() {
   return (
     <SidebarShell
       navLabel="Main"
-      header={<SidebarWordmark>Studiolo</SidebarWordmark>}
+      header={<BrandMark size={18} />}
       footer={
         <>
           <TrialLine>Trial · 5 days left</TrialLine>

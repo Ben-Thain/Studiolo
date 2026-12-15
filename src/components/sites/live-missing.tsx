@@ -1,4 +1,5 @@
 import { Wordmark } from "@/components/auth/wordmark";
+import { StudioloCredit } from "@/components/ui/credit";
 import { studioloCreditHref } from "@/lib/addresses";
 import type { SiteSnapshot } from "@/lib/publish/types";
 
@@ -66,13 +67,7 @@ export function LiveMissing({
       </main>
       <footer className="mt-auto flex items-center justify-between border-t border-line px-24 py-6">
         <p className="text-[13px] leading-5 text-ink-3">{snapshot.name}</p>
-        <a
-          href={studioloCreditHref(snapshot.slug)}
-          rel="noopener"
-          className="text-[13px] leading-5 text-ink-3 hover:text-ink"
-        >
-          Made with Studiolo
-        </a>
+        <StudioloCredit href={studioloCreditHref(snapshot.slug)} />
       </footer>
     </div>
   );

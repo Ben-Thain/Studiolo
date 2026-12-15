@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils";
 
 /** The `Studiolo` wordmark: 16px 500, links home. */
@@ -11,8 +12,8 @@ export function Wordmark({ className }: { className?: string }) {
         "inline-flex min-h-11 items-center rounded-control text-base leading-6 font-medium tracking-[-0.02em] text-ink",
         className,
       )}
-    >
-      Studiolo
+      >
+      <BrandMark size={18} />
     </Link>
   );
 }

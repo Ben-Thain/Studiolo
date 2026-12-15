@@ -7,11 +7,11 @@ import { Wordmark } from "@/components/auth/wordmark";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar, MobileTabBar } from "@/components/ui/mobile";
 import { ToastRegion } from "@/components/ui/toast";
+import { BrandMark } from "@/components/brand/brand-mark";
 import {
   AccountRow,
   SidebarRow,
   SidebarShell,
-  SidebarWordmark,
   TrialLine,
 } from "@/components/ui/sidebar";
 import { HOME_COPY } from "@/lib/home/copy";
@@ -61,7 +61,7 @@ export function HomeShell({
               href="/sites"
               className="inline-flex min-h-10 items-center rounded-control"
             >
-              <SidebarWordmark>Studiolo</SidebarWordmark>
+              <BrandMark size={18} />
             </Link>
           }
           footer={
