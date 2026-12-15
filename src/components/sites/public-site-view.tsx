@@ -36,7 +36,11 @@ export function PublicSiteView({
           />
         </div>
       </div>
-      {creditHref ? <StudioloCredit href={creditHref} /> : null}
+      {creditHref ? (
+        <footer>
+          <StudioloCredit href={creditHref} />
+        </footer>
+      ) : null}
     </div>
   );
 }
