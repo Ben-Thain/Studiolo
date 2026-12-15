@@ -4,7 +4,7 @@ export const appBrandMetadata: Metadata = {
   icons: {
     icon: [
       { url: "/brand/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/brand/favicon.ico", sizes: "48x48" },
     ],
     apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
     other: [

@@ -28,6 +28,10 @@ describe("brand metadata guards", () => {
     expect(source).not.toMatch(/\bopenGraph\b/);
   });
 
+  it("does not expose a root public favicon that leaks to tenant hosts", () => {
+    expect(existsSync("public/favicon.ico")).toBe(false);
+  });
+
   it("does not use ad-hoc Studiolo text logos in shell components", () => {
     for (const file of [
       "src/components/auth/wordmark.tsx",

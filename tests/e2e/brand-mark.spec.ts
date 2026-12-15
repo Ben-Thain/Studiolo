@@ -19,7 +19,7 @@ test.describe("brand mark", () => {
     request,
   }) => {
     const checks: [string, RegExp][] = [
-      ["/favicon.ico", /image\/(x-icon|vnd\.microsoft\.icon)/],
+      ["/brand/favicon.ico", /image\/(x-icon|vnd\.microsoft\.icon)/],
       ["/brand/favicon.svg", /image\/svg\+xml/],
       ["/brand/apple-touch-icon.png", /image\/png/],
       ["/brand/og-default.png", /image\/png/],
@@ -40,6 +40,9 @@ test.describe("brand mark", () => {
     expect(iconHrefs.some((href) => href.includes("/brand/favicon.svg"))).toBe(
       true,
     );
+    expect(iconHrefs.some((href) => href.endsWith("/brand/favicon.ico"))).toBe(
+      true,
+    );
     const apple = page.locator('link[rel="apple-touch-icon"]');
     await expect(apple).toHaveAttribute("href", "/brand/apple-touch-icon.png");
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
@@ -49,6 +52,16 @@ test.describe("brand mark", () => {
     const homeLink = page.getByRole("link", { name: "Studiolo" });
     await expect(homeLink).toBeVisible();
     await expect(homeLink.locator("svg")).toBeVisible();
+  });
+
+  test("tenant host does not serve Studiolo favicon at /favicon.ico", async ({
+    request,
+  }) => {
+    const res = await request.get("/favicon.ico", {
+      headers: { Host: "north-light.127.0.0.1:3000" },
+    });
+    const type = res.headers()["content-type"] ?? "";
+    expect(res.status() === 200 && /image\//.test(type)).toBe(false);
   });
 
   test("live site keeps its own icon and share image", async ({
