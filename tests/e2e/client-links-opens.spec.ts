@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   createClientLinkInDialog,
+  expectClientLinksListText,
   goClientLinksSettings,
   publishStillSite,
   signIn,
@@ -23,13 +24,13 @@ test("owner opens do not increment the client link counter", async ({
   await page.goto(href);
   await expect(page.getByText("For Owner Skip")).toBeVisible();
   await goClientLinksSettings(page, siteId);
-  await expect(page.getByText("Not opened yet")).toBeVisible();
+  await expectClientLinksListText(page, "Not opened yet");
 
   const visitor = await visitorContext(browser);
   const guest = await visitor.newPage();
   await guest.goto(href);
   await goClientLinksSettings(page, siteId);
-  await expect(page.getByText("Opened once")).toBeVisible({ timeout: 30_000 });
+  await expectClientLinksListText(page, "Opened once", { timeout: 30_000 });
   await visitor.close();
 });
 
@@ -53,7 +54,7 @@ test("the same visitor is counted at most once per day", async ({
 
   await goClientLinksSettings(page, siteId);
   await page.reload();
-  await expect(page.getByText("Opened once")).toBeVisible({ timeout: 60_000 });
+  await expectClientLinksListText(page, "Opened once", { timeout: 60_000 });
   await expect(page.getByText(/Opened 2 times/)).toHaveCount(0);
   await visitor.close();
 });

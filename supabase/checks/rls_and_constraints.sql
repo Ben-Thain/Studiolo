@@ -4023,6 +4023,74 @@ begin
 end
 $$;
 
+do $$
+begin
+  begin
+    insert into public.client_links (site_id, token, name)
+    values ('f4000000-0000-4000-8000-000000000011', 'not-valid!', 'X');
+    raise exception 'bad token format accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name)
+    values ('f4000000-0000-4000-8000-000000000011', 'bbbbbbbbbbbbbbbb', '');
+    raise exception 'empty name accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, note)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'cccccccccccccccc',
+      'Note long',
+      repeat('n', 141)
+    );
+    raise exception 'note over 140 accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, hold_text)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'dddddddddddddddd',
+      'Hold',
+      'Only text'
+    );
+    raise exception 'hold pair violated';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, show_prices, services)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'eeeeeeeeeeeeeeee',
+      'Services',
+      true,
+      '[
+        {"name":"a","price":1},
+        {"name":"b","price":1},
+        {"name":"c","price":1},
+        {"name":"d","price":1},
+        {"name":"e","price":1},
+        {"name":"f","price":1}
+      ]'::jsonb
+    );
+    raise exception 'more than 5 services accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+end
+$$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'f4000000-0000-4000-8000-000000000001', true);
 

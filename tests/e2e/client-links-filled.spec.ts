@@ -4,6 +4,8 @@ import { CLIENT_COPY } from "../../src/lib/sites/copy";
 import { stillPublishSnapshot } from "../helpers/still-publish-snapshot";
 import {
   createClientLinkInDialog,
+  expectClientLinksListText,
+  expectPinnedBandImagesFirst,
   goClientLinksSettings,
   publishStillSite,
   setClientLinkHoldUntilPast,
@@ -27,9 +29,12 @@ test("filled client links show note, pin order, services, and a future hold", as
 
   const projectOptions = listProjects(stillPublishSnapshot());
   expect(projectOptions.length).toBeGreaterThan(1);
-  const pinnedLabel = projectOptions[projectOptions.length - 1]!.label;
+  const pinned = projectOptions[projectOptions.length - 1]!;
+  const pinnedLabel = pinned.label;
   const pinnedShort = pinnedLabel.replace(/,.*$/, "").trim();
-
+  const home = stillPublishSnapshot().pages.find((p) => p.isHome)!;
+  const pinnedElementName =
+    home.elements.find((el) => el.id === pinned.id)?.name ?? pinnedShort;
   const future = new Date();
   future.setUTCDate(future.getUTCDate() + 21);
   const until = future.toISOString().slice(0, 10);
@@ -53,13 +58,16 @@ test("filled client links show note, pin order, services, and a future hold", as
   ).toBeVisible();
   await expect(guest.getByText(CLIENT_COPY.workingTogether)).toBeVisible();
   await expect(guest.getByText("from £450")).toBeVisible();
+  await expectPinnedBandImagesFirst(guest, pinnedElementName);
+  await guest.setViewportSize({ width: 393, height: 852 });
+  await guest.reload();
+  await expectPinnedBandImagesFirst(guest, pinnedElementName);
 
   await goClientLinksSettings(page, siteId);
-  await expect(
-    page.getByText(
-      new RegExp(`${pinnedShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} first`),
-    ),
-  ).toBeVisible();
+  await expectClientLinksListText(
+    page,
+    new RegExp(`${pinnedShort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} first`),
+  );
 
   await visitor.close();
 });

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   createClientLinkInDialog,
+  expectClientLinksListText,
   goClientLinksSettings,
   publishStillSite,
   signIn,
@@ -30,7 +31,7 @@ test("name-only client link opens with note band", async ({
   await expect(guest.getByText("Made with Studiolo")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("Opened once")).toBeVisible({ timeout: 30_000 });
+  await expectClientLinksListText(page, "Opened once", { timeout: 30_000 });
 
   await guest.close();
   await visitor.close();

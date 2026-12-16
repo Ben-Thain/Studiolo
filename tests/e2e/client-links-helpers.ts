@@ -127,7 +127,7 @@ export async function openNewClientLinkDialog(page: Page) {
   });
   const trigger =
     (await headerNew.count()) > 0
-      ? headerNew
+      ? headerNew.first()
       : page.getByRole("button", { name: /Make a link for a client/i }).first();
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click({ force: true });
@@ -217,10 +217,11 @@ export async function createClientLinkInDialog(
   await expect
     .poll(
       async () => {
-        href = await linkDialog
-          .locator("input[readonly]")
-          .inputValue()
-          .catch(() => "");
+        const ready = linkDialog.getByTestId("client-link-ready-url");
+        href =
+          (await ready.inputValue().catch(() => "")) ||
+          (await ready.textContent().catch(() => "")) ||
+          "";
         return href.includes("/c/") ? href : "";
       },
       { timeout: 90_000 },
@@ -301,22 +302,117 @@ export async function setClientLinkHoldUntilPast(token: string) {
   }
 }
 
-export async function turnOffClientLink(page: Page, name: string) {
-  const row = page.getByRole("row").filter({ hasText: name });
-  await row
-    .getByRole("button", { name: new RegExp(`More actions for ${name}`) })
+function clientLinksUsesDesktopList(page: Page) {
+  return (page.viewportSize()?.width ?? 1440) >= 900;
+}
+
+async function openClientLinkRowMenu(page: Page, name: string) {
+  if (clientLinksUsesDesktopList(page)) {
+    await page
+      .getByRole("table")
+      .getByRole("row")
+      .filter({ hasText: name })
+      .getByRole("button", {
+        name: new RegExp(`More actions for ${name}`),
+      })
+      .click();
+    return "desktop" as const;
+  }
+  await page
+    .locator("li")
+    .filter({ hasText: name })
+    .getByTestId("client-link-menu")
     .click();
-  await page.getByRole("menuitem", { name: CLIENT_COPY.turnOff }).click();
+  return "phone" as const;
+}
+
+export async function expectClientLinksListText(
+  page: Page,
+  text: string | RegExp,
+  options?: { timeout?: number },
+) {
+  if (clientLinksUsesDesktopList(page)) {
+    await expect(page.getByRole("table").getByText(text)).toBeVisible(options);
+    return;
+  }
+  await expect(page.locator("ul").getByText(text)).toBeVisible(options);
+}
+
+async function chooseClientLinkMenuAction(
+  page: Page,
+  layout: "desktop" | "phone",
+  label: string,
+) {
+  if (layout === "phone") {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    return;
+  }
+  const menu = page.getByRole("menu").last();
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: label, exact: true }).click();
+}
+
+export async function turnOffClientLink(page: Page, name: string) {
+  const layout = await openClientLinkRowMenu(page, name);
+  await chooseClientLinkMenuAction(page, layout, CLIENT_COPY.turnOff);
   await expect(page.getByText(CLIENT_COPY.turnedOffToast)).toBeVisible();
+  await expectClientLinksListText(page, /Turned off/);
 }
 
 export async function turnOnClientLink(page: Page, name: string) {
-  const row = page.getByRole("row").filter({ hasText: name });
-  await row
-    .getByRole("button", { name: new RegExp(`More actions for ${name}`) })
-    .click();
-  await page.getByRole("menuitem", { name: CLIENT_COPY.turnOn }).click();
+  const layout = await openClientLinkRowMenu(page, name);
+  await chooseClientLinkMenuAction(page, layout, CLIENT_COPY.turnOn);
   await expect(page.getByText(CLIENT_COPY.turnedOn)).toBeVisible();
+}
+
+/** Pinned project images should sit in the topmost image band on the public page. */
+export async function expectPinnedBandImagesFirst(
+  page: Page,
+  pinnedElementName: string,
+) {
+  const result = await page.evaluate((pinnedName) => {
+    const withImg = [...document.querySelectorAll("[data-element]")].filter(
+      (el) => el.querySelector("img"),
+    );
+    if (withImg.length < 2) {
+      return { ok: false, reason: "few image bands" };
+    }
+    const tops = withImg.map((el) => ({
+      name: el.getAttribute("data-element"),
+      top: el.getBoundingClientRect().top,
+      left: el.getBoundingClientRect().left,
+    }));
+    tops.sort((a, b) => a.top - b.top || a.left - b.left);
+    const pinned = tops.find((t) => t.name === pinnedName);
+    if (!pinned) {
+      return {
+        ok: false,
+        reason: "pinned element missing",
+        names: tops.map((t) => t.name),
+      };
+    }
+    const firstTop = tops[0]!.top;
+    return {
+      ok: Math.abs(pinned.top - firstTop) <= 2,
+      firstName: tops[0]!.name,
+      pinnedName: pinnedName,
+    };
+  }, pinnedElementName);
+  expect(result.ok, JSON.stringify(result)).toBe(true);
+}
+
+export function normalizeClientLinkBody(body: string, token: string) {
+  return body
+    .replaceAll(token, "TOKEN")
+    .replace(/self\.__next_r="[^"]+"/g, 'self.__next_r="R"')
+    .replace(/<script id="_R_">[^<]+<\/script>/g, '<script id="_R_">R</script>')
+    .replace(
+      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+      "UUID",
+    )
+    .replace(/\s*at process\.callbackTrampoline[^<]*/g, "")
+    .replace(/<template[\s\S]*?<\/template>/g, "")
+    .replace(/<script[\s\S]*?<\/script>/g, "");
 }
 
 export async function assertClientLinkResponseHeaders(
@@ -330,10 +426,14 @@ export async function assertClientLinkResponseHeaders(
         method === "HEAD"
           ? await request.head(path, { headers: extraHeaders })
           : await request.get(path, { headers: extraHeaders });
-      const cache = res.headers()["cache-control"] ?? "";
+      const cache = (res.headers()["cache-control"] ?? "").toLowerCase();
       expect(cache).toContain("no-store");
       if (cache !== "no-store") {
         expect(cache).toContain("private");
+      }
+      const referrer = res.headers()["referrer-policy"];
+      if (referrer) {
+        expect(referrer).toBe("no-referrer");
       }
       expect(res.headers()["x-robots-tag"]).toBe(
         "noindex, nofollow, noarchive",
