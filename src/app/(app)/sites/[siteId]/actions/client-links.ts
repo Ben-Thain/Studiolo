@@ -1,7 +1,6 @@
 "use server";
 
 import { createHash } from "crypto";
-import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth/session";
 import { getServerEnv } from "@/lib/env.server";
 import { newClientLinkToken } from "@/lib/client-links/token";
@@ -53,10 +52,6 @@ async function ownedLiveSite(siteId: string) {
   return { user, site, snapshot };
 }
 
-function clientIp(header: Headers) {
-  return header.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
-}
-
 export async function fetchClientLinkProjects(siteId: string) {
   const ctx = await ownedLiveSite(siteId);
   if (!ctx) return [];
@@ -98,8 +93,6 @@ export async function createClientLink(
     .eq("site_id", siteId);
   if ((count ?? 0) >= 50) return { ok: false, code: "link_cap" };
 
-  const hdrs = await headers();
-  const ip = clientIp(hdrs);
   const bucket = createHash("sha256")
     .update(`client-link|${ctx.user.id}|${getServerEnv().IP_HASH_SALT}`)
     .digest("hex");

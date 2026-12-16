@@ -19,7 +19,12 @@ import { Popover, PopoverRow, PopoverSection } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
 import { formatPublishAt } from "@/lib/dates";
-import { AREA_COPY, PUBLISH_COPY, SITES_COPY } from "@/lib/sites/copy";
+import {
+  AREA_COPY,
+  CLIENT_COPY,
+  PUBLISH_COPY,
+  SITES_COPY,
+} from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
 import { ClientLinksManager } from "./client-links-manager";
 import { flushEditorSave } from "./editor-flush";
@@ -144,7 +149,12 @@ function PublishBody({
     return (
       <>
         <PopoverSection>
-          <p className="text-sm leading-5 font-medium text-ink">
+          <p className="inline-flex items-center gap-2 text-sm leading-5 font-medium text-ink">
+            <Icon
+              name="check-circle"
+              size={16}
+              className="shrink-0 text-ink-2"
+            />
             {PUBLISH_COPY.siteIsLive(site.name)}
           </p>
           <p className="mt-1 text-xs leading-4 text-ink-3">
@@ -163,6 +173,7 @@ function PublishBody({
           siteLive
           links={site.clientLinks}
           trigger="publish"
+          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
         />
       </>
     );
@@ -245,6 +256,7 @@ function PublishBody({
           siteLive
           links={site.clientLinks}
           trigger="publish"
+          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
         />
       ) : null}
       {error ? (

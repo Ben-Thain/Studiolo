@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClientLinksManager } from "@/components/sites/client-links-manager";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { CLIENT_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";

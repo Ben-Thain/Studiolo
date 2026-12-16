@@ -9,7 +9,7 @@ import { useClient } from "./use-client";
 type DialogProps = {
   open?: boolean;
   onClose?: () => void;
-  title: string;
+  title: ReactNode;
   lead?: string;
   children?: ReactNode;
   actions?: ReactNode;
@@ -35,7 +35,7 @@ function DialogPanel({
   panelRef,
   panelClassName,
 }: {
-  title: string;
+  title: ReactNode;
   lead?: string;
   children?: ReactNode;
   actions?: ReactNode;

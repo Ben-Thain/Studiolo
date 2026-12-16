@@ -15,7 +15,7 @@ import { focusableElements, trapTab } from "./focus";
 type SheetProps = {
   open?: boolean;
   onClose?: () => void;
-  title: string;
+  title: ReactNode;
   meta?: string;
   children?: ReactNode;
   inline?: boolean;
@@ -42,7 +42,7 @@ function SheetPanel({
   snapping,
   focusTitle,
 }: {
-  title: string;
+  title: ReactNode;
   meta?: string;
   children?: ReactNode;
   labelledBy: string;

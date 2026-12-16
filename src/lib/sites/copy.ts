@@ -251,7 +251,7 @@ export const CLIENT_COPY = {
   settingsTitle: "Client links",
   settingsLead: "Private links for one person or team.",
   settingsHint: "Optional. Your normal link always works.",
-  manage: "Manage client links",
+  manage: "Manage",
   newLink: "New client link",
   makeLinkButton: "Make a link for a client",
   emptyTitle: "No client links yet",
