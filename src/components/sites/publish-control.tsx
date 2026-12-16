@@ -81,7 +81,7 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
     const timer = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  const size = tall ? "touch" : "lg";
+  const size = tall ? "touch" : "desktop";
   return (
     <div className="grid grid-cols-2 gap-2 p-4">
       <Button
@@ -103,7 +103,7 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
         data-variant="secondary"
         className={cn(
           "inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-control border border-line bg-bg font-medium whitespace-nowrap text-ink hover:bg-fill-hover active:bg-fill-selected",
-          tall ? "h-12 px-4 text-base" : "h-10 px-4 text-sm",
+          tall ? "h-12 px-4 text-base" : "h-8 px-3 text-sm",
         )}
       >
         <Icon name="external" size={16} />

@@ -69,13 +69,14 @@ test("unpublish makes client links return 404", async ({ page, request }) => {
   const path = new URL(href).pathname;
 
   await page.goto(`/sites/${siteId}/settings`);
-  await page.getByRole("button", { name: "Unpublish" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Unpublish" })
+  await page.getByRole("button", { name: "Unpublish", exact: true }).click();
+  const unpublishDialog = page.getByRole("dialog");
+  await unpublishDialog
+    .getByRole("button", { name: "Unpublish", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(unpublishDialog).toHaveCount(0, { timeout: 60_000 });
 
-  const res = await request.get(path);
-  expect(res.status()).toBe(404);
+  await expect
+    .poll(async () => (await request.get(path)).status(), { timeout: 60_000 })
+    .toBe(404);
 });

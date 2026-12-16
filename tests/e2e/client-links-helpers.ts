@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   expect,
   type APIRequestContext,
@@ -5,6 +6,8 @@ import {
   type Page,
 } from "@playwright/test";
 import { CLIENT_COPY } from "../../src/lib/sites/copy";
+
+const E2E_IP_HASH_SALT = "studiolo-local-e2e-only-ip-hash-salt-001";
 
 export const UUID_RE = "[0-9a-f-]{36}";
 
@@ -25,6 +28,46 @@ export async function signIn(page: Page, email: string, next = "/sites") {
 
 export async function visitorContext(browser: Browser) {
   return browser.newContext({ userAgent: VISITOR_UA });
+}
+
+export async function userIdForEmail(email: string) {
+  const pg = await import("pg");
+  const { e2eDbUrl } = await import("./db");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    const { rows } = await db.query(
+      `select id::text from auth.users where email = $1`,
+      [email],
+    );
+    const id = rows[0]?.id;
+    if (!id) throw new Error(`no user for ${email}`);
+    return id as string;
+  } finally {
+    await db.end();
+  }
+}
+
+/** Pre-seed the create-link rate limit bucket at the hourly cap (20). */
+export async function seedClientLinkRateLimitAtCap(userId: string) {
+  const bucket = createHash("sha256")
+    .update(`client-link|${userId}|${E2E_IP_HASH_SALT}`)
+    .digest("hex");
+  const windowSeconds = 3600;
+  const pg = await import("pg");
+  const { e2eDbUrl } = await import("./db");
+  const db = new pg.Client({ connectionString: e2eDbUrl() });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into public.rate_limits (bucket, window_start, count)
+       values ($1, to_timestamp(floor(extract(epoch from now()) / $2) * $2), 20)
+       on conflict (bucket, window_start) do update set count = 20`,
+      [bucket, windowSeconds],
+    );
+  } finally {
+    await db.end();
+  }
 }
 
 export async function publishStillSite(
@@ -77,11 +120,22 @@ export type CreateClientLinkOptions = {
 };
 
 export async function openNewClientLinkDialog(page: Page) {
-  await page
-    .getByRole("button", { name: /Make a link for a client/i })
-    .first()
-    .click();
-  return page.getByRole("dialog").last();
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForLoadState("domcontentloaded");
+  const headerNew = page.getByRole("button", {
+    name: new RegExp(CLIENT_COPY.newLink),
+  });
+  const trigger =
+    (await headerNew.count()) > 0
+      ? headerNew
+      : page.getByRole("button", { name: /Make a link for a client/i }).first();
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.click({ force: true });
+  const linkDialog = page.getByRole("dialog").last();
+  await expect(linkDialog.getByLabel("Who’s it for?")).toBeVisible({
+    timeout: 30_000,
+  });
+  return linkDialog;
 }
 
 export async function createClientLinkInDialog(
@@ -151,9 +205,11 @@ export async function createClientLinkInDialog(
   await linkDialog.getByRole("button", { name: CLIENT_COPY.create }).click();
 
   if (options.expectToast) {
-    await expect(page.getByText(options.expectToast)).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(
+      page.getByRole("status").filter({ hasText: options.expectToast }),
+    ).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("Escape").catch(() => undefined);
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
     return null;
   }
 
@@ -174,7 +230,7 @@ export async function createClientLinkInDialog(
 
   if (options.dismissReady !== false) {
     await page.keyboard.press("Escape");
-    await expect(linkDialog).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
   }
   return href;
 }

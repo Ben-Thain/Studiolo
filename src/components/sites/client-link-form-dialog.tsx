@@ -570,7 +570,6 @@ function ClientLinkFormDialogMounted({
     }
     setReadyUrl(result.data.url);
     setReadyName(name.trim());
-    onSaved?.();
   }
 
   async function onSaveEdit() {
@@ -591,8 +590,10 @@ function ClientLinkFormDialogMounted({
   }
 
   function closeAll() {
+    const refresh = readyUrl !== null;
     setReadyUrl(null);
     onClose();
+    if (refresh) onSaved?.();
   }
 
   const title = readyUrl
