@@ -40,6 +40,7 @@ export default async function DraftPreviewPage({
         studioloAddress: site.studioloAddress,
         domain: site.domain,
         lastPublishedAt: site.lastPublishedAt,
+        clientLinks: [],
       }}
       pages={pages}
       pageId={pageId}

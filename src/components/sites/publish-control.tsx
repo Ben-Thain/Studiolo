@@ -21,6 +21,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { formatPublishAt } from "@/lib/dates";
 import { AREA_COPY, PUBLISH_COPY, SITES_COPY } from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
+import { ClientLinksManager } from "./client-links-manager";
 import { flushEditorSave } from "./editor-flush";
 
 export type PublishSiteProps = {
@@ -33,6 +34,7 @@ export type PublishSiteProps = {
   studioloAddress: string;
   domain: SiteDomain;
   lastPublishedAt: string | null;
+  clientLinks: import("./client-links-manager").ClientLinkListRow[];
 };
 
 function domainLabel(domain: SiteDomain) {
@@ -157,6 +159,15 @@ function PublishBody({
           </p>
         </PopoverSection>
         <LiveActions url={site.url} tall={sheet} />
+        {site.status === "live" ? (
+          <ClientLinksManager
+            siteId={site.id}
+            siteName={site.name}
+            siteLive
+            links={site.clientLinks}
+            trigger="publish"
+          />
+        ) : null}
       </>
     );
   }
@@ -231,6 +242,15 @@ function PublishBody({
           {PUBLISH_COPY.passwordHint}
         </p>
       </PopoverSection>
+      {site.status === "live" ? (
+        <ClientLinksManager
+          siteId={site.id}
+          siteName={site.name}
+          siteLive
+          links={site.clientLinks}
+          trigger="publish"
+        />
+      ) : null}
       {error ? (
         <div className="px-4 pb-2">
           <InlineError onRetry={() => void onPublish()}>{error}</InlineError>
