@@ -80,6 +80,7 @@ export const PUBLISH_COPY = {
     `Not published yet. Publishing makes it public at ${address}.`,
   publishedJustNow: "Published just now.",
   passwordOnSuffix: " Password on.",
+  siteIsLive: (name: string) => `${name} is live`,
   liveAt: (host: string) => `Live at ${host}`,
   failed: "Couldn't publish your site. Try again.",
   saveFailed: "Couldn't save your latest changes. Try again.",

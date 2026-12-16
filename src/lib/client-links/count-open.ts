@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { visitorHash, isCountableRequest } from "@/lib/client-links/visitor";
 import { getServerEnv } from "@/lib/env.server";
-import { GATE_UNLOCKED_HEADER } from "@/lib/publish/tenant-host";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,12 +20,6 @@ export async function maybeRecordClientLinkOpen(input: {
   const requestHeaders = await headers();
   if (!isCountableRequest(requestHeaders)) return;
   if (input.passwordEnabled && !input.unlocked) return;
-  if (
-    requestHeaders.get(GATE_UNLOCKED_HEADER) !== "1" &&
-    input.passwordEnabled
-  ) {
-    return;
-  }
   try {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();

@@ -57,6 +57,12 @@ function clientIp(header: Headers) {
   return header.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
 }
 
+export async function fetchClientLinkProjects(siteId: string) {
+  const ctx = await ownedLiveSite(siteId);
+  if (!ctx) return [];
+  return listProjects(ctx.snapshot);
+}
+
 export async function listClientLinks(siteId: string) {
   await requireUser();
   if (!UUID.test(siteId)) return [];

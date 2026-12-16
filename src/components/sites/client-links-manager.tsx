@@ -4,20 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
-  createClientLink,
   deleteClientLink,
   setClientLinkActive,
-  updateClientLink,
 } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { openedLine, extrasLine } from "@/lib/client-links/copy-lines";
-import { clientLinkErrorMessage } from "@/lib/client-links/errors";
 import { CLIENT_COPY } from "@/lib/sites/copy";
+import {
+  ClientLinkFormDialog,
+  type ClientLinkFormInitial,
+} from "./client-link-form-dialog";
 
 export type ClientLinkListRow = {
   id: string;
@@ -36,6 +36,19 @@ export type ClientLinkListRow = {
   services: { name: string; line?: string; price: number }[];
 };
 
+function rowToInitial(row: ClientLinkListRow): ClientLinkFormInitial {
+  return {
+    id: row.id,
+    name: row.name,
+    note: row.note,
+    pinned_element_id: row.pinned_element_id,
+    show_prices: row.show_prices,
+    hold_text: row.hold_text,
+    hold_until: row.hold_until,
+    services: row.services,
+  };
+}
+
 export function ClientLinksManager({
   siteId,
   siteName,
@@ -48,30 +61,23 @@ export function ClientLinksManager({
   siteLive: boolean;
   links: ClientLinkListRow[];
   trigger: "header" | "list" | "publish";
+  /** Phone publish sheet passes the muted hint variant. */
+  makeLinkHint?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const [readyName, setReadyName] = useState("");
-  const [editing, setEditing] = useState<ClientLinkListRow | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editRow, setEditRow] = useState<ClientLinkListRow | null>(null);
+  const [deleteRow, setDeleteRow] = useState<ClientLinkListRow | null>(null);
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-  async function onCreate() {
-    if (!name.trim()) {
-      setNameError(CLIENT_COPY.nameRequired);
-      return;
-    }
-    const result = await createClientLink(siteId, { name });
-    if (!result.ok) {
-      toast({ message: clientLinkErrorMessage(result.code), region: "site" });
-      return;
-    }
-    setReadyUrl(result.data.url);
-    setReadyName(name.trim());
-    setName("");
+  function refresh() {
+    router.refresh();
+  }
+
+  function openCreate() {
+    setEditRow(null);
+    setCreateOpen(true);
   }
 
   if (trigger === "header") {
@@ -81,84 +87,18 @@ export function ClientLinksManager({
           type="button"
           size="sm"
           disabled={!siteLive}
-          onClick={() => {
-            setEditing(null);
-            setReadyUrl(null);
-            setOpen(true);
-          }}
+          onClick={openCreate}
         >
           + {CLIENT_COPY.newLink}
         </Button>
-        <Dialog
-          open={open}
-          onClose={() => {
-            setOpen(false);
-            if (readyUrl) router.refresh();
-            setReadyUrl(null);
-          }}
-          title={
-            readyUrl
-              ? CLIENT_COPY.readyTitle(readyName)
-              : CLIENT_COPY.dialogTitleNew
-          }
-          lead={CLIENT_COPY.dialogSub(siteName)}
-          actions={
-            readyUrl ? (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.done}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(readyUrl);
-                    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
-                  }}
-                >
-                  <Icon name="copy" size={16} />
-                  {CLIENT_COPY.copyLink}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.cancel}
-                </Button>
-                <Button type="button" size="sm" onClick={() => void onCreate()}>
-                  {CLIENT_COPY.create}
-                </Button>
-              </>
-            )
-          }
-        >
-          {readyUrl ? (
-            <Field label={CLIENT_COPY.privateLink}>
-              <Input readOnly value={readyUrl} className="tabular-nums" />
-            </Field>
-          ) : (
-            <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoFocus
-              />
-            </Field>
-          )}
-          <p className="mt-4 text-xs leading-4 text-ink-3">
-            {CLIENT_COPY.privacy}
-          </p>
-        </Dialog>
+        <ClientLinkFormDialog
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          siteId={siteId}
+          siteName={siteName}
+          mode="create"
+          onSaved={refresh}
+        />
       </>
     );
   }
@@ -170,12 +110,8 @@ export function ClientLinksManager({
       <PublishClientLinksSection>
         <button
           type="button"
-          className="flex h-10 w-full items-center justify-between px-4 text-left text-sm leading-5 text-ink hover:bg-fill-hover"
-          onClick={() => {
-            setEditing(null);
-            setReadyUrl(null);
-            setOpen(true);
-          }}
+          className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-sm leading-5 text-ink hover:bg-fill-hover"
+          onClick={openCreate}
         >
           <span>
             {CLIENT_COPY.makeLink}
@@ -197,69 +133,14 @@ export function ClientLinksManager({
             </span>
           </Link>
         ) : null}
-        <Dialog
-          open={open}
-          onClose={() => {
-            setOpen(false);
-            if (readyUrl) router.refresh();
-            setReadyUrl(null);
-          }}
-          title={
-            readyUrl
-              ? CLIENT_COPY.readyTitle(readyName)
-              : CLIENT_COPY.dialogTitleNew
-          }
-          lead={CLIENT_COPY.dialogSub(siteName)}
-          actions={
-            readyUrl ? (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.done}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(readyUrl);
-                    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
-                  }}
-                >
-                  <Icon name="copy" size={16} />
-                  {CLIENT_COPY.copyLink}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.cancel}
-                </Button>
-                <Button type="button" size="sm" onClick={() => void onCreate()}>
-                  {CLIENT_COPY.create}
-                </Button>
-              </>
-            )
-          }
-        >
-          {readyUrl ? (
-            <Field label={CLIENT_COPY.privateLink}>
-              <Input readOnly value={readyUrl} className="tabular-nums" />
-            </Field>
-          ) : (
-            <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-          )}
-        </Dialog>
+        <ClientLinkFormDialog
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          siteId={siteId}
+          siteName={siteName}
+          mode="create"
+          onSaved={refresh}
+        />
       </PublishClientLinksSection>
     );
   }
@@ -277,75 +158,21 @@ export function ClientLinksManager({
           type="button"
           className="mt-5"
           disabled={!siteLive}
-          onClick={() => setOpen(true)}
+          onClick={openCreate}
         >
           + {CLIENT_COPY.makeLinkButton}
         </Button>
         <p className="mt-4 text-xs leading-4 text-ink-3">
           {CLIENT_COPY.privacy}
         </p>
-        <Dialog
-          open={open}
-          onClose={() => {
-            setOpen(false);
-            if (readyUrl) router.refresh();
-            setReadyUrl(null);
-          }}
-          title={
-            readyUrl
-              ? CLIENT_COPY.readyTitle(readyName)
-              : CLIENT_COPY.dialogTitleNew
-          }
-          lead={CLIENT_COPY.dialogSub(siteName)}
-          actions={
-            readyUrl ? (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.done}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(readyUrl);
-                    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
-                  }}
-                >
-                  {CLIENT_COPY.copyLink}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
-                  {CLIENT_COPY.cancel}
-                </Button>
-                <Button type="button" size="sm" onClick={() => void onCreate()}>
-                  {CLIENT_COPY.create}
-                </Button>
-              </>
-            )
-          }
-        >
-          {readyUrl ? (
-            <Field label={CLIENT_COPY.privateLink}>
-              <Input readOnly value={readyUrl} className="tabular-nums" />
-            </Field>
-          ) : (
-            <Field label={CLIENT_COPY.whoLabel}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-          )}
-        </Dialog>
+        <ClientLinkFormDialog
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          siteId={siteId}
+          siteName={siteName}
+          mode="create"
+          onSaved={refresh}
+        />
       </div>
     );
   }
@@ -413,10 +240,7 @@ export function ClientLinksManager({
                       {
                         id: "edit",
                         label: CLIENT_COPY.edit,
-                        onSelect: () => {
-                          setEditing(link);
-                          setOpen(true);
-                        },
+                        onSelect: () => setEditRow(link),
                       },
                       {
                         id: "toggle",
@@ -442,7 +266,7 @@ export function ClientLinksManager({
                               : CLIENT_COPY.turnedOn,
                             region: "site",
                           });
-                          router.refresh();
+                          refresh();
                         },
                       },
                       ...(!link.active
@@ -451,24 +275,7 @@ export function ClientLinksManager({
                               id: "delete",
                               label: CLIENT_COPY.delete,
                               destructive: true,
-                              onSelect: async () => {
-                                const result = await deleteClientLink(
-                                  siteId,
-                                  link.id,
-                                );
-                                if (!result.ok) {
-                                  toast({
-                                    message: CLIENT_COPY.saveFailed,
-                                    region: "site",
-                                  });
-                                  return;
-                                }
-                                toast({
-                                  message: CLIENT_COPY.linkDeleted,
-                                  region: "site",
-                                });
-                                router.refresh();
-                              },
+                              onSelect: () => setDeleteRow(link),
                             },
                           ]
                         : []),
@@ -481,67 +288,51 @@ export function ClientLinksManager({
         </tbody>
       </table>
       <p className="mt-4 text-xs leading-4 text-ink-3">{CLIENT_COPY.privacy}</p>
+      <ClientLinkFormDialog
+        open={!!editRow}
+        onClose={() => setEditRow(null)}
+        siteId={siteId}
+        siteName={siteName}
+        mode="edit"
+        initial={editRow ? rowToInitial(editRow) : undefined}
+        onSaved={refresh}
+      />
       <Dialog
-        open={open && !!editing}
-        onClose={() => setOpen(false)}
-        title={CLIENT_COPY.dialogTitleEdit}
-        lead={CLIENT_COPY.dialogSub(siteName)}
+        open={!!deleteRow}
+        onClose={() => setDeleteRow(null)}
+        title={CLIENT_COPY.deleteTitle}
+        lead={CLIENT_COPY.deleteBody}
         actions={
           <>
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setOpen(false)}
+              onClick={() => setDeleteRow(null)}
             >
               {CLIENT_COPY.cancel}
             </Button>
             <Button
               type="button"
+              variant="destructive"
               size="sm"
               onClick={async () => {
-                if (!editing) return;
-                const result = await updateClientLink(siteId, editing.id, {
-                  name: editing.name,
-                  note: editing.note ?? undefined,
-                });
+                if (!deleteRow) return;
+                const result = await deleteClientLink(siteId, deleteRow.id);
                 if (!result.ok) {
                   toast({ message: CLIENT_COPY.saveFailed, region: "site" });
                   return;
                 }
-                toast({ message: CLIENT_COPY.saved, region: "site" });
-                setOpen(false);
-                router.refresh();
+                toast({ message: CLIENT_COPY.linkDeleted, region: "site" });
+                setDeleteRow(null);
+                refresh();
               }}
             >
-              {CLIENT_COPY.save}
+              {CLIENT_COPY.delete}
             </Button>
           </>
         }
-      >
-        {editing ? (
-          <>
-            <Field label={CLIENT_COPY.whoLabel}>
-              <Input
-                value={editing.name}
-                onChange={(e) =>
-                  setEditing({ ...editing, name: e.target.value })
-                }
-              />
-            </Field>
-            <div className="mt-4">
-              <Field label={CLIENT_COPY.noteRow}>
-                <Textarea
-                  value={editing.note ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, note: e.target.value })
-                  }
-                />
-              </Field>
-            </div>
-          </>
-        ) : null}
-      </Dialog>
+      />
     </>
   );
 }

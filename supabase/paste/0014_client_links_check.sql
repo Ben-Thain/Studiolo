@@ -36,4 +36,8 @@ select
     'public.record_client_link_open(uuid, text)',
     'execute'
   ) as service_can_record_open,
-  true as migration_recorded;
+  exists (
+    select 1
+    from supabase_migrations.schema_migrations
+    where version = '0014'
+  ) as migration_recorded;

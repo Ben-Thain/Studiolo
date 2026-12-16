@@ -19,7 +19,7 @@ export function ClientLinkNoteBand({
   );
   return (
     <div className="border-b border-line bg-fill-hover">
-      <div className="mx-auto w-full max-w-none px-6 py-4 md:px-24 md:py-6">
+      <div className="mx-auto w-full max-w-none px-6 pt-4 pb-6 md:px-24 md:py-6">
         <p className="text-[13px] leading-5 font-medium text-ink-3">
           {CLIENT_COPY.forName(name)}
         </p>
