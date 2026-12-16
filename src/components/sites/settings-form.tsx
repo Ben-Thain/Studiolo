@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { unpublishSite } from "@/app/(app)/sites/[siteId]/actions/publish";
@@ -29,7 +30,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { prepareFavicon, prepareImage } from "@/lib/images/prepare";
 import type { AddressParts } from "@/lib/addresses";
-import { AREA_COPY, SITES_COPY } from "@/lib/sites/copy";
+import { AREA_COPY, CLIENT_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
 import { checkSlug } from "@/app/(app)/sites/actions";
 export type SettingsFormProps = {
@@ -480,6 +481,30 @@ export function SettingsForm(props: SettingsFormProps) {
             <p className="mt-2 text-xs leading-4 text-ink-3">
               {AREA_COPY.passwordHint}
             </p>
+          </section>
+          <section aria-labelledby="settings-client-links" className="mt-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="settings-client-links"
+                  className="text-sm leading-5 font-medium text-ink"
+                >
+                  {CLIENT_COPY.clientLinks}
+                </h2>
+                <p className="mt-1 text-sm leading-5 text-ink">
+                  {CLIENT_COPY.settingsLead}
+                </p>
+                <p className="mt-1 text-xs leading-4 text-ink-3">
+                  {CLIENT_COPY.settingsHint}
+                </p>
+              </div>
+              <Link
+                href={`/sites/${props.siteId}/settings/client-links`}
+                className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
+              >
+                {CLIENT_COPY.manage}
+              </Link>
+            </div>
           </section>
         </div>
 

@@ -1,5 +1,7 @@
+import { ClientLinkServices } from "@/components/client-links/client-link-services";
 import { LiveSiteCanvas } from "@/components/sites/live-site-canvas";
 import { StudioloCredit } from "@/components/ui/credit";
+import type { ClientLinkServiceRow } from "@/lib/client-links/types";
 import type { SiteSnapshot } from "@/lib/publish/types";
 import type { CanvasSection } from "@/lib/sites/data";
 
@@ -10,6 +12,7 @@ export function PublicSiteView({
   pageTitle,
   basePath,
   creditHref,
+  services,
 }: {
   sections: CanvasSection[];
   snapshot: SiteSnapshot;
@@ -22,6 +25,7 @@ export function PublicSiteView({
   pageTitle: string;
   basePath: string;
   creditHref?: string;
+  services?: ClientLinkServiceRow[];
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
@@ -36,6 +40,7 @@ export function PublicSiteView({
           />
         </div>
       </div>
+      {services?.length ? <ClientLinkServices services={services} /> : null}
       {creditHref ? (
         <footer>
           <StudioloCredit href={creditHref} />

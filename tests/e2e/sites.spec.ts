@@ -830,7 +830,7 @@ test.describe("site areas (seeded account)", () => {
     await expect(page.getByLabel("Custom domain")).toHaveValue(
       "rivertonhouse.example.com",
     );
-    await page.getByRole("link", { name: "Manage" }).click();
+    await page.getByRole("link", { name: "Manage" }).first().click();
     await expect(page).toHaveURL(`/sites/${RIVERTON}/settings/domain`);
     await expect(
       page.getByRole("heading", { level: 1, name: "Custom domain" }),

@@ -541,6 +541,100 @@ export type Database = {
         };
         Relationships: [];
       };
+      client_links: {
+        Row: {
+          id: string;
+          site_id: string;
+          token: string;
+          name: string;
+          note: string | null;
+          pinned_element_id: string | null;
+          pinned_label: string | null;
+          show_prices: boolean;
+          services: Json;
+          currency: string;
+          hold_text: string | null;
+          hold_until: string | null;
+          active: boolean;
+          opens_count: number;
+          last_opened_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          site_id: string;
+          token: string;
+          name: string;
+          note?: string | null;
+          pinned_element_id?: string | null;
+          pinned_label?: string | null;
+          show_prices?: boolean;
+          services?: Json;
+          currency?: string;
+          hold_text?: string | null;
+          hold_until?: string | null;
+          active?: boolean;
+          opens_count?: number;
+          last_opened_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          site_id?: string;
+          token?: string;
+          name?: string;
+          note?: string | null;
+          pinned_element_id?: string | null;
+          pinned_label?: string | null;
+          show_prices?: boolean;
+          services?: Json;
+          currency?: string;
+          hold_text?: string | null;
+          hold_until?: string | null;
+          active?: boolean;
+          opens_count?: number;
+          last_opened_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_links_site_id_fkey";
+            columns: ["site_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_link_opens: {
+        Row: {
+          link_id: string;
+          day: string;
+          visitor_hash: string;
+        };
+        Insert: {
+          link_id: string;
+          day: string;
+          visitor_hash: string;
+        };
+        Update: {
+          link_id?: string;
+          day?: string;
+          visitor_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_link_opens_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: false;
+            referencedRelation: "client_links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       domain_detachments: {
         Row: {
           id: string;
@@ -733,6 +827,13 @@ export type Database = {
         Args: {
           p_site: string;
           p_owner: string;
+        };
+        Returns: boolean;
+      };
+      record_client_link_open: {
+        Args: {
+          link: string;
+          visitor: string;
         };
         Returns: boolean;
       };

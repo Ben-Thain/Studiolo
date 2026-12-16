@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/sites/site-shell";
 import { getAccountLine } from "@/lib/home/data";
+import { listClientLinks } from "@/app/(app)/sites/[siteId]/actions/client-links";
+import { clientLinkUrl } from "@/lib/client-links/urls";
+import { getPublicEnv } from "@/lib/env";
 import { getSite, getSitePages, homePageOf } from "@/lib/sites/data";
 
 // The site shell for the site areas. Preview lives outside this route group
@@ -21,6 +24,36 @@ export default async function SiteLayout({
   ]);
   const home = homePageOf(pages);
   if (!home) notFound();
+  const env = getPublicEnv();
+  const linkRows =
+    site.status === "live"
+      ? (await listClientLinks(siteId)).map((row) => ({
+          id: row.id,
+          name: row.name,
+          token: row.token,
+          url: clientLinkUrl({
+            slug: site.slug,
+            token: row.token,
+            canonicalHost:
+              site.domain?.status === "connected" ? site.domain.hostname : null,
+            appOrigin: env.NEXT_PUBLIC_APP_URL,
+          }),
+          note: row.note,
+          active: row.active,
+          opens_count: row.opens_count,
+          last_opened_at: row.last_opened_at,
+          show_prices: row.show_prices,
+          pinned_label: row.pinned_label,
+          pinned_element_id: row.pinned_element_id,
+          hold_text: row.hold_text,
+          hold_until: row.hold_until,
+          services: (row.services ?? []) as {
+            name: string;
+            line?: string;
+            price: number;
+          }[],
+        }))
+      : [];
   return (
     <SiteShell
       site={{
@@ -33,6 +66,7 @@ export default async function SiteLayout({
         studioloAddress: site.studioloAddress,
         domain: site.domain,
         lastPublishedAt: site.lastPublishedAt,
+        clientLinks: linkRows,
       }}
       pages={pages.map(({ id, title }) => ({ id, title }))}
       homePageId={home.id}
