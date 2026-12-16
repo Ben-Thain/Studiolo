@@ -4,11 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ClientLinkNoteBand } from "@/components/client-links/client-link-note-band";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
-import {
-  addressUrl,
-  canonicalAddress,
-  studioloCreditHref,
-} from "@/lib/addresses";
+import { studioloCreditHref } from "@/lib/addresses";
 import { applyPinnedProject } from "@/lib/client-links/pin";
 import { maybeRecordClientLinkOpen } from "@/lib/client-links/count-open";
 import { isClientLinkToken } from "@/lib/client-links/token";
@@ -19,7 +15,11 @@ import {
   liveBasePath,
 } from "@/lib/publish/live-metadata";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
-import { livePublicMetadata } from "@/lib/publish/live-public-page";
+import {
+  canonicalHref,
+  livePublicMetadata,
+  metadataBaseFor,
+} from "@/lib/publish/live-public-page";
 import {
   BASE_PATH_HEADER,
   CLIENT_HOST_HEADER,
@@ -49,6 +49,7 @@ async function requestContext(slug: string) {
     ?.split(":")[0]
     ?.trim();
   let tenant = requestHeaders.get(TENANT_HEADER) === "1";
+  let resolvedSlug: string | null = null;
   let resolvedCanonical: string | null = null;
   if (clientHost) {
     const lookup = resolveHostLookupKey(clientHost, env);
@@ -56,6 +57,7 @@ async function requestContext(slug: string) {
       const resolved = await resolveHost(lookup);
       if (resolved?.slug === slug) {
         tenant = true;
+        resolvedSlug = resolved.slug;
         resolvedCanonical = resolved.canonicalHost;
       }
     }
@@ -65,7 +67,13 @@ async function requestContext(slug: string) {
   const basePath = tenant
     ? ""
     : (middlewareBasePath ?? liveBasePath(onAppHost, tenant, slug));
-  return { requestHeaders, basePath, onAppHost, resolvedCanonical };
+  return {
+    requestHeaders,
+    basePath,
+    onAppHost,
+    resolvedSlug,
+    resolvedCanonical,
+  };
 }
 
 export async function clientLinkMetadata(
@@ -81,22 +89,36 @@ export async function clientLinkMetadata(
   if (!live || (live.passwordEnabled && !unlockedProtected)) {
     return { title: "Not found", robots: { index: false, follow: false } };
   }
+  let connectedHost = live.canonicalHost;
+  if (!connectedHost) {
+    const admin = createAdminClient();
+    const { data: domain } = await admin
+      .from("domains")
+      .select("hostname")
+      .eq("site_id", live.siteId)
+      .eq("status", "connected")
+      .maybeSingle();
+    connectedHost = domain?.hostname ?? null;
+  }
   const base = await livePublicMetadata(slug, pathSegments, undefined);
   const path = publicPath(pathSegments);
   const ctx = await requestContext(slug);
-  let canonicalHost = canonicalHostForLive(live, slug, ctx.resolvedCanonical);
-  if (!canonicalHost && live.canonicalHost) canonicalHost = live.canonicalHost;
-  const address = canonicalAddress(
-    { slug },
-    canonicalHost ? { hostname: canonicalHost, status: "connected" } : null,
+  let canonicalHost = canonicalHostForLive(
+    live,
+    ctx.resolvedSlug,
+    ctx.resolvedCanonical,
   );
-  const publicRoot = addressUrl(address).replace(/\/$/, "");
-  const canonicalPath = path === "/" ? "" : path;
+  if (!canonicalHost && ctx.basePath === "" && connectedHost) {
+    canonicalHost = connectedHost;
+  }
+  const metadataHost = connectedHost ?? canonicalHost;
+  const metadataBase = metadataBaseFor(live, metadataHost);
   return {
     ...base,
+    metadataBase,
     robots: { index: false, follow: false, nocache: true, noarchive: true },
     alternates: {
-      canonical: `${publicRoot}${canonicalPath || "/"}`,
+      canonical: canonicalHref(metadataBase, path),
     },
   };
 }

@@ -36,13 +36,13 @@ function publicPath(segments: string[] | undefined): string {
   return `/${segments.join("/")}`;
 }
 
-function canonicalHref(base: URL, pagePath: string): string {
+export function canonicalHref(base: URL, pagePath: string): string {
   const root = base.href.endsWith("/") ? base.href.slice(0, -1) : base.href;
   if (pagePath === "/") return root;
   return `${root}${pagePath}`;
 }
 
-function metadataBaseFor(
+export function metadataBaseFor(
   live: NonNullable<Awaited<ReturnType<typeof getLiveSiteBySlug>>>,
   canonicalHost: string | null,
 ) {
