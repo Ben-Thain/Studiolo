@@ -14,6 +14,11 @@ import {
 import { readGateSecret } from "@/lib/publish/gate-secret";
 import { resolveSiteGate } from "@/lib/publish/gate-state";
 import { resolveHost } from "@/lib/publish/host-map";
+import {
+  applyClientLinkHeaders,
+  isClientLinkAppPath,
+  isClientLinkTenantPath,
+} from "@/lib/client-links/headers";
 import { applyPrivateNoStore } from "@/lib/publish/private-response";
 import { METHOD_HEADER } from "@/lib/publish/page-view";
 import {
@@ -71,6 +76,17 @@ function isVersionedMetaAsset(pathname: string): boolean {
 
 function privateNoStore(response: NextResponse, varyCookie = false) {
   applyPrivateNoStore(response.headers, { varyCookie });
+}
+
+function stampClientLink(
+  response: NextResponse,
+  pathname: string,
+  onAppHost: boolean,
+) {
+  if (onAppHost ? isClientLinkAppPath(pathname) : isClientLinkTenantPath(pathname)) {
+    applyClientLinkHeaders(response.headers);
+  }
+  return response;
 }
 
 function rscPreflightRedirect(
@@ -320,14 +336,18 @@ export async function middleware(request: NextRequest) {
           : rewriteToProtected(request, resolved, headers, extraPath);
         privateNoStore(response, true);
         applyLiveHtmlCache(request, response, resolved);
-        return response;
+        return stampClientLink(response, pathname, true);
       }
       const headers = tenantPass
         ? tenantLiveHeaders(request, resolved, clientHost)
         : liveRequestHeaders(request, { basePath: `/s/${slug}` });
       headers.set(SLUG_HEADER, slug);
       const nextPath = gateNextForRequest(request, slug, tenantPass);
-      return rewriteToGate(request, resolved, headers, nextPath);
+      return stampClientLink(
+        rewriteToGate(request, resolved, headers, nextPath),
+        pathname,
+        true,
+      );
     }
 
     if (tenantPass) {
@@ -345,7 +365,7 @@ export async function middleware(request: NextRequest) {
       basePath: `/s/${slug}`,
     });
     if (resolved) applyLiveHtmlCache(request, response, resolved);
-    return response;
+    return stampClientLink(response, pathname, true);
   }
 
   if (!onAppHost) {
@@ -386,10 +406,14 @@ export async function middleware(request: NextRequest) {
           : rewriteToProtected(request, resolved, headers, extra);
         privateNoStore(response, true);
         applyLiveHtmlCache(request, response, resolved);
-        return response;
+        return stampClientLink(response, pathname, false);
       }
       const nextPath = `${pathname}${search}`;
-      return rewriteToGate(request, resolved, headers, nextPath);
+      return stampClientLink(
+        rewriteToGate(request, resolved, headers, nextPath),
+        pathname,
+        false,
+      );
     }
 
     const url = request.nextUrl.clone();
@@ -398,7 +422,7 @@ export async function middleware(request: NextRequest) {
     const headers = tenantLiveHeaders(request, resolved, host);
     const response = NextResponse.rewrite(url, { request: { headers } });
     applyLiveHtmlCache(request, response, resolved);
-    return response;
+    return stampClientLink(response, pathname, false);
   }
 
   if (!isAppRoute(pathname)) return nextWithoutClientPath(request);

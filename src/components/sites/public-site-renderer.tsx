@@ -5,16 +5,20 @@ import {
 import type { SiteSnapshot } from "@/lib/publish/types";
 import { PublicSiteView } from "./public-site-view";
 
+import type { ClientLinkServiceRow } from "@/lib/client-links/types";
+
 export function PublicSiteRenderer({
   snapshot,
   pageId,
   basePath,
   creditHref,
+  services,
 }: {
   snapshot: SiteSnapshot;
   pageId: string;
   basePath: string;
   creditHref?: string;
+  services?: ClientLinkServiceRow[];
 }) {
   const page = snapshot.pages.find((item) => item.id === pageId);
   const sections = canvasSectionsForPage(snapshot, pageId);
@@ -37,6 +41,7 @@ export function PublicSiteRenderer({
       pageTitle={page?.title ?? snapshot.name}
       basePath={basePath}
       creditHref={creditHref}
+      services={services}
     />
   );
 }
