@@ -83,7 +83,9 @@ function stampClientLink(
   pathname: string,
   onAppHost: boolean,
 ) {
-  if (onAppHost ? isClientLinkAppPath(pathname) : isClientLinkTenantPath(pathname)) {
+  if (
+    onAppHost ? isClientLinkAppPath(pathname) : isClientLinkTenantPath(pathname)
+  ) {
     applyClientLinkHeaders(response.headers);
   }
   return response;

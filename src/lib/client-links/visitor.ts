@@ -11,9 +11,13 @@ export function visitorHash(input: {
   day: string;
   salt: string;
 }): string {
-  const payload = [input.salt, input.day, input.linkId, input.ip, input.ua].join(
-    "|",
-  );
+  const payload = [
+    input.salt,
+    input.day,
+    input.linkId,
+    input.ip,
+    input.ua,
+  ].join("|");
   return createHash("sha256").update(payload).digest("hex");
 }
 

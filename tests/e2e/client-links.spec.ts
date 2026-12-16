@@ -22,18 +22,25 @@ test("name-only client link opens with note band and privacy headers", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, uniqueEmail("cl"));
   await page.getByRole("radio", { name: "Still, Photographer" }).click();
-  await page.getByRole("textbox", { name: "Site name" }).fill("Client Link Site");
+  await page
+    .getByRole("textbox", { name: "Site name" })
+    .fill("Client Link Site");
   await page.getByRole("button", { name: "Create site" }).click();
   await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}`), {
     timeout: 60_000,
   });
-  await page.getByRole("button", { name: "Publish", exact: true }).first().click();
+  await page
+    .getByRole("button", { name: "Publish", exact: true })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(dialog.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
   });
-  await dialog.getByRole("button", { name: "Make a link for a client" }).click();
+  await dialog
+    .getByRole("button", { name: "Make a link for a client" })
+    .click();
   await dialog.getByLabel("Who’s it for?").fill("Acme Studio");
   await dialog.getByRole("button", { name: "Create link" }).click();
   const privateField = dialog.getByRole("textbox", { name: "Private link" });
@@ -52,7 +59,9 @@ test("name-only client link opens with note band and privacy headers", async ({
   expect(cache1).toContain("private");
   expect(head1.headers()["x-robots-tag"]).toContain("noindex");
 
-  await page.goto(`/sites/${(await page.url()).split("/")[4]}/settings/client-links`);
+  await page.goto(
+    `/sites/${(await page.url()).split("/")[4]}/settings/client-links`,
+  );
   await expect(page.getByText("Opened once")).toBeVisible({ timeout: 30_000 });
 
   await guest.close();

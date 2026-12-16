@@ -3,19 +3,23 @@ import { unstable_noStore as noStore } from "next/cache";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ClientLinkNoteBand } from "@/components/client-links/client-link-note-band";
-import { ClientLinkServices } from "@/components/client-links/client-link-services";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
-import { addressUrl, canonicalAddress, studioloCreditHref } from "@/lib/addresses";
+import {
+  addressUrl,
+  canonicalAddress,
+  studioloCreditHref,
+} from "@/lib/addresses";
 import { applyPinnedProject } from "@/lib/client-links/pin";
 import { maybeRecordClientLinkOpen } from "@/lib/client-links/count-open";
 import { isClientLinkToken } from "@/lib/client-links/token";
 import type { ClientLinkServiceRow } from "@/lib/client-links/types";
 import { getPublicEnv } from "@/lib/env";
-import { canonicalHostForLive, liveBasePath } from "@/lib/publish/live-metadata";
-import { getLiveSiteBySlug } from "@/lib/publish/live-site";
 import {
-  livePublicMetadata,
-} from "@/lib/publish/live-public-page";
+  canonicalHostForLive,
+  liveBasePath,
+} from "@/lib/publish/live-metadata";
+import { getLiveSiteBySlug } from "@/lib/publish/live-site";
+import { livePublicMetadata } from "@/lib/publish/live-public-page";
 import {
   BASE_PATH_HEADER,
   CLIENT_HOST_HEADER,
@@ -157,7 +161,9 @@ export async function renderClientLinkPage({
     unlocked: gateUnlocked,
   });
 
-  const services = (link.show_prices ? link.services : []) as ClientLinkServiceRow[];
+  const services = (
+    link.show_prices ? link.services : []
+  ) as ClientLinkServiceRow[];
 
   return (
     <>

@@ -19,8 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type ClientLinkActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string };
+  { ok: true; data: T } | { ok: false; code: string };
 
 async function ownedLiveSite(siteId: string) {
   const user = await requireUser();
@@ -77,7 +76,8 @@ export async function createClientLink(
   const validated = validateClientLinkInput(input, ctx.snapshot);
   if (!validated.success) {
     const msg = validated.error.issues[0]?.message;
-    if (msg === "services_required") return { ok: false, code: "services_required" };
+    if (msg === "services_required")
+      return { ok: false, code: "services_required" };
     return { ok: false, code: "invalid" };
   }
   const data = validated.data;
@@ -103,8 +103,8 @@ export async function createClientLink(
   if (allowed !== true) return { ok: false, code: "rate_limited" };
 
   const pinnedLabel = data.pinnedElementId
-    ? listProjects(ctx.snapshot).find((p) => p.id === data.pinnedElementId)?.label ??
-      null
+    ? (listProjects(ctx.snapshot).find((p) => p.id === data.pinnedElementId)
+        ?.label ?? null)
     : null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -169,8 +169,8 @@ export async function updateClientLink(
   if (!validated.success) return { ok: false, code: "invalid" };
   const data = validated.data;
   const pinnedLabel = data.pinnedElementId
-    ? listProjects(ctx.snapshot).find((p) => p.id === data.pinnedElementId)?.label ??
-      null
+    ? (listProjects(ctx.snapshot).find((p) => p.id === data.pinnedElementId)
+        ?.label ?? null)
     : null;
   const { error } = await admin
     .from("client_links")

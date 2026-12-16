@@ -24,7 +24,9 @@ export function ClientLinkNoteBand({
           {CLIENT_COPY.forName(name)}
         </p>
         {note ? (
-          <p className="mt-1 max-w-[760px] text-base leading-6 text-ink">{note}</p>
+          <p className="mt-1 max-w-[760px] text-base leading-6 text-ink">
+            {note}
+          </p>
         ) : null}
         {hold ? (
           <p className="mt-2 text-sm leading-5 text-ink-2 md:mt-2 md:mt-2 max-md:mt-3">

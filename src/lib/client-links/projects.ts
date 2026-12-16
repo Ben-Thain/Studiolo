@@ -5,7 +5,10 @@ const ROW_GAP = 8;
 
 type LayoutBox = GridBox & { hidden: boolean };
 
-function layoutOf(el: SnapshotElement, layout: "desktop" | "mobile"): LayoutBox | null {
+function layoutOf(
+  el: SnapshotElement,
+  layout: "desktop" | "mobile",
+): LayoutBox | null {
   const box = el[layout];
   if (!box || box.hidden) return null;
   return box;
@@ -29,7 +32,9 @@ export function groupBands(
 ): SnapshotElement[][] {
   const visible = images
     .map((el) => ({ el, box: layoutOf(el, layout) }))
-    .filter((item): item is { el: SnapshotElement; box: LayoutBox } => !!item.box)
+    .filter(
+      (item): item is { el: SnapshotElement; box: LayoutBox } => !!item.box,
+    )
     .sort((a, b) => a.box.row - b.box.row || a.box.col - b.box.col);
 
   const bands: SnapshotElement[][] = [];
@@ -92,7 +97,9 @@ function captionForBand(
   const texts = home.elements
     .filter((el) => el.type === "text")
     .map((el) => ({ el, box: layoutOf(el, layout) }))
-    .filter((item): item is { el: SnapshotElement; box: LayoutBox } => !!item.box)
+    .filter(
+      (item): item is { el: SnapshotElement; box: LayoutBox } => !!item.box,
+    )
     .filter(
       ({ el: textEl, box }) =>
         textEl.sectionId === sectionId &&
@@ -109,7 +116,9 @@ function captionForBand(
   return band[0]?.name ?? "Project";
 }
 
-export function listProjects(snapshot: SiteSnapshot): { id: string; label: string }[] {
+export function listProjects(
+  snapshot: SiteSnapshot,
+): { id: string; label: string }[] {
   const home = snapshot.pages.find((p) => p.isHome);
   if (!home) return [];
   const images = imageElements(home);

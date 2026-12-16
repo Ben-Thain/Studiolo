@@ -18,7 +18,7 @@ function bandBlockIds(
 ): Set<string> {
   const ids = new Set(band.map((el) => el.id));
   let end = 0;
-  let sectionId = band[0]!.sectionId;
+  const sectionId = band[0]!.sectionId;
   let minCol = Infinity;
   let maxCol = -Infinity;
   for (const el of band) {
@@ -33,14 +33,23 @@ function bandBlockIds(
     const box = layoutBox(el, layout);
     if (!box) continue;
     if (el.sectionId !== sectionId) continue;
-    if (box.row >= end && box.row <= end + ROW_GAP && box.col >= minCol && box.col < maxCol) {
+    if (
+      box.row >= end &&
+      box.row <= end + ROW_GAP &&
+      box.col >= minCol &&
+      box.col < maxCol
+    ) {
       ids.add(el.id);
     }
   }
   return ids;
 }
 
-function sectionTop(elements: SnapshotElement[], sectionId: string, layout: Layout) {
+function sectionTop(
+  elements: SnapshotElement[],
+  sectionId: string,
+  layout: Layout,
+) {
   return elements.reduce((min, el) => {
     if (el.sectionId !== sectionId) return min;
     const box = layoutBox(el, layout);
@@ -49,7 +58,11 @@ function sectionTop(elements: SnapshotElement[], sectionId: string, layout: Layo
   }, Infinity);
 }
 
-function blockHeight(elements: SnapshotElement[], ids: Set<string>, layout: Layout) {
+function blockHeight(
+  elements: SnapshotElement[],
+  ids: Set<string>,
+  layout: Layout,
+) {
   let start = Infinity;
   let end = -Infinity;
   for (const el of elements) {

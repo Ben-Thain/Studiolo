@@ -27,7 +27,11 @@ function buildSchema(allowPastHold: boolean) {
       if (data.note !== undefined && data.note.length > 0) {
         const collapsed = collapseNote(data.note);
         if (collapsed.length > 140) {
-          ctx.addIssue({ code: "custom", message: "note_too_long", path: ["note"] });
+          ctx.addIssue({
+            code: "custom",
+            message: "note_too_long",
+            path: ["note"],
+          });
         }
       }
       const rows = data.services.filter((s) => s.name.trim().length > 0);
@@ -41,12 +45,20 @@ function buildSchema(allowPastHold: boolean) {
       const hasHoldText = (data.holdText?.trim().length ?? 0) > 0;
       const hasHoldUntil = (data.holdUntil?.trim().length ?? 0) > 0;
       if (hasHoldText !== hasHoldUntil) {
-        ctx.addIssue({ code: "custom", message: "hold_pair", path: ["holdUntil"] });
+        ctx.addIssue({
+          code: "custom",
+          message: "hold_pair",
+          path: ["holdUntil"],
+        });
       }
       if (!allowPastHold && hasHoldUntil && data.holdUntil) {
         const today = new Date().toISOString().slice(0, 10);
         if (data.holdUntil < today) {
-          ctx.addIssue({ code: "custom", message: "hold_past", path: ["holdUntil"] });
+          ctx.addIssue({
+            code: "custom",
+            message: "hold_past",
+            path: ["holdUntil"],
+          });
         }
       }
     });

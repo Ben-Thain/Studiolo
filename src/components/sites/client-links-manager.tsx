@@ -93,12 +93,21 @@ export function ClientLinksManager({
         <Dialog
           open={open}
           onClose={() => setOpen(false)}
-          title={readyUrl ? CLIENT_COPY.readyTitle(readyName) : CLIENT_COPY.dialogTitleNew}
+          title={
+            readyUrl
+              ? CLIENT_COPY.readyTitle(readyName)
+              : CLIENT_COPY.dialogTitleNew
+          }
           lead={CLIENT_COPY.dialogSub(siteName)}
           actions={
             readyUrl ? (
               <>
-                <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
                   {CLIENT_COPY.done}
                 </Button>
                 <Button
@@ -115,7 +124,12 @@ export function ClientLinksManager({
               </>
             ) : (
               <>
-                <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
                   {CLIENT_COPY.cancel}
                 </Button>
                 <Button type="button" size="sm" onClick={() => void onCreate()}>
@@ -131,10 +145,16 @@ export function ClientLinksManager({
             </Field>
           ) : (
             <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
             </Field>
           )}
-          <p className="mt-4 text-xs leading-4 text-ink-3">{CLIENT_COPY.privacy}</p>
+          <p className="mt-4 text-xs leading-4 text-ink-3">
+            {CLIENT_COPY.privacy}
+          </p>
         </Dialog>
       </>
     );
@@ -181,7 +201,12 @@ export function ClientLinksManager({
           lead={CLIENT_COPY.dialogSub(siteName)}
           actions={
             <>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setOpen(false)}
+              >
                 {CLIENT_COPY.cancel}
               </Button>
               <Button type="button" size="sm" onClick={() => void onCreate()}>
@@ -201,8 +226,12 @@ export function ClientLinksManager({
   if (!links.length) {
     return (
       <div className="border-t border-line px-0 py-6">
-        <p className="text-sm leading-5 font-medium text-ink">{CLIENT_COPY.emptyTitle}</p>
-        <p className="mt-1 max-w-[520px] text-sm leading-5 text-ink-3">{CLIENT_COPY.emptyBody}</p>
+        <p className="text-sm leading-5 font-medium text-ink">
+          {CLIENT_COPY.emptyTitle}
+        </p>
+        <p className="mt-1 max-w-[520px] text-sm leading-5 text-ink-3">
+          {CLIENT_COPY.emptyBody}
+        </p>
         <Button
           type="button"
           className="mt-5"
@@ -211,7 +240,9 @@ export function ClientLinksManager({
         >
           + {CLIENT_COPY.makeLinkButton}
         </Button>
-        <p className="mt-4 text-xs leading-4 text-ink-3">{CLIENT_COPY.privacy}</p>
+        <p className="mt-4 text-xs leading-4 text-ink-3">
+          {CLIENT_COPY.privacy}
+        </p>
         <Dialog
           open={open}
           onClose={() => setOpen(false)}
@@ -219,7 +250,12 @@ export function ClientLinksManager({
           lead={CLIENT_COPY.dialogSub(siteName)}
           actions={
             <>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setOpen(false)}
+              >
                 {CLIENT_COPY.cancel}
               </Button>
               <Button type="button" size="sm" onClick={() => void onCreate()}>
@@ -242,7 +278,9 @@ export function ClientLinksManager({
         <thead>
           <tr className="h-10 border-b border-line text-left text-xs leading-4 text-ink-3">
             <th className="font-normal">{CLIENT_COPY.columnFor}</th>
-            <th className="w-[232px] font-normal">{CLIENT_COPY.columnOpened}</th>
+            <th className="w-[232px] font-normal">
+              {CLIENT_COPY.columnOpened}
+            </th>
             <th className="w-[128px] text-right font-normal" />
           </tr>
         </thead>
@@ -259,7 +297,9 @@ export function ClientLinksManager({
                   {extrasLine(link, today)}
                 </p>
               </td>
-              <td className={`py-3 text-sm tabular-nums ${link.active ? "text-ink-2" : "text-ink-3"}`}>
+              <td
+                className={`py-3 text-sm tabular-nums ${link.active ? "text-ink-2" : "text-ink-3"}`}
+              >
                 {openedLine(link.opens_count, link.last_opened_at)}
               </td>
               <td className="py-3 text-right align-top">
@@ -271,7 +311,10 @@ export function ClientLinksManager({
                     disabled={!link.active}
                     onClick={async () => {
                       await navigator.clipboard.writeText(link.url);
-                      toast({ message: CLIENT_COPY.linkCopied, region: "site" });
+                      toast({
+                        message: CLIENT_COPY.linkCopied,
+                        region: "site",
+                      });
                     }}
                   >
                     <Icon name="copy" size={14} />
@@ -299,11 +342,20 @@ export function ClientLinksManager({
                       },
                       {
                         id: "toggle",
-                        label: link.active ? CLIENT_COPY.turnOff : CLIENT_COPY.turnOn,
+                        label: link.active
+                          ? CLIENT_COPY.turnOff
+                          : CLIENT_COPY.turnOn,
                         onSelect: async () => {
-                          const result = await setClientLinkActive(siteId, link.id, !link.active);
+                          const result = await setClientLinkActive(
+                            siteId,
+                            link.id,
+                            !link.active,
+                          );
                           if (!result.ok) {
-                            toast({ message: CLIENT_COPY.saveFailed, region: "site" });
+                            toast({
+                              message: CLIENT_COPY.saveFailed,
+                              region: "site",
+                            });
                             return;
                           }
                           toast({
@@ -322,12 +374,21 @@ export function ClientLinksManager({
                               label: CLIENT_COPY.delete,
                               destructive: true,
                               onSelect: async () => {
-                                const result = await deleteClientLink(siteId, link.id);
+                                const result = await deleteClientLink(
+                                  siteId,
+                                  link.id,
+                                );
                                 if (!result.ok) {
-                                  toast({ message: CLIENT_COPY.saveFailed, region: "site" });
+                                  toast({
+                                    message: CLIENT_COPY.saveFailed,
+                                    region: "site",
+                                  });
                                   return;
                                 }
-                                toast({ message: CLIENT_COPY.linkDeleted, region: "site" });
+                                toast({
+                                  message: CLIENT_COPY.linkDeleted,
+                                  region: "site",
+                                });
                                 router.refresh();
                               },
                             },
@@ -349,7 +410,12 @@ export function ClientLinksManager({
         lead={CLIENT_COPY.dialogSub(siteName)}
         actions={
           <>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setOpen(false)}
+            >
               {CLIENT_COPY.cancel}
             </Button>
             <Button
@@ -380,16 +446,20 @@ export function ClientLinksManager({
             <Field label={CLIENT_COPY.whoLabel}>
               <Input
                 value={editing.name}
-                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                onChange={(e) =>
+                  setEditing({ ...editing, name: e.target.value })
+                }
               />
             </Field>
             <div className="mt-4">
-            <Field label={CLIENT_COPY.noteRow}>
-              <Textarea
-                value={editing.note ?? ""}
-                onChange={(e) => setEditing({ ...editing, note: e.target.value })}
-              />
-            </Field>
+              <Field label={CLIENT_COPY.noteRow}>
+                <Textarea
+                  value={editing.note ?? ""}
+                  onChange={(e) =>
+                    setEditing({ ...editing, note: e.target.value })
+                  }
+                />
+              </Field>
             </div>
           </>
         ) : null}
@@ -398,6 +468,10 @@ export function ClientLinksManager({
   );
 }
 
-function PublishClientLinksSection({ children }: { children: React.ReactNode }) {
+function PublishClientLinksSection({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return <div className="border-t border-line">{children}</div>;
 }

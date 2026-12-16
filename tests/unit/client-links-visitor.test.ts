@@ -34,7 +34,10 @@ describe("isCountableRequest", () => {
   it("rejects bots and HEAD", () => {
     expect(
       isCountableRequest(
-        new Headers({ "user-agent": "Twitterbot/1.0", "x-studiolo-method": "GET" }),
+        new Headers({
+          "user-agent": "Twitterbot/1.0",
+          "x-studiolo-method": "GET",
+        }),
       ),
     ).toBe(false);
     expect(

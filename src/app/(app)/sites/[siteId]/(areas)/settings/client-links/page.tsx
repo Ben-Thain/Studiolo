@@ -31,7 +31,11 @@ export default async function ClientLinksSettingsPage({
       canonicalHost: canonical,
       appOrigin,
     }),
-    services: (row.services ?? []) as { name: string; line?: string; price: number }[],
+    services: (row.services ?? []) as {
+      name: string;
+      line?: string;
+      price: number;
+    }[],
   }));
 
   return (

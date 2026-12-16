@@ -21,7 +21,10 @@ export async function maybeRecordClientLinkOpen(input: {
   const requestHeaders = await headers();
   if (!isCountableRequest(requestHeaders)) return;
   if (input.passwordEnabled && !input.unlocked) return;
-  if (requestHeaders.get(GATE_UNLOCKED_HEADER) !== "1" && input.passwordEnabled) {
+  if (
+    requestHeaders.get(GATE_UNLOCKED_HEADER) !== "1" &&
+    input.passwordEnabled
+  ) {
     return;
   }
   try {
@@ -42,7 +45,10 @@ export async function maybeRecordClientLinkOpen(input: {
   });
   try {
     const admin = createAdminClient();
-    await admin.rpc("record_client_link_open", { link: input.linkId, visitor: hash });
+    await admin.rpc("record_client_link_open", {
+      link: input.linkId,
+      visitor: hash,
+    });
   } catch {
     /* best effort */
   }

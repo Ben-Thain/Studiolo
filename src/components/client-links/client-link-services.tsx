@@ -27,7 +27,9 @@ export function ClientLinkServices({
                 {row.name}
               </p>
               {row.line ? (
-                <p className="mt-1 text-sm leading-[22px] text-ink-3">{row.line}</p>
+                <p className="mt-1 text-sm leading-[22px] text-ink-3">
+                  {row.line}
+                </p>
               ) : null}
             </div>
             <p className="shrink-0 text-base leading-6 font-normal tabular-nums text-ink md:text-lg md:leading-[26px]">
