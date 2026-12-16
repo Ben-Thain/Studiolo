@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { clientLinkErrorMessage } from "@/lib/client-links/errors";
 import { CLIENT_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
+import { ClientLinkTitleIcon } from "./client-link-title-icon";
 
 export type ClientLinkProjectOption = { id: string; label: string };
 
@@ -278,7 +279,7 @@ function ClientLinkFormBody({
                     "grid gap-2",
                     phone
                       ? "grid-cols-1"
-                      : "grid-cols-[1fr_1fr_120px_32px] items-center",
+                      : "grid-cols-[1fr_1fr_1fr_32px] items-center",
                   )}
                 >
                   <Input
@@ -297,14 +298,14 @@ function ClientLinkFormBody({
                       updateService(index, { line: e.target.value })
                     }
                   />
-                  <div
-                    className={cn("flex items-center gap-1", phone && "w-full")}
-                  >
-                    <span className="shrink-0 text-sm text-ink-3">from £</span>
+                  <div className="relative min-w-0">
+                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-ink-3">
+                      from £
+                    </span>
                     <Input
                       inputMode="numeric"
                       value={row.price}
-                      className={cn(fieldH, "tabular-nums")}
+                      className={cn(fieldH, "tabular-nums pl-[4.25rem]")}
                       onChange={(e) =>
                         updateService(index, {
                           price: e.target.value.replace(/[^\d]/g, ""),
@@ -596,11 +597,15 @@ function ClientLinkFormDialogMounted({
     if (refresh) onSaved?.();
   }
 
-  const title = readyUrl
-    ? CLIENT_COPY.readyTitle(readyName)
-    : mode === "edit"
-      ? CLIENT_COPY.dialogTitleEdit
-      : CLIENT_COPY.dialogTitleNew;
+  const title = readyUrl ? (
+    <ClientLinkTitleIcon>
+      {CLIENT_COPY.readyTitle(readyName)}
+    </ClientLinkTitleIcon>
+  ) : mode === "edit" ? (
+    CLIENT_COPY.dialogTitleEdit
+  ) : (
+    CLIENT_COPY.dialogTitleNew
+  );
   const lead = readyUrl
     ? CLIENT_COPY.readySub
     : CLIENT_COPY.dialogSub(siteName);
@@ -608,7 +613,21 @@ function ClientLinkFormDialogMounted({
   const readyBody = readyUrl ? (
     <>
       <Field label={CLIENT_COPY.privateLink}>
-        <Input readOnly value={readyUrl} className="tabular-nums" />
+        {narrow ? (
+          <p
+            data-testid="client-link-ready-url"
+            className="break-all text-base leading-6 tabular-nums text-ink"
+          >
+            {readyUrl}
+          </p>
+        ) : (
+          <Input
+            readOnly
+            value={readyUrl}
+            data-testid="client-link-ready-url"
+            className="tabular-nums"
+          />
+        )}
       </Field>
       <p className="mt-4 text-xs leading-4 text-ink-3">
         {CLIENT_COPY.readyHint}
