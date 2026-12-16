@@ -72,7 +72,6 @@ export function ClientLinksManager({
     setReadyUrl(result.data.url);
     setReadyName(name.trim());
     setName("");
-    router.refresh();
   }
 
   if (trigger === "header") {
@@ -92,7 +91,11 @@ export function ClientLinksManager({
         </Button>
         <Dialog
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            if (readyUrl) router.refresh();
+            setReadyUrl(null);
+          }}
           title={
             readyUrl
               ? CLIENT_COPY.readyTitle(readyName)
@@ -196,28 +199,66 @@ export function ClientLinksManager({
         ) : null}
         <Dialog
           open={open}
-          onClose={() => setOpen(false)}
-          title={CLIENT_COPY.dialogTitleNew}
+          onClose={() => {
+            setOpen(false);
+            if (readyUrl) router.refresh();
+            setReadyUrl(null);
+          }}
+          title={
+            readyUrl
+              ? CLIENT_COPY.readyTitle(readyName)
+              : CLIENT_COPY.dialogTitleNew
+          }
           lead={CLIENT_COPY.dialogSub(siteName)}
           actions={
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setOpen(false)}
-              >
-                {CLIENT_COPY.cancel}
-              </Button>
-              <Button type="button" size="sm" onClick={() => void onCreate()}>
-                {CLIENT_COPY.create}
-              </Button>
-            </>
+            readyUrl ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
+                  {CLIENT_COPY.done}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(readyUrl);
+                    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
+                  }}
+                >
+                  <Icon name="copy" size={16} />
+                  {CLIENT_COPY.copyLink}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
+                  {CLIENT_COPY.cancel}
+                </Button>
+                <Button type="button" size="sm" onClick={() => void onCreate()}>
+                  {CLIENT_COPY.create}
+                </Button>
+              </>
+            )
           }
         >
-          <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
+          {readyUrl ? (
+            <Field label={CLIENT_COPY.privateLink}>
+              <Input readOnly value={readyUrl} className="tabular-nums" />
+            </Field>
+          ) : (
+            <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          )}
         </Dialog>
       </PublishClientLinksSection>
     );
@@ -245,28 +286,65 @@ export function ClientLinksManager({
         </p>
         <Dialog
           open={open}
-          onClose={() => setOpen(false)}
-          title={CLIENT_COPY.dialogTitleNew}
+          onClose={() => {
+            setOpen(false);
+            if (readyUrl) router.refresh();
+            setReadyUrl(null);
+          }}
+          title={
+            readyUrl
+              ? CLIENT_COPY.readyTitle(readyName)
+              : CLIENT_COPY.dialogTitleNew
+          }
           lead={CLIENT_COPY.dialogSub(siteName)}
           actions={
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setOpen(false)}
-              >
-                {CLIENT_COPY.cancel}
-              </Button>
-              <Button type="button" size="sm" onClick={() => void onCreate()}>
-                {CLIENT_COPY.create}
-              </Button>
-            </>
+            readyUrl ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
+                  {CLIENT_COPY.done}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(readyUrl);
+                    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
+                  }}
+                >
+                  {CLIENT_COPY.copyLink}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpen(false)}
+                >
+                  {CLIENT_COPY.cancel}
+                </Button>
+                <Button type="button" size="sm" onClick={() => void onCreate()}>
+                  {CLIENT_COPY.create}
+                </Button>
+              </>
+            )
           }
         >
-          <Field label={CLIENT_COPY.whoLabel}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
+          {readyUrl ? (
+            <Field label={CLIENT_COPY.privateLink}>
+              <Input readOnly value={readyUrl} className="tabular-nums" />
+            </Field>
+          ) : (
+            <Field label={CLIENT_COPY.whoLabel}>
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          )}
         </Dialog>
       </div>
     );

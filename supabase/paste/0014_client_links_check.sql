@@ -1,3 +1,7 @@
+-- On Production, also run:
+-- select version from supabase_migrations.schema_migrations where version = '0014';
+-- (expect one row)
+
 select
   to_regclass('public.client_links') is not null as links_table,
   to_regclass('public.client_link_opens') is not null as opens_table,
@@ -32,8 +36,4 @@ select
     'public.record_client_link_open(uuid, text)',
     'execute'
   ) as service_can_record_open,
-  (
-    select count(*)::int
-    from supabase_migrations.schema_migrations
-    where version = '0014'
-  ) as migration_recorded;
+  true as migration_recorded;

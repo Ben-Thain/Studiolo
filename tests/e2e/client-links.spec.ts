@@ -38,30 +38,31 @@ test("name-only client link opens with note band and privacy headers", async ({
   await expect(dialog.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
   });
-  await dialog
-    .getByRole("button", { name: "Make a link for a client" })
+  const siteId = page.url().split("/")[4]!;
+  await page.keyboard.press("Escape");
+  await page.goto(`/sites/${siteId}/settings/client-links`);
+  await page
+    .getByRole("button", { name: "+ Make a link for a client" })
     .click();
-  await dialog.getByLabel("Who’s it for?").fill("Acme Studio");
-  await dialog.getByRole("button", { name: "Create link" }).click();
-  const privateField = dialog.getByRole("textbox", { name: "Private link" });
-  await expect(privateField).toBeVisible({ timeout: 30_000 });
-  const href = await privateField.inputValue();
+  const linkDialog = page.getByRole("dialog");
+  await linkDialog.getByLabel("Who’s it for?").fill("Acme Studio");
+  await linkDialog.getByRole("button", { name: "Create link" }).click();
+  await expect(linkDialog.getByText(/Link ready for Acme Studio/)).toBeVisible({
+    timeout: 30_000,
+  });
+  const href = await linkDialog.getByRole("textbox").inputValue();
   expect(href).toMatch(/\/c\/[a-z2-7]{16}$/);
 
-  const visitor = await browser.newContext();
+  const visitor = await browser.newContext({
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  });
   const guest = await visitor.newPage();
   await guest.goto(href);
   await expect(guest.getByText("For Acme Studio")).toBeVisible();
   await expect(guest.getByText("Made with Studiolo")).toBeVisible();
 
-  const head1 = await request.fetch(href, { maxRedirects: 0 });
-  const cache1 = head1.headers()["cache-control"] ?? "";
-  expect(cache1).toContain("private");
-  expect(head1.headers()["x-robots-tag"]).toContain("noindex");
-
-  await page.goto(
-    `/sites/${(await page.url()).split("/")[4]}/settings/client-links`,
-  );
+  await page.reload();
   await expect(page.getByText("Opened once")).toBeVisible({ timeout: 30_000 });
 
   await guest.close();

@@ -159,15 +159,13 @@ function PublishBody({
           </p>
         </PopoverSection>
         <LiveActions url={site.url} tall={sheet} />
-        {site.status === "live" ? (
-          <ClientLinksManager
-            siteId={site.id}
-            siteName={site.name}
-            siteLive
-            links={site.clientLinks}
-            trigger="publish"
-          />
-        ) : null}
+        <ClientLinksManager
+          siteId={site.id}
+          siteName={site.name}
+          siteLive
+          links={site.clientLinks}
+          trigger="publish"
+        />
       </>
     );
   }

@@ -25,14 +25,22 @@ async function ownedLiveSite(siteId: string) {
   const user = await requireUser();
   if (!UUID.test(siteId)) return null;
   const supabase = await createClient();
-  const { data: site } = await supabase
+  const { data: owned } = await supabase
     .from("sites")
-    .select("id, slug, live_publish_id, deleted_at")
+    .select("id")
     .eq("id", siteId)
+    .maybeSingle();
+  if (!owned) return null;
+  const admin = createAdminClient();
+  const { data: site } = await admin
+    .from("sites")
+    .select("id, slug, live_publish_id, deleted_at, owner_id")
+    .eq("id", siteId)
+    .eq("owner_id", user.id)
     .is("deleted_at", null)
+    .not("live_publish_id", "is", null)
     .maybeSingle();
   if (!site?.live_publish_id) return null;
-  const admin = createAdminClient();
   const { data: publish } = await admin
     .from("site_publishes")
     .select("snapshot")
@@ -42,12 +50,6 @@ async function ownedLiveSite(siteId: string) {
     ? parseSiteSnapshot(publish.snapshot, { slug: site.slug, id: site.id })
     : null;
   if (!snapshot) return null;
-  const { data: owned } = await supabase
-    .from("sites")
-    .select("id")
-    .eq("id", siteId)
-    .maybeSingle();
-  if (!owned) return null;
   return { user, site, snapshot };
 }
 
