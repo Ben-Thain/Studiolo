@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
+import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { openedLine, extrasLine } from "@/lib/client-links/copy-lines";
 import { CLIENT_COPY } from "@/lib/sites/copy";
@@ -55,6 +56,7 @@ export function ClientLinksManager({
   siteLive,
   links,
   trigger,
+  makeLinkHint,
 }: {
   siteId: string;
   siteName: string;
@@ -86,6 +88,7 @@ export function ClientLinksManager({
         <Button
           type="button"
           size="sm"
+          className="max-[899px]:hidden"
           disabled={!siteLive}
           onClick={openCreate}
         >
@@ -116,7 +119,7 @@ export function ClientLinksManager({
           <span>
             {CLIENT_COPY.makeLink}
             <span className="mt-1 block text-xs leading-4 text-ink-3">
-              {CLIENT_COPY.makeLinkHint}
+              {makeLinkHint ?? CLIENT_COPY.makeLinkHint}
             </span>
           </span>
           <Icon name="chevron-right" size={16} className="text-ink-2" />
@@ -179,7 +182,15 @@ export function ClientLinksManager({
 
   return (
     <>
-      <table className="w-full max-w-[944px] border-collapse">
+      <Button
+        type="button"
+        className="mb-4 h-12 w-full min-[900px]:hidden"
+        disabled={!siteLive}
+        onClick={openCreate}
+      >
+        + {CLIENT_COPY.newLink}
+      </Button>
+      <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
         <thead>
           <tr className="h-10 border-b border-line text-left text-xs leading-4 text-ink-3">
             <th className="font-normal">{CLIENT_COPY.columnFor}</th>
@@ -208,85 +219,54 @@ export function ClientLinksManager({
                 {openedLine(link.opens_count, link.last_opened_at)}
               </td>
               <td className="py-3 text-right align-top">
-                <div className="inline-flex items-center justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={!link.active}
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(link.url);
-                      toast({
-                        message: CLIENT_COPY.linkCopied,
-                        region: "site",
-                      });
-                    }}
-                  >
-                    <Icon name="copy" size={14} />
-                    Copy
-                  </Button>
-                  <Menu
-                    trigger={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`More actions for ${link.name}`}
-                      >
-                        <Icon name="ellipsis" size={16} />
-                      </Button>
-                    }
-                    items={[
-                      {
-                        id: "edit",
-                        label: CLIENT_COPY.edit,
-                        onSelect: () => setEditRow(link),
-                      },
-                      {
-                        id: "toggle",
-                        label: link.active
-                          ? CLIENT_COPY.turnOff
-                          : CLIENT_COPY.turnOn,
-                        onSelect: async () => {
-                          const result = await setClientLinkActive(
-                            siteId,
-                            link.id,
-                            !link.active,
-                          );
-                          if (!result.ok) {
-                            toast({
-                              message: CLIENT_COPY.saveFailed,
-                              region: "site",
-                            });
-                            return;
-                          }
-                          toast({
-                            message: link.active
-                              ? CLIENT_COPY.turnedOffToast
-                              : CLIENT_COPY.turnedOn,
-                            region: "site",
-                          });
-                          refresh();
-                        },
-                      },
-                      ...(!link.active
-                        ? [
-                            {
-                              id: "delete",
-                              label: CLIENT_COPY.delete,
-                              destructive: true,
-                              onSelect: () => setDeleteRow(link),
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </div>
+                <ClientLinkRowActions
+                  link={link}
+                  siteId={siteId}
+                  layout="desktop"
+                  onEdit={() => setEditRow(link)}
+                  onDelete={() => setDeleteRow(link)}
+                  onRefresh={refresh}
+                  toast={toast}
+                />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <ul className="max-w-[944px] min-[900px]:hidden">
+        {links.map((link) => (
+          <li
+            key={link.id}
+            className="flex min-h-[72px] items-start gap-1 border-b border-line py-3"
+          >
+            <div className="min-w-0 flex-1 pr-2">
+              <p
+                className={`text-sm leading-5 font-medium ${link.active ? "text-ink" : "text-ink-3"}`}
+              >
+                {link.name}
+              </p>
+              <p
+                data-testid="client-link-extras"
+                className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-3"
+              >
+                {extrasLine(link, today)}
+              </p>
+              <p className="mt-0.5 text-[13px] leading-5 text-ink-3 tabular-nums">
+                {openedLine(link.opens_count, link.last_opened_at)}
+              </p>
+            </div>
+            <ClientLinkRowActions
+              link={link}
+              siteId={siteId}
+              layout="phone"
+              onEdit={() => setEditRow(link)}
+              onDelete={() => setDeleteRow(link)}
+              onRefresh={refresh}
+              toast={toast}
+            />
+          </li>
+        ))}
+      </ul>
       <p className="mt-4 text-xs leading-4 text-ink-3">{CLIENT_COPY.privacy}</p>
       <ClientLinkFormDialog
         open={!!editRow}
@@ -343,4 +323,146 @@ function PublishClientLinksSection({
   children: React.ReactNode;
 }) {
   return <div className="border-t border-line">{children}</div>;
+}
+
+type RowToast = ReturnType<typeof useToast>["toast"];
+
+function ClientLinkRowActions({
+  link,
+  siteId,
+  layout,
+  onEdit,
+  onDelete,
+  onRefresh,
+  toast,
+}: {
+  link: ClientLinkListRow;
+  siteId: string;
+  layout: "desktop" | "phone";
+  onEdit: () => void;
+  onDelete: () => void;
+  onRefresh: () => void;
+  toast: RowToast;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(link.url);
+    toast({ message: CLIENT_COPY.linkCopied, region: "site" });
+  }
+
+  async function toggleActive() {
+    const result = await setClientLinkActive(siteId, link.id, !link.active);
+    if (!result.ok) {
+      toast({ message: CLIENT_COPY.saveFailed, region: "site" });
+      return;
+    }
+    toast({
+      message: link.active ? CLIENT_COPY.turnedOffToast : CLIENT_COPY.turnedOn,
+      region: "site",
+    });
+    onRefresh();
+  }
+
+  const menuItems: {
+    id: string;
+    label: string;
+    destructive?: boolean;
+    onSelect: () => void;
+  }[] = [
+    { id: "edit", label: CLIENT_COPY.edit, onSelect: onEdit },
+    {
+      id: "toggle",
+      label: link.active ? CLIENT_COPY.turnOff : CLIENT_COPY.turnOn,
+      onSelect: () => void toggleActive(),
+    },
+    ...(!link.active
+      ? [
+          {
+            id: "delete",
+            label: CLIENT_COPY.delete,
+            destructive: true as const,
+            onSelect: onDelete,
+          },
+        ]
+      : []),
+  ];
+
+  if (layout === "phone") {
+    return (
+      <div className="flex shrink-0 items-center gap-0">
+        <button
+          type="button"
+          data-testid="client-link-copy"
+          disabled={!link.active}
+          aria-label={`Copy link for ${link.name}`}
+          className="inline-flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-fill-hover disabled:opacity-40"
+          onClick={() => void copyLink()}
+        >
+          <Icon name="copy" size={16} />
+        </button>
+        <button
+          type="button"
+          data-testid="client-link-menu"
+          aria-label={`More actions for ${link.name}`}
+          className="inline-flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-fill-hover"
+          onClick={() => setMenuOpen(true)}
+        >
+          <Icon name="ellipsis" size={16} />
+        </button>
+        <Sheet
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          title={link.name}
+        >
+          <ul className="mt-2 -mx-2">
+            {menuItems.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`flex min-h-11 w-full items-center px-2 text-left text-base leading-6 ${
+                    item.destructive ? "text-destructive" : "text-ink"
+                  }`}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    item.onSelect();
+                  }}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center justify-end gap-2">
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={!link.active}
+        onClick={() => void copyLink()}
+      >
+        <Icon name="copy" size={14} />
+        Copy
+      </Button>
+      <Menu
+        trigger={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`More actions for ${link.name}`}
+          >
+            <Icon name="ellipsis" size={16} />
+          </Button>
+        }
+        items={menuItems}
+      />
+    </div>
+  );
 }
