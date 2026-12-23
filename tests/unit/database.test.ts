@@ -46,13 +46,29 @@ describe("sites database types", () => {
       path.join(root, "supabase/migrations/0001_core.sql"),
       "utf8",
     );
-    const columnMigrations = ["0010_templates.sql", "0015_enquiry_workflow.sql"];
-    const added = columnMigrations.flatMap((file) =>
-      readFileSync(path.join(root, "supabase/migrations", file), "utf8")
-        .split("\n")
-        .map((line) => /^ {2}add column(?: if not exists)? ([a-z_]+)/.exec(line)?.[1])
-        .filter((name): name is string => Boolean(name)),
+    const templates = readFileSync(
+      path.join(root, "supabase/migrations/0010_templates.sql"),
+      "utf8",
     );
+    const enquiry = readFileSync(
+      path.join(root, "supabase/migrations/0015_enquiry_workflow.sql"),
+      "utf8",
+    );
+    const sitesAlter = enquiry.match(
+      /alter table public\.sites\s+([\s\S]*?)(?=\nalter table|\nrevoke|\ngrant|$)/,
+    )?.[1];
+    const added = [
+      ...templates
+        .split("\n")
+        .map((line) => /^ {2}add column ([a-z_]+)/.exec(line)?.[1])
+        .filter((name): name is string => Boolean(name)),
+      ...(sitesAlter ?? "")
+        .split("\n")
+        .map((line) =>
+          /add column if not exists ([a-z_]+)/.exec(line.trim())?.[1],
+        )
+        .filter((name): name is string => Boolean(name)),
+    ];
     expect([...migrationSiteColumns(sql), ...added]).toEqual([...siteColumns]);
   });
 });
