@@ -8,7 +8,12 @@ import pg from "pg";
 import type { EditorDoc, ElementType } from "../src/editor/types.ts";
 import { assembleSnapshot } from "../src/lib/publish/assemble-snapshot.ts";
 
-const url = process.env.E2E_DB_URL ?? "postgresql:///studiolo_e2e";
+if (process.env.PGPASSWORD === "") {
+  delete process.env.PGPASSWORD;
+}
+const url =
+  process.env.E2E_DB_URL ??
+  "postgresql://ubuntu@/studiolo_e2e?host=/var/run/postgresql";
 const SITES = [
   "5a000000-0000-4000-8000-000000000011",
   "5a000000-0000-4000-8000-000000000012",

@@ -91,7 +91,9 @@ export function SubmissionsList({
             <th className="w-[160px] font-normal">
               {SUBMISSIONS_COPY.received}
             </th>
-            <th className="w-8" />
+            <th className="w-8 font-normal">
+              <span className="sr-only">Details</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -132,9 +134,9 @@ export function SubmissionsList({
                   <Link
                     href={rowHref(row.id)}
                     className="inline-flex size-8 items-center justify-center text-ink-3"
-                    aria-hidden
+                    aria-label="View submission"
                   >
-                    <Icon name="chevron-right" size={16} />
+                    <Icon name="chevron-right" size={16} aria-hidden />
                   </Link>
                 </td>
               </tr>

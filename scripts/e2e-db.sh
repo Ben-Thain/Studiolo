@@ -4,6 +4,11 @@
 # Refuses any non-local host and any database not named studiolo_e2e.
 set -euo pipefail
 
+# An empty PGPASSWORD breaks libpq SCRAM (common in CI shells).
+if [ -z "${PGPASSWORD:-}" ]; then
+  unset PGPASSWORD
+fi
+
 root="$(cd "$(dirname "$0")/.." && pwd)"
 url="${E2E_DB_URL:-postgresql:///studiolo_e2e}"
 export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
@@ -46,7 +51,11 @@ for file in "$root"/supabase/migrations/[0-9][0-9][0-9][0-9]_*.sql; do
   psql "$url" -q -v ON_ERROR_STOP=1 -f "$file"
 done
 psql "$url" -q -v ON_ERROR_STOP=1 -f "$root/supabase/seed.sql"
-E2E_DB_URL="$url" node --experimental-strip-types "$root/scripts/seed-snapshots.ts"
+seed_url="$url"
+if [ -z "${PGHOST:-}" ]; then
+  seed_url="postgresql://ubuntu@/studiolo_e2e?host=/var/run/postgresql"
+fi
+E2E_DB_URL="$seed_url" node --experimental-strip-types "$root/scripts/seed-snapshots.ts"
 
 # PostgREST connects as authenticator and switches to anon/authenticated
 # from the JWT role claim, as on hosted Supabase.
@@ -59,5 +68,6 @@ begin
 end
 $$;
 grant anon, authenticated, service_role to authenticator;
+alter role authenticator with password 'studiolo-local-e2e-only-authenticator-0001';
 SQL
 echo "e2e database ready: studiolo_e2e"

@@ -117,15 +117,16 @@ export function ContactFormIsland({
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="pageId" value={pageId} />
       <input type="hidden" name="_redirect" value={returnUrl} />
-      <div className="sr-only" aria-hidden>
+      <div className="sr-only">
         <label>
           Company
           <input name="company" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
 
-      <Field label="Name" error={errors.name}>
+      <Field label="Name" htmlFor="contact-name" error={errors.name}>
         <input
+          id="contact-name"
           name="name"
           required
           className={cn(
@@ -135,8 +136,9 @@ export function ContactFormIsland({
         />
       </Field>
 
-      <Field label="Email" error={errors.email}>
+      <Field label="Email" htmlFor="contact-email" error={errors.email}>
         <input
+          id="contact-email"
           name="email"
           type="email"
           required
@@ -151,11 +153,13 @@ export function ContactFormIsland({
         <Field
           key={q.id}
           label={q.label}
+          htmlFor={`contact-q-${q.id}`}
           optional={!q.required}
           error={errors[q.id]}
         >
           {q.kind === "long" ? (
             <textarea
+              id={`contact-q-${q.id}`}
               name={`answers[${q.id}]`}
               rows={4}
               className={cn(
@@ -165,6 +169,7 @@ export function ContactFormIsland({
             />
           ) : (
             <input
+              id={`contact-q-${q.id}`}
               name={`answers[${q.id}]`}
               className={cn(
                 "w-full rounded-control border border-line bg-bg px-3 text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink/40",
@@ -175,8 +180,9 @@ export function ContactFormIsland({
         </Field>
       ))}
 
-      <Field label="Message" error={errors.message}>
+      <Field label="Message" htmlFor="contact-message" error={errors.message}>
         <textarea
+          id="contact-message"
           name="message"
           required
           rows={4}
@@ -213,11 +219,13 @@ export function ContactFormIsland({
 
 function Field({
   label,
+  htmlFor,
   optional,
   error,
   children,
 }: {
   label: string;
+  htmlFor: string;
   optional?: boolean;
   error?: string;
   children: React.ReactNode;
@@ -225,7 +233,10 @@ function Field({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="text-sm font-medium leading-5 text-ink-2">
+        <label
+          htmlFor={htmlFor}
+          className="text-sm font-medium leading-5 text-ink-2"
+        >
           {label}
         </label>
         {optional ? (
