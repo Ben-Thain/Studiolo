@@ -68,7 +68,9 @@ export async function sendSubmissionOwnerEmail(input: {
       `<p>Via client link: ${escapeHtml(input.clientLinkLabel)}</p>`,
     );
   }
-  htmlParts.push(`<p><a href="${escapeHtml(detailUrl)}">Open in Studiolo</a></p>`);
+  htmlParts.push(
+    `<p><a href="${escapeHtml(detailUrl)}">Open in Studiolo</a></p>`,
+  );
 
   await sendResendEmail({
     from,

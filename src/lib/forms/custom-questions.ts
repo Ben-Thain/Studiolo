@@ -3,9 +3,7 @@ import { z } from "zod";
 export const customQuestionKindSchema = z.enum(["short", "long"]);
 
 export const customQuestionSchema = z.object({
-  id: z
-    .string()
-    .regex(/^q_[a-z0-9]{6}$/),
+  id: z.string().regex(/^q_[a-z0-9]{6}$/),
   label: z.string().trim().min(1).max(60),
   kind: customQuestionKindSchema,
   required: z.boolean(),

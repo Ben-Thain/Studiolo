@@ -1,4 +1,9 @@
-import { repliedLabel, viaLinkLabel, waitingDays, waitingLabel } from "./waiting";
+import {
+  repliedLabel,
+  viaLinkLabel,
+  waitingDays,
+  waitingLabel,
+} from "./waiting";
 
 export type SubmissionMetaInput = {
   created_at: string;

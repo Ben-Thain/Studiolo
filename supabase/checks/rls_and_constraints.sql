@@ -4256,7 +4256,6 @@ $$;
 
 set local role service_role;
 delete from public.sites where id = 'f5000000-0000-4000-8000-000000000011';
-delete from auth.users where id = 'f5000000-0000-4000-8000-000000000001';
 
 rollback;
 

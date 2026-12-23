@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   deleteSubmission,
   markSubmissionRead,
@@ -69,15 +69,7 @@ export function SubmissionDetail({
     live_link_name: submission.liveLinkName,
   };
 
-  const metaParts = useMemo(
-    () => submissionMetaParts(metaInput),
-    [
-      submission.created_at,
-      repliedAt,
-      submission.client_link_label,
-      submission.liveLinkName,
-    ],
-  );
+  const metaParts = submissionMetaParts(metaInput);
 
   const viaLinkId =
     submission.client_link_id && submission.liveLinkName
@@ -221,7 +213,11 @@ export function SubmissionDetail({
           More
         </button>
       </div>
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={submission.name}>
+      <Sheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={submission.name}
+      >
         <ul className="mt-2 -mx-2">
           {menuItems.map((item) => (
             <li key={item.id}>
@@ -286,7 +282,9 @@ export function SubmissionDetail({
             ) : null}
           </p>
         </div>
-        <div className="hidden shrink-0 min-[900px]:block">{actionsDesktop}</div>
+        <div className="hidden shrink-0 min-[900px]:block">
+          {actionsDesktop}
+        </div>
       </div>
 
       <div className="mt-6 min-[900px]:hidden">{actionsPhone}</div>

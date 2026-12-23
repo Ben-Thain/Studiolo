@@ -126,11 +126,17 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
   const answersPosted = collectPostedAnswers(raw);
 
   if ((input.company ?? "").trim()) {
-    return fakeSuccess(wantsJson, typeof raw._redirect === "string" ? raw._redirect : null);
+    return fakeSuccess(
+      wantsJson,
+      typeof raw._redirect === "string" ? raw._redirect : null,
+    );
   }
   const elapsed = input.elapsed ?? 0;
   if (elapsed > 0 && elapsed < 2000) {
-    return fakeSuccess(wantsJson, typeof raw._redirect === "string" ? raw._redirect : null);
+    return fakeSuccess(
+      wantsJson,
+      typeof raw._redirect === "string" ? raw._redirect : null,
+    );
   }
 
   const admin = createAdminClient();

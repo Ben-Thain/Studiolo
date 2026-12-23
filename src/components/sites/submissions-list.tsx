@@ -88,7 +88,9 @@ export function SubmissionsList({
         <thead>
           <tr className="h-10 border-b border-t border-line text-left text-xs leading-4 text-ink-3">
             <th className="font-normal">{SUBMISSIONS_COPY.from}</th>
-            <th className="w-[160px] font-normal">{SUBMISSIONS_COPY.received}</th>
+            <th className="w-[160px] font-normal">
+              {SUBMISSIONS_COPY.received}
+            </th>
             <th className="w-8" />
           </tr>
         </thead>

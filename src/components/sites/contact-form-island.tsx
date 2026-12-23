@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CustomQuestion } from "@/lib/forms/custom-questions";
 import { clientLinkTokenFromPathname } from "@/lib/forms/client-link-token";
 import { cn } from "@/lib/utils";
@@ -26,17 +26,17 @@ export function ContactFormIsland({
   returnUrl,
   quietSend,
 }: Props) {
-  const mountedAt = useMemo(() => Date.now(), []);
-  const [sent, setSent] = useState(false);
+  const mountedAt = useRef(0);
+  const [sent, setSent] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("sent") === "1";
+  });
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [rateLimited, setRateLimited] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (new URLSearchParams(window.location.search).get("sent") === "1") {
-      setSent(true);
-    }
+    mountedAt.current = Date.now();
   }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -54,7 +54,7 @@ export function ContactFormIsland({
       email: String(data.get("email") ?? ""),
       message: String(data.get("message") ?? ""),
       company: String(data.get("company") ?? ""),
-      elapsed: Date.now() - mountedAt,
+      elapsed: Date.now() - (mountedAt.current || Date.now()),
       _redirect: returnUrl,
     };
     const link = clientLinkTokenFromPathname(window.location.pathname);
@@ -67,7 +67,10 @@ export function ContactFormIsland({
 
     const res = await fetch("/api/forms/submit", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       body: JSON.stringify(payload),
       credentials: "same-origin",
     });
@@ -102,7 +105,6 @@ export function ContactFormIsland({
   }
 
   const inputH = mobile ? "h-12 text-base" : "h-11 text-sm";
-  const labelClass = "text-sm font-medium leading-5 text-ink-2";
 
   return (
     <form

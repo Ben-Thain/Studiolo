@@ -64,8 +64,8 @@ describe("sites database types", () => {
         .filter((name): name is string => Boolean(name)),
       ...(sitesAlter ?? "")
         .split("\n")
-        .map((line) =>
-          /add column if not exists ([a-z_]+)/.exec(line.trim())?.[1],
+        .map(
+          (line) => /add column if not exists ([a-z_]+)/.exec(line.trim())?.[1],
         )
         .filter((name): name is string => Boolean(name)),
     ];

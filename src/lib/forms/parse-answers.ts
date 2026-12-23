@@ -49,7 +49,9 @@ export function collectPostedAnswers(
   const out: Record<string, string> = {};
   const nested = body[prefix] ?? body.answers;
   if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-    for (const [key, val] of Object.entries(nested as Record<string, unknown>)) {
+    for (const [key, val] of Object.entries(
+      nested as Record<string, unknown>,
+    )) {
       if (typeof val === "string") out[key] = val;
     }
   }

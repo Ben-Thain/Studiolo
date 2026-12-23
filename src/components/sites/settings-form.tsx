@@ -30,7 +30,12 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { prepareFavicon, prepareImage } from "@/lib/images/prepare";
 import type { AddressParts } from "@/lib/addresses";
-import { AREA_COPY, CLIENT_COPY, FORM_COPY, SITES_COPY } from "@/lib/sites/copy";
+import {
+  AREA_COPY,
+  CLIENT_COPY,
+  FORM_COPY,
+  SITES_COPY,
+} from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
 import { checkSlug } from "@/app/(app)/sites/actions";
 export type SettingsFormProps = {

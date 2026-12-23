@@ -179,8 +179,8 @@ function LiveElement({
   if (element.type === "form") {
     const buttonLabel = String(c.buttonLabel ?? "Send");
     const questions =
-      (snapshot.formSettings?.customQuestions as CustomQuestion[] | undefined) ??
-      [];
+      (snapshot.formSettings?.customQuestions as
+        CustomQuestion[] | undefined) ?? [];
     return (
       <ContactFormIsland
         siteId={snapshot.siteId}

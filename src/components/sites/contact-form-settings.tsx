@@ -25,7 +25,8 @@ export function ContactFormSettings({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [questions, setQuestions] = useState<CustomQuestion[]>(initialQuestions);
+  const [questions, setQuestions] =
+    useState<CustomQuestion[]>(initialQuestions);
   const [labelError, setLabelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -66,10 +67,12 @@ export function ContactFormSettings({
       return;
     }
     setBusy(true);
-    const result = await saveContactFormSettings(siteId, questions).catch(() => ({
-      ok: false as const,
-      error: FORM_COPY.saveFailed,
-    }));
+    const result = await saveContactFormSettings(siteId, questions).catch(
+      () => ({
+        ok: false as const,
+        error: FORM_COPY.saveFailed,
+      }),
+    );
     setBusy(false);
     if (!result.ok) {
       if ("field" in result && result.field === "label") {
@@ -105,7 +108,9 @@ export function ContactFormSettings({
             <div className="flex items-start justify-between gap-2">
               <Field
                 label={FORM_COPY.questionLabel}
-                error={labelError && !question.label.trim() ? labelError : undefined}
+                error={
+                  labelError && !question.label.trim() ? labelError : undefined
+                }
               >
                 <Input
                   value={question.label}

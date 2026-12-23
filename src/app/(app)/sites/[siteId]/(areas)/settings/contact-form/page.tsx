@@ -23,7 +23,5 @@ export default async function ContactFormSettingsPage({
   const parsed = customQuestionsSchema.safeParse(data.custom_questions ?? []);
   const questions = parsed.success ? parsed.data : [];
 
-  return (
-    <ContactFormSettings siteId={siteId} initialQuestions={questions} />
-  );
+  return <ContactFormSettings siteId={siteId} initialQuestions={questions} />;
 }

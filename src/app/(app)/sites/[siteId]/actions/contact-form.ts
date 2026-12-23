@@ -11,8 +11,7 @@ import { invalidateSiteCaches } from "@/lib/sites/hooks";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveContactFormResult =
-  | { ok: true }
-  | { ok: false; error: string; field?: string };
+  { ok: true } | { ok: false; error: string; field?: string };
 
 export async function saveContactFormSettings(
   siteId: string,

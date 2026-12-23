@@ -22,8 +22,7 @@ export function PublicSiteRenderer({
 }) {
   const page = snapshot.pages.find((item) => item.id === pageId);
   const sections = canvasSectionsForPage(snapshot, pageId);
-  const pathSuffix =
-    page?.path && page.path !== "/" ? page.path : "";
+  const pathSuffix = page?.path && page.path !== "/" ? page.path : "";
   const returnPath = `${basePath}${pathSuffix}` || "/";
 
   const navPages = navPagesFromSnapshot(snapshot).map((item) => {

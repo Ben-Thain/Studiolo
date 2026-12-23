@@ -464,9 +464,7 @@ export function ClientLinkFormDialog({
   return (
     <ClientLinkFormDialogMounted
       key={
-        mode === "edit"
-          ? initial!.id
-          : `create:${initialName?.trim() ?? ""}`
+        mode === "edit" ? initial!.id : `create:${initialName?.trim() ?? ""}`
       }
       seed={seed}
       onClose={onClose}
