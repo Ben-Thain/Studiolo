@@ -32,13 +32,6 @@ export function parseAnswersFromPost(
     answers.push({ id, label: question.label, value });
   }
 
-  for (const question of questions) {
-    if (!question.required) continue;
-    if (!answers.some((a) => a.id === question.id)) {
-      return { ok: false, fieldId: question.id, message: "Add an answer." };
-    }
-  }
-
   return { ok: true, answers };
 }
 

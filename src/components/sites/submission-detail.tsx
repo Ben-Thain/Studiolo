@@ -37,6 +37,7 @@ export type SubmissionDetailData = {
   client_link_label: string | null;
   answers: SubmissionAnswer[];
   liveLinkName: string | null;
+  linkActive: boolean;
 };
 
 export function SubmissionDetail({
@@ -71,14 +72,13 @@ export function SubmissionDetail({
 
   const metaParts = submissionMetaParts(metaInput);
 
+  const displayLinkName =
+    submission.liveLinkName ?? submission.client_link_label?.trim() ?? null;
   const viaLinkId =
-    submission.client_link_id && submission.liveLinkName
+    submission.client_link_id && submission.linkActive
       ? submission.client_link_id
       : null;
-  const viaText =
-    submission.liveLinkName != null
-      ? viaLinkLabel(submission.liveLinkName)
-      : null;
+  const viaText = displayLinkName ? viaLinkLabel(displayLinkName) : null;
 
   async function toggleReplied(next: boolean) {
     setBusy(true);
@@ -114,11 +114,8 @@ export function SubmissionDetail({
   }
 
   function mailtoHref(): string {
-    const subject = encodeURIComponent(`Re: ${siteName}`);
-    const body = encodeURIComponent(
-      `\n\n—\n${submission.name} wrote:\n${submission.message}`,
-    );
-    return `mailto:${submission.email}?subject=${subject}&body=${body}`;
+    const subject = encodeURIComponent(`Re: Your message to ${siteName}`);
+    return `mailto:${submission.email}?subject=${subject}`;
   }
 
   function onReplyEmail() {
@@ -147,7 +144,7 @@ export function SubmissionDetail({
   ];
 
   const actionsDesktop = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-nowrap items-center gap-2">
       <Menu
         align="end"
         trigger={
@@ -251,8 +248,8 @@ export function SubmissionDetail({
         {SUBMISSIONS_COPY.backToSubmissions}
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
             {submission.name}
           </h1>
@@ -269,7 +266,7 @@ export function SubmissionDetail({
                     {viaLinkId && viaText && part === viaText ? (
                       <Link
                         href={`/sites/${siteId}/settings/client-links?link=${viaLinkId}`}
-                        className="text-ink-2 underline"
+                        className="text-ink-2 underline underline-offset-[3px] decoration-ink-3"
                       >
                         {part}
                       </Link>
@@ -282,14 +279,20 @@ export function SubmissionDetail({
             ) : null}
           </p>
         </div>
-        <div className="hidden shrink-0 min-[900px]:block">
-          {actionsDesktop}
-        </div>
+        <div className="hidden min-[900px]:block">{actionsDesktop}</div>
       </div>
+
+      {viaText && !viaLinkId ? (
+        <p className="mt-2 text-sm leading-5 text-ink-3 min-[900px]:hidden">
+          {viaText}
+        </p>
+      ) : null}
 
       <div className="mt-6 min-[900px]:hidden">{actionsPhone}</div>
 
-      <section className="mt-8" aria-labelledby="submission-message">
+      <div className="my-8 border-t border-line" />
+
+      <section aria-labelledby="submission-message">
         <h2 id="submission-message" className="sr-only">
           {SUBMISSIONS_COPY.message}
         </h2>
@@ -298,8 +301,10 @@ export function SubmissionDetail({
         </p>
       </section>
 
+      <div className="my-8 border-t border-line" />
+
       {submission.answers.length > 0 ? (
-        <section className="mt-8" aria-labelledby="submission-answers">
+        <section aria-labelledby="submission-answers">
           <h2
             id="submission-answers"
             className="text-sm leading-5 font-medium text-ink"
@@ -318,11 +323,12 @@ export function SubmissionDetail({
               </div>
             ))}
           </dl>
+          <div className="my-8 border-t border-line" />
         </section>
       ) : null}
 
-      <p className="mt-8 text-xs leading-4 text-ink-3">
-        {SUBMISSIONS_COPY.waitingFootnote}
+      <p className="text-xs leading-4 text-ink-3">
+        {SUBMISSIONS_COPY.replyByEmailFootnote(submission.email)}
       </p>
 
       <Dialog
@@ -359,7 +365,7 @@ export function SubmissionDetail({
         siteId={siteId}
         siteName={siteName}
         mode="create"
-        initialName={submission.name}
+        initialName={submission.name.trim().slice(0, 60)}
         onSaved={() => router.refresh()}
       />
     </article>

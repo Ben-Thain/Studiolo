@@ -48,7 +48,7 @@ export function PublicSiteView({
       </div>
       {services?.length ? <ClientLinkServices services={services} /> : null}
       {creditHref ? (
-        <footer>
+        <footer className="mt-16 min-[900px]:mt-24">
           <StudioloCredit href={creditHref} />
         </footer>
       ) : null}

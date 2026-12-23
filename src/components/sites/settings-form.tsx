@@ -56,6 +56,7 @@ export type SettingsFormProps = {
   ogUrl: string | null;
   faviconAssetId: string | null;
   faviconUrl: string | null;
+  contactQuestionCount: number;
 };
 
 function uploadBlob(url: string, blob: Blob): Promise<void> {
@@ -521,7 +522,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   {FORM_COPY.settingsSectionTitle}
                 </h2>
                 <p className="mt-1 text-sm leading-5 text-ink">
-                  {FORM_COPY.settingsSectionLead}
+                  {FORM_COPY.settingsSectionLead(props.contactQuestionCount)}
                 </p>
                 <p className="mt-1 text-xs leading-4 text-ink-3">
                   {FORM_COPY.settingsSectionHint}
@@ -531,7 +532,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 href={`/sites/${props.siteId}/settings/contact-form`}
                 className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
               >
-                {FORM_COPY.formSettingsLink}
+                {FORM_COPY.settingsManage}
               </Link>
             </div>
           </section>

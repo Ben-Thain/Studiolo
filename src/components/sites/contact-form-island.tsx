@@ -13,6 +13,7 @@ type Props = {
   mobile: boolean;
   returnUrl: string;
   quietSend?: boolean;
+  preview?: boolean;
 };
 
 type FieldErrors = Record<string, string>;
@@ -25,6 +26,7 @@ export function ContactFormIsland({
   mobile,
   returnUrl,
   quietSend,
+  preview,
 }: Props) {
   const mountedAt = useRef(0);
   const [sent, setSent] = useState(() => {
@@ -111,8 +113,9 @@ export function ContactFormIsland({
       action="/api/forms/submit"
       method="POST"
       className="flex w-full max-w-[440px] flex-col gap-4"
-      onSubmit={(e) => void onSubmit(e)}
+      onSubmit={preview ? (e) => e.preventDefault() : (e) => void onSubmit(e)}
       noValidate
+      inert={preview ? true : undefined}
     >
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="pageId" value={pageId} />

@@ -223,34 +223,47 @@ function SectionGrid({
     const layout = mobile ? element.mobile : element.desktop;
     return layout && !layout.hidden;
   });
+  const hasForm = placed.some((element) => element.type === "form");
   return (
     <div
       data-section={section.name}
-      className="grid px-8 py-4"
+      className={cn("grid px-8 py-4", hasForm && !mobile && "pb-24")}
       style={{
         gridTemplateColumns: GRID_TEMPLATE,
         gridAutoRows: `${ROW_UNIT_PX}px`,
       }}
     >
-      {placed.map((element) => (
-        <div
-          key={element.id}
-          data-element={element.name}
-          className="relative min-w-0"
-          style={place((mobile ? element.mobile : element.desktop)!)}
-        >
-          <LiveElement
-            element={element}
-            mobile={mobile}
-            snapshot={snapshot}
-            basePath={basePath}
-            navPages={navPages}
-            priorityImage={element.id === priorityId}
-            pageId={pageId}
-            returnPath={returnPath}
-          />
-        </div>
-      ))}
+      {placed.map((element) => {
+        const base = mobile ? element.mobile : element.desktop;
+        if (!base) return null;
+        const questionCount =
+          element.type === "form"
+            ? (snapshot.formSettings?.customQuestions?.length ?? 0)
+            : 0;
+        const layout =
+          element.type === "form" && questionCount > 0
+            ? { ...base, rows: base.rows + questionCount * 10 }
+            : base;
+        return (
+          <div
+            key={element.id}
+            data-element={element.name}
+            className="relative min-w-0"
+            style={place(layout)}
+          >
+            <LiveElement
+              element={element}
+              mobile={mobile}
+              snapshot={snapshot}
+              basePath={basePath}
+              navPages={navPages}
+              priorityImage={element.id === priorityId}
+              pageId={pageId}
+              returnPath={returnPath}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

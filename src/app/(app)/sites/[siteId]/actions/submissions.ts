@@ -86,10 +86,12 @@ export async function listSubmissionRows(siteId: string, offset: number) {
   return data;
 }
 
-export async function loadClientLinkNames(
+export type ClientLinkDisplay = { name: string; active: boolean };
+
+export async function loadClientLinkDisplay(
   siteId: string,
   linkIds: string[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, ClientLinkDisplay>> {
   if (!linkIds.length) return {};
   const admin = createAdminClient();
   const { data } = await admin
@@ -97,9 +99,20 @@ export async function loadClientLinkNames(
     .select("id, name, active")
     .eq("site_id", siteId)
     .in("id", linkIds);
-  const map: Record<string, string> = {};
+  const map: Record<string, ClientLinkDisplay> = {};
   for (const row of data ?? []) {
-    if (row.active) map[row.id] = row.name;
+    map[row.id] = { name: row.name, active: row.active };
   }
   return map;
+}
+
+/** @deprecated use loadClientLinkDisplay */
+export async function loadClientLinkNames(
+  siteId: string,
+  linkIds: string[],
+): Promise<Record<string, string>> {
+  const rows = await loadClientLinkDisplay(siteId, linkIds);
+  return Object.fromEntries(
+    Object.entries(rows).map(([id, row]) => [id, row.name]),
+  );
 }

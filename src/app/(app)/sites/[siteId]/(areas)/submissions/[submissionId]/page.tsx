@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SubmissionDetail } from "@/components/sites/submission-detail";
 import { parseSubmissionAnswers } from "@/lib/forms/submission-answers";
 import { getSite, isUuid } from "@/lib/sites/data";
-import { loadClientLinkNames } from "@/app/(app)/sites/[siteId]/actions/submissions";
+import { loadClientLinkDisplay } from "@/app/(app)/sites/[siteId]/actions/submissions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Submission · Studiolo" };
@@ -28,12 +28,14 @@ export default async function SubmissionPage({
   if (error) throw new Error("Could not load this submission.");
   if (!data) notFound();
 
-  const linkNames = data.client_link_id
-    ? await loadClientLinkNames(siteId, [data.client_link_id])
+  const linkDisplay = data.client_link_id
+    ? await loadClientLinkDisplay(siteId, [data.client_link_id])
     : {};
-  const liveLinkName = data.client_link_id
-    ? (linkNames[data.client_link_id] ?? null)
-    : null;
+  const linkRow = data.client_link_id
+    ? linkDisplay[data.client_link_id]
+    : undefined;
+  const liveLinkName = linkRow?.name ?? null;
+  const linkActive = linkRow?.active ?? false;
 
   return (
     <SubmissionDetail
@@ -51,6 +53,7 @@ export default async function SubmissionPage({
         client_link_label: data.client_link_label,
         answers: parseSubmissionAnswers(data.answers),
         liveLinkName,
+        linkActive,
       }}
     />
   );

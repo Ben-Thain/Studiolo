@@ -406,7 +406,7 @@ type FormSeed = {
 
 function seedCreate(initialName?: string): FormSeed {
   return {
-    name: initialName?.trim() ?? "",
+    name: initialName?.trim().slice(0, 60) ?? "",
     note: "",
     noteOpen: false,
     pinnedId: "",

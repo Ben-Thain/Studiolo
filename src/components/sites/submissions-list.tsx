@@ -114,6 +114,9 @@ export function SubmissionsList({
                       <span className="block truncate text-sm leading-5 font-medium text-ink">
                         {row.name}
                       </span>
+                      <span className="mt-0.5 block truncate text-xs leading-4 text-ink-3">
+                        {row.email}
+                      </span>
                       <span className="mt-0.5 block truncate text-sm leading-5 text-ink-3">
                         {previewMessage(row.message)}
                       </span>
@@ -161,6 +164,9 @@ export function SubmissionsList({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base leading-6 font-medium text-ink">
                     {row.name}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs leading-4 text-ink-3">
+                    {row.email}
                   </span>
                   <span className="mt-0.5 block truncate text-sm leading-5 text-ink-3">
                     {previewMessage(row.message)}

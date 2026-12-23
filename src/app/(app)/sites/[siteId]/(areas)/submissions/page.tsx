@@ -66,11 +66,16 @@ export default async function SubmissionsPage({
       {rows.length === 0 ? (
         <SubmissionsEmpty siteId={siteId} />
       ) : (
-        <SubmissionsList
-          siteId={siteId}
-          initialRows={rows}
-          linkNames={linkNames}
-        />
+        <>
+          <SubmissionsList
+            siteId={siteId}
+            initialRows={rows}
+            linkNames={linkNames}
+          />
+          <p className="mt-8 max-w-[944px] text-xs leading-4 text-ink-3">
+            {SUBMISSIONS_COPY.waitingFootnote}
+          </p>
+        </>
       )}
     </>
   );
