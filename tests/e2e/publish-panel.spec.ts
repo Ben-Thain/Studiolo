@@ -91,6 +91,7 @@ test("publish panel matches the published state and the mobile sheet", async ({
   await expect(dialog.getByText("Published just now.")).toBeVisible({
     timeout: 60_000,
   });
+  await expect(dialog.getByText(/is live/)).toBeVisible();
   await expect(dialog.getByText(/^Live at /)).toBeVisible();
   const copy = dialog.getByRole("button", { name: "Copy link" });
   const view = dialog.getByRole("link", { name: "View live" });

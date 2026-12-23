@@ -1073,7 +1073,8 @@ begin
       'rate_limit_hit',
       'restore_site',
       'save_draft',
-      'assets_same_site'
+      'assets_same_site',
+      'record_client_link_open'
     ]) as name
     except
     select p.proname
@@ -2713,6 +2714,7 @@ declare
   expected text[] := array[
     'public.assets|assets_owner_delete|DELETE|{authenticated}',
     'public.assets|assets_owner_select|SELECT|{authenticated}',
+    'public.client_links|client_links_owner_select|SELECT|{authenticated}',
     'public.domains|domains_select_owner|SELECT|{authenticated}',
     'public.element_layouts|element_layouts_owner_all|ALL|{authenticated}',
     'public.elements|elements_owner_all|ALL|{authenticated}',
@@ -2796,7 +2798,7 @@ begin
   foreach t in array array[
     'profiles', 'sites', 'site_publishes', 'assets', 'pages', 'sections',
     'elements', 'element_layouts', 'submissions', 'page_views_daily',
-    'rate_limits', 'domains'
+    'rate_limits', 'domains', 'client_links', 'client_link_opens'
   ] loop
     if has_table_privilege('anon', 'public.' || t, 'select')
       or has_table_privilege('anon', 'public.' || t, 'insert')
@@ -3962,3 +3964,201 @@ $$;
 rollback;
 
 \echo ok: domain detachment queue (0013)
+
+-- 0014: client links ------------------------------------------------------
+begin;
+
+insert into auth.users (id, email)
+values
+  ('f4000000-0000-4000-8000-000000000001', 'cl-owner-a@example.com'),
+  ('f4000000-0000-4000-8000-000000000002', 'cl-owner-b@example.com')
+on conflict do nothing;
+
+insert into public.sites (id, owner_id, name, slug, first_published_at, last_published_at)
+values (
+  'f4000000-0000-4000-8000-000000000011',
+  'f4000000-0000-4000-8000-000000000001',
+  'Client A',
+  'f4-client-a',
+  now(),
+  now()
+) on conflict do nothing;
+
+insert into public.sites (id, owner_id, name, slug, live_publish_id, first_published_at, last_published_at)
+values (
+  'f4000000-0000-4000-8000-000000000012',
+  'f4000000-0000-4000-8000-000000000002',
+  'Client B',
+  'f4-client-b',
+  null,
+  now(),
+  now()
+) on conflict do nothing;
+
+set local role service_role;
+
+insert into public.client_links (site_id, token, name)
+values ('f4000000-0000-4000-8000-000000000011', 'abcdefghijklmnopqrst', 'Acme')
+on conflict do nothing;
+
+do $$
+declare
+  link uuid;
+  n bigint;
+begin
+  select id into link from public.client_links where token = 'abcdefghijklmnopqrst';
+  if public.record_client_link_open(link, 'visitor-one') is not true then
+    raise exception 'first open should count';
+  end if;
+  if public.record_client_link_open(link, 'visitor-one') is not false then
+    raise exception 'dup visitor same day should not count';
+  end if;
+  if public.record_client_link_open(link, 'visitor-two') is not true then
+    raise exception 'second visitor should count';
+  end if;
+  select opens_count into n from public.client_links where id = link;
+  if n <> 2 then
+    raise exception 'expected opens_count 2, got %', n;
+  end if;
+end
+$$;
+
+do $$
+begin
+  begin
+    insert into public.client_links (site_id, token, name)
+    values ('f4000000-0000-4000-8000-000000000011', 'not-valid!', 'X');
+    raise exception 'bad token format accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name)
+    values ('f4000000-0000-4000-8000-000000000011', 'bbbbbbbbbbbbbbbb', '');
+    raise exception 'empty name accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, note)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'cccccccccccccccc',
+      'Note long',
+      repeat('n', 141)
+    );
+    raise exception 'note over 140 accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, hold_text)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'dddddddddddddddd',
+      'Hold',
+      'Only text'
+    );
+    raise exception 'hold pair violated';
+  exception
+    when check_violation then
+      null;
+  end;
+  begin
+    insert into public.client_links (site_id, token, name, show_prices, services)
+    values (
+      'f4000000-0000-4000-8000-000000000011',
+      'eeeeeeeeeeeeeeee',
+      'Services',
+      true,
+      '[
+        {"name":"a","price":1},
+        {"name":"b","price":1},
+        {"name":"c","price":1},
+        {"name":"d","price":1},
+        {"name":"e","price":1},
+        {"name":"f","price":1}
+      ]'::jsonb
+    );
+    raise exception 'more than 5 services accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+end
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'f4000000-0000-4000-8000-000000000001', true);
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.client_links where site_id = 'f4000000-0000-4000-8000-000000000011';
+  if n < 1 then raise exception 'owner A should read links'; end if;
+end
+$$;
+
+select set_config('request.jwt.claim.sub', 'f4000000-0000-4000-8000-000000000002', true);
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.client_links where site_id = 'f4000000-0000-4000-8000-000000000011';
+  if n <> 0 then raise exception 'owner B should read zero of A links'; end if;
+end
+$$;
+
+do $$
+begin
+  perform pg_temp.expect_denied(
+    'insert into public.client_links (site_id, token, name) values (''f4000000-0000-4000-8000-000000000011'', ''bbbbbbbbbbbbbbbb'', ''X'')'
+  );
+  perform pg_temp.expect_denied(
+    'update public.client_links set name = ''Y'' where token = ''abcdefghijklmnopqrst'''
+  );
+  perform pg_temp.expect_denied(
+    'delete from public.client_links where token = ''abcdefghijklmnopqrst'''
+  );
+end
+$$;
+
+set local role anon;
+do $$
+begin
+  perform pg_temp.expect_denied('select * from public.client_links');
+end
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'f4000000-0000-4000-8000-000000000001', true);
+do $$
+begin
+  perform pg_temp.expect_denied(
+    'select public.record_client_link_open(''f4000000-0000-4000-8000-000000000099''::uuid, ''x'')'
+  );
+end
+$$;
+
+set local role service_role;
+delete from public.sites where id = 'f4000000-0000-4000-8000-000000000011';
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.client_links where token = 'abcdefghijklmnopqrst';
+  if n <> 0 then raise exception 'cascade should remove links'; end if;
+  select count(*) into n from public.client_link_opens;
+  if n <> 0 then raise exception 'cascade should remove opens'; end if;
+end
+$$;
+
+rollback;
+
+\echo ok: client links (0014)

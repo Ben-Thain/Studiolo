@@ -19,8 +19,14 @@ import { Popover, PopoverRow, PopoverSection } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
 import { formatPublishAt } from "@/lib/dates";
-import { AREA_COPY, PUBLISH_COPY, SITES_COPY } from "@/lib/sites/copy";
+import {
+  AREA_COPY,
+  CLIENT_COPY,
+  PUBLISH_COPY,
+  SITES_COPY,
+} from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
+import { ClientLinksManager } from "./client-links-manager";
 import { flushEditorSave } from "./editor-flush";
 
 export type PublishSiteProps = {
@@ -33,6 +39,7 @@ export type PublishSiteProps = {
   studioloAddress: string;
   domain: SiteDomain;
   lastPublishedAt: string | null;
+  clientLinks: import("./client-links-manager").ClientLinkListRow[];
 };
 
 function domainLabel(domain: SiteDomain) {
@@ -79,15 +86,13 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
     const timer = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  const height = tall ? "h-11" : "h-8";
+  const size = tall ? "touch" : "desktop";
   return (
     <div className="grid grid-cols-2 gap-2 p-4">
-      <button
+      <Button
         type="button"
-        className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
-          height,
-        )}
+        size={size}
+        className="w-full"
         onClick={() => {
           setCopied(true);
           void copyUrl(url);
@@ -95,14 +100,15 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
       >
         <Icon name={copied ? "check" : "copy"} size={16} />
         {copied ? "Copied" : SITES_COPY.copyLink}
-      </button>
+      </Button>
       <a
         href={url}
         target="_blank"
         rel="noopener"
+        data-variant="secondary"
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-control border border-line bg-bg px-3 text-sm font-medium text-ink hover:bg-fill-hover",
-          height,
+          "inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-control border border-line bg-bg font-medium whitespace-nowrap text-ink hover:bg-fill-hover active:bg-fill-selected",
+          tall ? "h-12 px-4 text-base" : "h-8 px-3 text-sm",
         )}
       >
         <Icon name="external" size={16} />
@@ -143,20 +149,32 @@ function PublishBody({
     return (
       <>
         <PopoverSection>
-          <p className="inline-flex items-start gap-2 text-sm leading-5 font-medium text-ink">
+          <p className="inline-flex items-center gap-2 text-sm leading-5 font-medium text-ink">
             <Icon
               name="check-circle"
               size={16}
-              className="mt-0.5 shrink-0 text-ink-2"
+              className="shrink-0 text-ink-2"
             />
-            {PUBLISH_COPY.liveAt(host)}
+            {PUBLISH_COPY.siteIsLive(site.name)}
           </p>
           <p className="mt-1 text-xs leading-4 text-ink-3">
             {PUBLISH_COPY.publishedJustNow}
             {passwordOn ? PUBLISH_COPY.passwordOnSuffix : ""}
           </p>
+          <p className="mt-2 inline-flex items-center gap-2 text-xs leading-4 text-ink-3">
+            <Icon name="globe" size={16} className="shrink-0 text-ink-2" />
+            {PUBLISH_COPY.liveAt(host)}
+          </p>
         </PopoverSection>
         <LiveActions url={site.url} tall={sheet} />
+        <ClientLinksManager
+          siteId={site.id}
+          siteName={site.name}
+          siteLive
+          links={site.clientLinks}
+          trigger="publish"
+          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
+        />
       </>
     );
   }
@@ -231,6 +249,16 @@ function PublishBody({
           {PUBLISH_COPY.passwordHint}
         </p>
       </PopoverSection>
+      {site.status === "live" ? (
+        <ClientLinksManager
+          siteId={site.id}
+          siteName={site.name}
+          siteLive
+          links={site.clientLinks}
+          trigger="publish"
+          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
+        />
+      ) : null}
       {error ? (
         <div className="px-4 pb-2">
           <InlineError onRetry={() => void onPublish()}>{error}</InlineError>
