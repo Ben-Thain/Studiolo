@@ -1,4 +1,5 @@
 import type { EditorDoc, EditorElement, FontFamily } from "@/editor/types";
+import type { CustomQuestion } from "@/lib/forms/custom-questions";
 import type {
   SiteSnapshot,
   SnapshotAsset,
@@ -16,6 +17,7 @@ export type SnapshotDraft = {
   seoDescription: string | null;
   ogAssetId: string | null;
   faviconAssetId: string | null;
+  customQuestions: CustomQuestion[];
 };
 
 function fontsInDoc(doc: EditorDoc): FontFamily[] {
@@ -153,5 +155,6 @@ export function assembleSnapshot(input: {
     },
     fonts: fontsInDoc(doc),
     draftRevision: site.draftRevision,
+    formSettings: { customQuestions: site.customQuestions },
   };
 }

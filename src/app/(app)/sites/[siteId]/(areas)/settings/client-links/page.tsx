@@ -12,10 +12,13 @@ export const metadata: Metadata = { title: "Client links · Studiolo" };
 
 export default async function ClientLinksSettingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ siteId: string }>;
+  searchParams: Promise<{ link?: string }>;
 }) {
   const { siteId } = await params;
+  const { link: highlightLinkId } = await searchParams;
   const site = await getSite(siteId);
   const links = await listClientLinks(siteId);
   const env = getPublicEnv();
@@ -77,6 +80,7 @@ export default async function ClientLinksSettingsPage({
           siteLive={site.status === "live"}
           links={rows}
           trigger="list"
+          highlightLinkId={highlightLinkId ?? null}
         />
       </div>
     </div>

@@ -15,7 +15,9 @@ import {
   mobileFontSize,
   trackingForSize,
 } from "@/lib/publish/site-type";
+import type { CustomQuestion } from "@/lib/forms/custom-questions";
 import type { SiteSnapshot } from "@/lib/publish/types";
+import { ContactFormIsland } from "@/components/sites/contact-form-island";
 import type {
   CanvasElement,
   CanvasLayout,
@@ -50,11 +52,15 @@ function LiveElement({
   basePath,
   navPages,
   priorityImage,
+  pageId,
+  returnPath,
 }: {
   element: CanvasElement;
   mobile: boolean;
   snapshot: SiteSnapshot;
   basePath: string;
+  pageId: string;
+  returnPath: string;
   navPages: {
     id: string;
     title: string;
@@ -170,28 +176,23 @@ function LiveElement({
     }
     return null;
   }
-  return (
-    <div className="flex flex-col gap-3 text-xs leading-4 text-ink-3">
-      {["Name", "Email", "Message"].map((field) => (
-        <div key={field} className="flex flex-col gap-1">
-          <span>{field}</span>
-          <span
-            className={cn(
-              "block rounded-control border border-line",
-              field === "Message" ? "h-20" : "h-8",
-            )}
-          />
-        </div>
-      ))}
-      <button
-        type="button"
-        disabled
-        className="inline-flex h-8 w-fit items-center rounded-control bg-ink px-3 text-[13px] font-medium text-bg disabled:opacity-100"
-      >
-        Form coming soon
-      </button>
-    </div>
-  );
+  if (element.type === "form") {
+    const buttonLabel = String(c.buttonLabel ?? "Send");
+    const questions =
+      (snapshot.formSettings?.customQuestions as CustomQuestion[] | undefined) ??
+      [];
+    return (
+      <ContactFormIsland
+        siteId={snapshot.siteId}
+        pageId={pageId}
+        buttonLabel={buttonLabel}
+        questions={questions}
+        mobile={mobile}
+        returnUrl={returnPath}
+      />
+    );
+  }
+  return null;
 }
 
 function SectionGrid({
@@ -201,11 +202,15 @@ function SectionGrid({
   basePath,
   navPages,
   priorityId,
+  pageId,
+  returnPath,
 }: {
   section: CanvasSection;
   mobile: boolean;
   snapshot: SiteSnapshot;
   basePath: string;
+  pageId: string;
+  returnPath: string;
   navPages: {
     id: string;
     title: string;
@@ -241,6 +246,8 @@ function SectionGrid({
             basePath={basePath}
             navPages={navPages}
             priorityImage={element.id === priorityId}
+            pageId={pageId}
+            returnPath={returnPath}
           />
         </div>
       ))}
@@ -254,10 +261,14 @@ export function LiveSiteCanvas({
   basePath,
   navPages,
   pageTitle,
+  pageId,
+  returnPath,
 }: {
   sections: CanvasSection[];
   snapshot: SiteSnapshot;
   basePath: string;
+  pageId: string;
+  returnPath: string;
   navPages: {
     id: string;
     title: string;
@@ -285,6 +296,8 @@ export function LiveSiteCanvas({
         basePath={basePath}
         navPages={navPages}
         priorityId={priorityFor(useMobile)}
+        pageId={pageId}
+        returnPath={returnPath}
       />
     ));
 

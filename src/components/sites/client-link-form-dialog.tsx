@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createClientLink,
   fetchClientLinkProjects,
@@ -115,6 +115,7 @@ function ClientLinkFormBody({
   name,
   nameError,
   onName,
+  nameInputRef,
   noteOpen,
   setNoteOpen,
   note,
@@ -141,6 +142,7 @@ function ClientLinkFormBody({
   name: string;
   nameError: string | null;
   onName: (v: string) => void;
+  nameInputRef?: React.RefObject<HTMLInputElement | null>;
   noteOpen: boolean;
   setNoteOpen: (v: boolean) => void;
   note: string;
@@ -180,6 +182,7 @@ function ClientLinkFormBody({
     <>
       <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
         <Input
+          ref={nameInputRef}
           value={name}
           onChange={(e) => onName(e.target.value)}
           className={fieldH}
@@ -401,9 +404,9 @@ type FormSeed = {
   holdOpen: boolean;
 };
 
-function seedCreate(): FormSeed {
+function seedCreate(initialName?: string): FormSeed {
   return {
-    name: "",
+    name: initialName?.trim() ?? "",
     note: "",
     noteOpen: false,
     pinnedId: "",
@@ -438,6 +441,7 @@ export function ClientLinkFormDialog({
   siteName,
   mode,
   initial,
+  initialName,
   projects: projectsProp,
   onSaved,
 }: {
@@ -447,15 +451,23 @@ export function ClientLinkFormDialog({
   siteName: string;
   mode: "create" | "edit";
   initial?: ClientLinkFormInitial;
+  /** Prefill "Who's it for?" on create; caret at end. */
+  initialName?: string;
   projects?: ClientLinkProjectOption[];
   onSaved?: () => void;
 }) {
   if (!open) return null;
   const seed =
-    mode === "edit" && initial ? seedFromInitial(initial) : seedCreate();
+    mode === "edit" && initial
+      ? seedFromInitial(initial)
+      : seedCreate(initialName);
   return (
     <ClientLinkFormDialogMounted
-      key={mode === "edit" ? initial!.id : "create"}
+      key={
+        mode === "edit"
+          ? initial!.id
+          : `create:${initialName?.trim() ?? ""}`
+      }
       seed={seed}
       onClose={onClose}
       siteId={siteId}
@@ -509,6 +521,16 @@ function ClientLinkFormDialogMounted({
   const [readyName, setReadyName] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (mode !== "create" || !seed.name) return;
+    const el = nameInputRef.current;
+    if (!el) return;
+    el.focus();
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  }, [mode, seed.name]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 899px)");
@@ -638,6 +660,7 @@ function ClientLinkFormDialogMounted({
       phone={narrow}
       name={name}
       nameError={nameError}
+      nameInputRef={nameInputRef}
       onName={(v) => {
         setName(v);
         if (v.trim()) setNameError(null);

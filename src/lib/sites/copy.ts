@@ -325,3 +325,56 @@ export const CLIENT_COPY = {
   readyHint:
     "You’ll see how many times it’s opened in Client links. Turn it off any time.",
 } as const;
+
+/** Submissions inbox and detail (prompt 12). */
+export const SUBMISSIONS_COPY = {
+  title: "Submissions",
+  lead: "Messages sent through your contact form.",
+  leadWithEmail: (email: string) =>
+    `Messages land here. We also email you at ${email}.`,
+  formSettings: "Form settings",
+  emptyTitle: "No submissions yet",
+  emptyLead: "Messages from your contact form will show here.",
+  from: "From",
+  received: "Received",
+  loadMore: "Load more",
+  waitingFootnote:
+    "Waiting shows after three days without a reply. Mark as replied when you've written back.",
+  markReplied: "Mark as replied",
+  markNotReplied: "Mark as not replied",
+  markedReplied: "Marked as replied",
+  markedNotReplied: "Marked as not replied",
+  submissionDeleted: "Submission deleted",
+  delete: "Delete",
+  deleteTitle: "Delete this submission?",
+  deleteBody: "It will be removed for good.",
+  sendClientLink: "Send client link",
+  replyByEmail: "Reply by email",
+  answers: "Answers",
+  message: "Message",
+  backToSubmissions: "Submissions",
+  undo: SITES_COPY.undo,
+  submissionMenu: (name: string) => `${name}, submission menu`,
+} as const;
+
+/** Contact form settings (prompt 12). */
+export const FORM_COPY = {
+  title: "Contact form",
+  lead: "Optional extra questions on your contact form. Up to two.",
+  backToSettings: "Settings",
+  saveChanges: "Save changes",
+  settingsSectionTitle: "Contact form",
+  settingsSectionLead: "Optional questions on your contact form.",
+  settingsSectionHint: "Up to two questions, shown above Message.",
+  formSettingsLink: "Form settings",
+  addQuestion: "Add a question",
+  questionLabel: "Question",
+  answerType: "Answer type",
+  short: "Short answer",
+  long: "Long answer",
+  required: "Required",
+  remove: "Remove",
+  labelRequired: "Enter a question.",
+  saveFailed: "Couldn't save these changes.",
+  maxQuestions: "You can add up to two questions.",
+} as const;

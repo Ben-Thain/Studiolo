@@ -11,6 +11,8 @@ export function PublicSiteView({
   navPages,
   pageTitle,
   basePath,
+  pageId,
+  returnPath,
   creditHref,
   services,
 }: {
@@ -24,6 +26,8 @@ export function PublicSiteView({
   }[];
   pageTitle: string;
   basePath: string;
+  pageId: string;
+  returnPath: string;
   creditHref?: string;
   services?: ClientLinkServiceRow[];
 }) {
@@ -37,6 +41,8 @@ export function PublicSiteView({
             basePath={basePath}
             navPages={navPages}
             pageTitle={pageTitle}
+            pageId={pageId}
+            returnPath={returnPath}
           />
         </div>
       </div>
