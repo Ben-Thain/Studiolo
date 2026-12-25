@@ -18,6 +18,7 @@ import { HOME_COPY } from "@/lib/home/copy";
 import { cn } from "@/lib/utils";
 import type { SiteListItem } from "@/lib/home/data";
 import { LocalDate } from "./local-date";
+import { RowActionLink } from "@/components/ui/row-action";
 import { SiteRowMenu } from "./site-row-menu";
 
 function StatusText({ site }: { site: SiteListItem }) {
@@ -39,11 +40,11 @@ export function SitesTableHead() {
   return (
     <>
       <colgroup>
-        <col className="w-[312px]" />
-        <col className="w-[185px]" />
-        <col className="w-[263px]" />
-        <col />
-        <col className="w-10" />
+        <col className="min-w-0" />
+        <col className="w-[1%]" />
+        <col className="min-w-0" />
+        <col className="w-[1%]" />
+        <col className="w-[1%]" />
       </colgroup>
       <TableHeader>
         <TableRow header>
@@ -101,11 +102,11 @@ export function SitesList({
   return (
     <>
       <div
-        className="hidden max-w-[944px] min-[900px]:block outline-none"
+        className="hidden w-full min-[900px]:block outline-none"
         data-sites-focus=""
         tabIndex={-1}
       >
-        <Table className="w-full table-fixed">
+        <Table className="w-full table-auto">
           <SitesTableHead />
           <TableBody>
             {sites.map((site) => (
@@ -115,7 +116,7 @@ export function SitesList({
                 highlight={site.id === highlighted}
                 data-highlighted={site.id === highlighted ? "" : undefined}
               >
-                <TableCell>
+                <TableCell className="min-w-0 max-w-0">
                   <TableRowLink
                     id={`site-link-${site.id}`}
                     href={`/sites/${site.id}`}
@@ -124,13 +125,13 @@ export function SitesList({
                     {site.name}
                   </TableRowLink>
                 </TableCell>
-                <TableCell>
+                <TableCell className="whitespace-nowrap">
                   <span className="flex items-center gap-2 text-sm leading-5 text-ink-2">
                     <StatusDot status={site.status} />
                     <StatusText site={site} />
                   </span>
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-0 max-w-0">
                   <span className="block truncate text-sm leading-5 text-ink-2">
                     {site.address}
                   </span>
@@ -138,14 +139,31 @@ export function SitesList({
                 <TableCell className="text-sm leading-5 whitespace-nowrap text-ink-3">
                   <LocalDate iso={site.lastEditedAt} format="last-edited" />
                 </TableCell>
-                <TableCell className="relative z-10 text-center">
-                  <SiteRowMenu
-                    siteId={site.id}
-                    name={site.name}
-                    live={site.status === "live"}
-                    url={site.url}
-                    hasDomain={site.hasDomain}
-                  />
+                <TableCell className="relative z-10 w-auto py-0 pl-6">
+                  <div className="flex items-center justify-end gap-0.5 whitespace-nowrap">
+                    <RowActionLink href={`/sites/${site.id}`} variant="primary">
+                      Open editor
+                    </RowActionLink>
+                    <RowActionLink
+                      href={`/sites/${site.id}/submissions`}
+                      variant="secondary"
+                    >
+                      Clients
+                    </RowActionLink>
+                    <RowActionLink
+                      href={`/sites/${site.id}/settings`}
+                      variant="secondary"
+                    >
+                      Settings
+                    </RowActionLink>
+                    <SiteRowMenu
+                      siteId={site.id}
+                      name={site.name}
+                      live={site.status === "live"}
+                      url={site.url}
+                      hasDomain={site.hasDomain}
+                    />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

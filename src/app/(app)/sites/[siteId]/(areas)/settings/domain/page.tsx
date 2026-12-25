@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DomainSettingsFlow } from "@/components/sites/domain-settings-flow";
-import { Icon } from "@/components/ui/icons";
+import { PageColumn } from "@/components/ui/page-column";
+import { PageHead } from "@/components/ui/page-head";
 import { wrongRecordsForDomain } from "@/lib/domains/check";
 import { domainsConnectAvailable } from "@/lib/domains/available";
 import type { DnsRecordRow } from "@/lib/domains/dns-records";
@@ -77,30 +77,23 @@ export default async function DomainPage({
   }
 
   return (
-    <div className="max-w-[640px]">
-      <Link
-        href={`/sites/${siteId}/settings`}
-        className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 text-sm leading-5 text-ink-2 min-[900px]:min-h-8"
-      >
-        <Icon name="chevron-left" size={16} />
-        {AREA_COPY.backToSettings}
-      </Link>
-      <h1 className="mt-4 text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
-        {AREA_COPY.domainTitle}
-      </h1>
-      <div className="mt-1">
-        <DomainSettingsFlow
-          siteId={site.id}
-          domainsAvailable={domainsConnectAvailable()}
-          domain={domain}
-          siteName={site.name}
-          siteStatus={site.status === "live" ? "live" : "draft"}
-          studioloUrl={site.url}
-          passwordOn={site.passwordOn}
-          expiredHostname={expiredHostname}
-          wrongRecords={wrongRecords}
-        />
-      </div>
-    </div>
+    <PageColumn className="max-w-[640px]">
+      <PageHead
+        size="desktop"
+        title={AREA_COPY.domainTitle}
+        lead={AREA_COPY.domainLead}
+      />
+      <DomainSettingsFlow
+        siteId={site.id}
+        domainsAvailable={domainsConnectAvailable()}
+        domain={domain}
+        siteName={site.name}
+        siteStatus={site.status === "live" ? "live" : "draft"}
+        studioloUrl={site.url}
+        passwordOn={site.passwordOn}
+        expiredHostname={expiredHostname}
+        wrongRecords={wrongRecords}
+      />
+    </PageColumn>
   );
 }

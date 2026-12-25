@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/ui/feedback";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { AREA_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
@@ -30,7 +31,7 @@ export default async function StatsPage({
   if (error) throw new Error("Could not load stats.");
   const total = data.reduce((sum, row) => sum + row.views, 0);
   return (
-    <>
+    <PageColumn>
       <PageHead
         size="responsive"
         title={AREA_COPY.statsTitle}
@@ -46,6 +47,6 @@ export default async function StatsPage({
           </p>
         </div>
       )}
-    </>
+    </PageColumn>
   );
 }

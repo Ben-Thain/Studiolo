@@ -282,11 +282,15 @@ export function PublishControl({
   site,
   size,
   placement,
+  tone = "primary",
 }: {
   site: PublishSiteProps;
   size: "sm" | "nav";
   placement: "popover" | "sheet";
+  /** Editor: solid black. Other site pages: outlined (12b). */
+  tone?: "primary" | "outlined";
 }) {
+  const triggerVariant = tone === "outlined" ? "secondary" : "primary";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -387,6 +391,7 @@ export function PublishControl({
         <>
           <Button
             ref={mobileTriggerRef}
+            variant={triggerVariant}
             size={size}
             chevron
             onClick={() => {
@@ -427,6 +432,7 @@ export function PublishControl({
           trigger={
             <Button
               ref={desktopTriggerRef}
+              variant={triggerVariant}
               size={size}
               chevron
               onClick={() => {

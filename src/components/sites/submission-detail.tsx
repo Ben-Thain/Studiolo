@@ -23,6 +23,8 @@ import {
   type SubmissionMetaInput,
 } from "@/lib/forms/submission-meta";
 import { viaLinkLabel } from "@/lib/forms/waiting";
+import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
+import { PageColumn } from "@/components/ui/page-column";
 import { SUBMISSIONS_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { LocalDate } from "@/components/home/local-date";
 
@@ -238,136 +240,130 @@ export function SubmissionDetail({
   );
 
   return (
-    <article className="max-w-[640px]">
-      <Link
-        href={`/sites/${siteId}/submissions`}
-        className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 text-sm leading-5 text-ink-2 min-[900px]:min-h-8"
-        data-sub-back=""
-      >
-        <Icon name="chevron-left" size={16} />
-        {SUBMISSIONS_COPY.backToSubmissions}
-      </Link>
-
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
-            {submission.name}
-          </h1>
-          <p className="mt-1 text-sm leading-5 text-ink-3">
-            {submission.email}
-            {" · "}
-            <LocalDate iso={submission.created_at} format="day-month" />
-            {metaParts.length ? (
-              <>
-                {" · "}
-                {metaParts.map((part, index) => (
-                  <span key={`${part}-${index}`}>
-                    {index > 0 ? " · " : null}
-                    {viaLinkId && viaText && part === viaText ? (
-                      <Link
-                        href={`/sites/${siteId}/settings/client-links?link=${viaLinkId}`}
-                        className="text-ink-2 underline underline-offset-[3px] decoration-ink-3"
-                      >
-                        {part}
-                      </Link>
-                    ) : (
-                      part
-                    )}
-                  </span>
-                ))}
-              </>
-            ) : null}
-          </p>
+    <PageColumn className="max-w-[880px]">
+      <SiteBreadcrumbTail label={submission.name} />
+      <article className="max-w-[640px]">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.015em] text-ink">
+              {submission.name}
+            </h1>
+            <p className="mt-1 text-sm leading-5 text-ink-3">
+              {submission.email}
+              {" · "}
+              <LocalDate iso={submission.created_at} format="day-month" />
+              {metaParts.length ? (
+                <>
+                  {" · "}
+                  {metaParts.map((part, index) => (
+                    <span key={`${part}-${index}`}>
+                      {index > 0 ? " · " : null}
+                      {viaLinkId && viaText && part === viaText ? (
+                        <Link
+                          href={`/sites/${siteId}/settings/client-links?link=${viaLinkId}`}
+                          className="text-ink-2 underline underline-offset-[3px] decoration-ink-3"
+                        >
+                          {part}
+                        </Link>
+                      ) : (
+                        part
+                      )}
+                    </span>
+                  ))}
+                </>
+              ) : null}
+            </p>
+          </div>
+          <div className="hidden min-[900px]:block">{actionsDesktop}</div>
         </div>
-        <div className="hidden min-[900px]:block">{actionsDesktop}</div>
-      </div>
 
-      {viaText && !viaLinkId ? (
-        <p className="mt-2 text-sm leading-5 text-ink-3 min-[900px]:hidden">
-          {viaText}
-        </p>
-      ) : null}
+        {viaText && !viaLinkId ? (
+          <p className="mt-2 text-sm leading-5 text-ink-3 min-[900px]:hidden">
+            {viaText}
+          </p>
+        ) : null}
 
-      <div className="mt-6 min-[900px]:hidden">{actionsPhone}</div>
+        <div className="mt-6 min-[900px]:hidden">{actionsPhone}</div>
 
-      <div className="my-8 border-t border-line" />
+        <div className="my-8 border-t border-line" />
 
-      <section aria-labelledby="submission-message">
-        <h2 id="submission-message" className="sr-only">
-          {SUBMISSIONS_COPY.message}
-        </h2>
-        <p className="text-base leading-6 whitespace-pre-line text-ink">
-          {submission.message}
-        </p>
-      </section>
-
-      <div className="my-8 border-t border-line" />
-
-      {submission.answers.length > 0 ? (
-        <section aria-labelledby="submission-answers">
-          <h2
-            id="submission-answers"
-            className="text-sm leading-5 font-medium text-ink"
-          >
-            {SUBMISSIONS_COPY.answers}
+        <section aria-labelledby="submission-message">
+          <h2 id="submission-message" className="sr-only">
+            {SUBMISSIONS_COPY.message}
           </h2>
-          <dl className="mt-4 flex flex-col gap-4">
-            {submission.answers.map((row) => (
-              <div key={row.id}>
-                <dt className="text-xs leading-4 font-medium text-ink-2">
-                  {row.label}
-                </dt>
-                <dd className="mt-1 text-base leading-6 whitespace-pre-line text-ink">
-                  {row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="my-8 border-t border-line" />
+          <p className="text-base leading-6 whitespace-pre-line text-ink">
+            {submission.message}
+          </p>
         </section>
-      ) : null}
 
-      <p className="text-xs leading-4 text-ink-3">
-        {SUBMISSIONS_COPY.replyByEmailFootnote(submission.email)}
-      </p>
+        <div className="my-8 border-t border-line" />
 
-      <Dialog
-        open={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-        title={SUBMISSIONS_COPY.deleteTitle}
-        lead={SUBMISSIONS_COPY.deleteBody}
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
+        {submission.answers.length > 0 ? (
+          <section aria-labelledby="submission-answers">
+            <h2
+              id="submission-answers"
+              className="text-sm leading-5 font-medium text-ink"
             >
-              {SITES_COPY.cancel}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              loading={busy}
-              onClick={() => void confirmDelete()}
-            >
-              {SUBMISSIONS_COPY.delete}
-            </Button>
-          </>
-        }
-      />
+              {SUBMISSIONS_COPY.answers}
+            </h2>
+            <dl className="mt-4 flex flex-col gap-4">
+              {submission.answers.map((row) => (
+                <div key={row.id}>
+                  <dt className="text-xs leading-4 font-medium text-ink-2">
+                    {row.label}
+                  </dt>
+                  <dd className="mt-1 text-base leading-6 whitespace-pre-line text-ink">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="my-8 border-t border-line" />
+          </section>
+        ) : null}
 
-      <ClientLinkFormDialog
-        open={linkOpen}
-        onClose={() => setLinkOpen(false)}
-        siteId={siteId}
-        siteName={siteName}
-        mode="create"
-        initialName={submission.name.trim().slice(0, 60)}
-        onSaved={() => router.refresh()}
-      />
-    </article>
+        <p className="text-xs leading-4 text-ink-3">
+          {SUBMISSIONS_COPY.replyByEmailFootnote(submission.email)}
+        </p>
+
+        <Dialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          title={SUBMISSIONS_COPY.deleteTitle}
+          lead={SUBMISSIONS_COPY.deleteBody}
+          actions={
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setDeleteOpen(false)}
+              >
+                {SITES_COPY.cancel}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                loading={busy}
+                onClick={() => void confirmDelete()}
+              >
+                {SUBMISSIONS_COPY.delete}
+              </Button>
+            </>
+          }
+        />
+
+        <ClientLinkFormDialog
+          open={linkOpen}
+          onClose={() => setLinkOpen(false)}
+          siteId={siteId}
+          siteName={siteName}
+          mode="create"
+          initialName={submission.name.trim().slice(0, 60)}
+          onSaved={() => router.refresh()}
+        />
+      </article>
+    </PageColumn>
   );
 }

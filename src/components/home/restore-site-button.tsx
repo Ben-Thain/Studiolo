@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { restoreSite } from "@/app/(app)/sites/actions";
-import { Button } from "@/components/ui/button";
+import { RowAction } from "@/components/ui/row-action";
 import { useToast } from "@/components/ui/toast";
 import { SITES_COPY } from "@/lib/sites/copy";
 
@@ -51,13 +51,13 @@ export function RestoreSiteButton({ siteId }: { siteId: string }) {
   }
 
   return (
-    <Button
-      variant="secondary"
-      size="touch-sm"
-      loading={busy}
-      onClick={restore}
+    <RowAction
+      type="button"
+      disabled={busy}
+      onClick={() => void restore()}
+      aria-busy={busy || undefined}
     >
       {SITES_COPY.restore}
-    </Button>
+    </RowAction>
   );
 }

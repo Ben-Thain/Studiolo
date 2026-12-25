@@ -65,9 +65,14 @@ export const SITES_COPY = {
   nav: {
     editor: "Editor",
     pages: "Pages",
+    clients: "Clients",
     submissions: "Submissions",
     stats: "Stats",
     settings: "Settings",
+  },
+  sidebar: {
+    site: "Site",
+    clients: "Clients",
   },
 } as const;
 
@@ -328,7 +333,8 @@ export const CLIENT_COPY = {
 
 /** Submissions inbox and detail (prompt 12). */
 export const SUBMISSIONS_COPY = {
-  title: "Submissions",
+  title: "Clients",
+  clientsLead: "Enquiries and private client rooms for your site.",
   lead: "From the contact form on this site.",
   leadWithEmail: (email: string) =>
     `From the contact form on this site. Each one is also emailed to ${email}.`,
@@ -354,7 +360,7 @@ export const SUBMISSIONS_COPY = {
   replyByEmail: "Reply by email",
   answers: "Answers",
   message: "Message",
-  backToSubmissions: "Submissions",
+  backToSubmissions: "Clients",
   undo: SITES_COPY.undo,
   submissionMenu: (name: string) => `${name}, submission menu`,
 } as const;
@@ -384,7 +390,7 @@ export const FORM_COPY = {
   previewLabel: "Preview",
   previewHint: "How the form looks on your Contact page.",
   publishHint:
-    "Questions go live when you publish. Answers are saved with each submission and included in your email.",
+    "Answers are saved with each submission and included in your email. Questions go live when you publish.",
   formSettingsLink: "Form settings",
   addQuestion: "Add a question",
   questionLabel: "Question",

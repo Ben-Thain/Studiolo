@@ -68,7 +68,7 @@ export function SiteRowMenu({
           <IconButton
             label={menuLabel}
             size="desktop"
-            className="size-8"
+            className="icon-row-action size-8 rounded-md border-0 bg-transparent text-ink-2 hover:bg-[#F4F4F4]"
             aria-busy={busy || undefined}
             data-site-menu={siteId}
           >

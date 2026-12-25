@@ -37,9 +37,10 @@ import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import {
   AccountRow,
-  SidebarBack,
+  SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
+  SidebarSiteRow,
   TrialLine,
 } from "@/components/ui/sidebar";
 import { Stepper } from "@/components/ui/stepper";
@@ -156,7 +157,7 @@ function SiteSidebar() {
     <SidebarShell
       navLabel="Site"
       extra={<LayerTree />}
-      header={<SidebarBack href="#sites">Sites</SidebarBack>}
+      header={<BrandMark size={17} />}
       footer={
         <>
           <TrialLine>Trial · 5 days left</TrialLine>
@@ -164,6 +165,13 @@ function SiteSidebar() {
         </>
       }
     >
+      <SidebarSiteRow
+        href="#sites"
+        name="Riverton House"
+        status="live"
+        initial="R"
+      />
+      <SidebarGroupLabel>Site</SidebarGroupLabel>
       <SidebarRow
         href="#editor"
         icon={<Icon name="pencil" size={16} />}
@@ -174,15 +182,18 @@ function SiteSidebar() {
       <SidebarRow href="#pages" icon={<Icon name="document" size={16} />}>
         Pages
       </SidebarRow>
-      <SidebarRow href="#submissions" icon={<Icon name="inbox" size={16} />}>
-        Submissions
-      </SidebarRow>
       <SidebarRow href="#stats" icon={<Icon name="chart" size={16} />}>
         Stats
       </SidebarRow>
-      <SidebarRow href="#settings" icon={<Icon name="sliders" size={16} />}>
+      <SidebarRow href="#settings" icon={<Icon name="gear" size={16} />}>
         Settings
       </SidebarRow>
+      <div className="mt-6">
+        <SidebarGroupLabel>Clients</SidebarGroupLabel>
+        <SidebarRow href="#clients" icon={<Icon name="mail" size={16} />}>
+          Clients
+        </SidebarRow>
+      </div>
     </SidebarShell>
   );
 }
@@ -712,17 +723,13 @@ function GalleryBody() {
           <div className="flex min-w-0 flex-1 flex-col bg-canvas">
             <TopBar
               left={
-                <>
-                  <SiteStatus name="Riverton House" status="live" locked />
-                  <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
-                  <Button
-                    size="desktop"
-                    variant="secondary"
-                    icon={<Icon name="plus" size={16} />}
-                  >
-                    Add
-                  </Button>
-                </>
+                <Button
+                  size="desktop"
+                  variant="secondary"
+                  icon={<Icon name="plus" size={16} />}
+                >
+                  Add
+                </Button>
               }
               right={
                 <>

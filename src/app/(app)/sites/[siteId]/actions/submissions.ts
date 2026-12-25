@@ -9,6 +9,18 @@ async function requireOwner(siteId: string) {
   await getSite(siteId);
 }
 
+export async function countUnreadSubmissions(siteId: string): Promise<number> {
+  await requireOwner(siteId);
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("site_id", siteId)
+    .is("read_at", null);
+  if (error) return 0;
+  return count ?? 0;
+}
+
 export async function markSubmissionRead(siteId: string, submissionId: string) {
   await requireOwner(siteId);
   const supabase = await createClient();

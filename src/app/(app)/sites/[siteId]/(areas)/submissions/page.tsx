@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SubmissionsList } from "@/components/sites/submissions-list";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { isResendConfigured } from "@/lib/email/resend-config";
 import {
@@ -13,7 +14,7 @@ import { getSite } from "@/lib/sites/data";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Submissions · Studiolo" };
+export const metadata: Metadata = { title: "Clients · Studiolo" };
 
 async function submissionsLead(): Promise<string> {
   if (!isResendConfigured()) return SUBMISSIONS_COPY.lead;
@@ -48,7 +49,7 @@ export default async function SubmissionsPage({
   const linkNames = await loadClientLinkNames(siteId, linkIds);
 
   return (
-    <>
+    <PageColumn>
       <PageHead
         size="responsive"
         title={SUBMISSIONS_COPY.title}
@@ -56,7 +57,7 @@ export default async function SubmissionsPage({
         action={
           <Button
             variant="secondary"
-            size="sm"
+            size="form"
             href={`/sites/${siteId}/settings/contact-form`}
           >
             {SUBMISSIONS_COPY.formSettings}
@@ -77,7 +78,7 @@ export default async function SubmissionsPage({
           </p>
         </>
       )}
-    </>
+    </PageColumn>
   );
 }
 
@@ -93,7 +94,7 @@ function SubmissionsEmpty({ siteId }: { siteId: string }) {
       </p>
       <Button
         variant="secondary"
-        size="sm"
+        size="form"
         className="max-[899px]:hidden"
         href={`/sites/${siteId}/settings/contact-form`}
       >

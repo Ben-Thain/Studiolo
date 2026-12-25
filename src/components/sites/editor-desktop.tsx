@@ -666,49 +666,51 @@ export function EditorDesktop({
         onChange={(event) => void onFile(event.target.files?.[0])}
       />
       <div className="min-w-0 flex-1 px-6 pt-4 pb-6">
-        <div className="mb-4 flex h-8 w-fit items-center rounded-control border border-line bg-bg mx-auto">
-          <Menu
-            align="start"
-            trigger={
-              <button
-                type="button"
-                data-page-picker=""
-                className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
-              >
-                {page?.title}
-                <Icon name="chevron-down" size={12} />
-              </button>
-            }
-            items={doc.pages
-              .slice()
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((item) => ({
-                id: item.id,
-                label: item.title,
-                icon:
-                  item.id === pageId ? (
-                    <Icon name="check" size={14} />
-                  ) : undefined,
-                onSelect: () => {
-                  router.push(
-                    `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
-                  );
-                },
-              }))}
-          />
-          <span className="h-4 w-px bg-line" />
-          <div className="px-1">
-            <Segmented
-              bare
-              compact
-              label="Layout"
-              value={layout}
-              options={[
-                { value: "desktop", label: "Desktop" },
-                { value: "mobile", label: "Mobile" },
-              ]}
-              onChange={switchLayout}
+        <div className="mb-4 flex min-h-[58px] items-center justify-center border-b border-line bg-bg px-6 py-3">
+          <div className="flex h-8 w-fit items-center rounded-control border border-line bg-bg">
+            <Menu
+              align="start"
+              trigger={
+                <button
+                  type="button"
+                  data-page-picker=""
+                  className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
+                >
+                  {page?.title}
+                  <Icon name="chevron-down" size={12} />
+                </button>
+              }
+              items={doc.pages
+                .slice()
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((item) => ({
+                  id: item.id,
+                  label: item.title,
+                  icon:
+                    item.id === pageId ? (
+                      <Icon name="check" size={14} />
+                    ) : undefined,
+                  onSelect: () => {
+                    router.push(
+                      `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
+                    );
+                  },
+                }))}
             />
+            <span className="h-4 w-px bg-line" />
+            <div className="px-1">
+              <Segmented
+                bare
+                compact
+                label="Layout"
+                value={layout}
+                options={[
+                  { value: "desktop", label: "Desktop" },
+                  { value: "mobile", label: "Mobile" },
+                ]}
+                onChange={switchLayout}
+              />
+            </div>
           </div>
         </div>
         <EditorStage

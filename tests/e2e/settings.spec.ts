@@ -46,7 +46,7 @@ test("settings saves the name, password, social image and opens delete", async (
   await page.getByRole("textbox", { name: "Site name" }).fill(renamed);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(
-    page.getByRole("banner").getByText(renamed).first(),
+    page.getByRole("complementary", { name: "Site" }).getByText(renamed),
   ).toBeVisible();
 
   const form = page.locator("form");

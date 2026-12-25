@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SiteShell } from "@/components/sites/site-shell";
 import { getAccountLine } from "@/lib/home/data";
 import { listClientLinks } from "@/app/(app)/sites/[siteId]/actions/client-links";
+import { countUnreadSubmissions } from "@/app/(app)/sites/[siteId]/actions/submissions";
 import { clientLinkUrl } from "@/lib/client-links/urls";
 import { getPublicEnv } from "@/lib/env";
 import { getSite, getSitePages, homePageOf } from "@/lib/sites/data";
@@ -18,9 +19,10 @@ export default async function SiteLayout({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
-  const [pages, account] = await Promise.all([
+  const [pages, account, unreadEnquiries] = await Promise.all([
     getSitePages(siteId),
     getAccountLine(),
+    countUnreadSubmissions(siteId),
   ]);
   const home = homePageOf(pages);
   if (!home) notFound();
@@ -73,6 +75,7 @@ export default async function SiteLayout({
       trialText={account.trialText}
       initials={account.initials}
       accountName={account.name}
+      unreadEnquiries={unreadEnquiries}
     >
       {children}
     </SiteShell>

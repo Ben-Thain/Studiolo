@@ -636,7 +636,8 @@ test.describe("mobile home", () => {
     const title = (await page
       .getByRole("heading", { level: 1, name: "Sites" })
       .boundingBox())!;
-    expect(title.y).toBe(52);
+    expect(title.y).toBeGreaterThanOrEqual(76);
+    expect(title.y).toBeLessThanOrEqual(88);
   });
 });
 

@@ -34,7 +34,7 @@ test("owner preview is 200, shows draft edits, and is private", async ({
   await editor.fill("Draft line before publish");
   await editor.blur();
   await expect(page.getByText("Saved")).toBeVisible();
-  const preview = page.getByRole("link", { name: "Preview" });
+  const preview = page.getByRole("link", { name: "Preview", exact: true });
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) =>

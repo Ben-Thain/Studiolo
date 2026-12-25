@@ -1,17 +1,8 @@
 import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "./icons";
-
-export function SidebarHeader({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
-      {children}
-    </div>
-  );
-}
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
-  return <div className="shrink-0 border-t border-line">{children}</div>;
+  return <div className="shrink-0 border-t border-line pt-2">{children}</div>;
 }
 
 export function SidebarShell({
@@ -32,13 +23,15 @@ export function SidebarShell({
   return (
     <div
       className={cn(
-        "flex h-full w-[240px] shrink-0 flex-col border-r border-line bg-bg",
+        "flex h-full w-[224px] shrink-0 flex-col border-r border-line bg-bg px-3 pt-5 pb-[18px]",
         className,
       )}
     >
-      <SidebarHeader>{header}</SidebarHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-        <nav aria-label={navLabel}>{children}</nav>
+      <div className="mb-[22px] shrink-0 px-2">{header}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <nav aria-label={navLabel} className="flex flex-col gap-0.5">
+          {children}
+        </nav>
         {extra}
       </div>
       {footer ? <SidebarFooter>{footer}</SidebarFooter> : null}
@@ -46,29 +39,51 @@ export function SidebarShell({
   );
 }
 
-export function SidebarBack({
-  children,
-  href = "#sites",
+export function SidebarGroupLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="px-2 pt-0 pb-1.5 text-[11px] leading-4 font-medium text-ink-3">
+      {children}
+    </p>
+  );
+}
+
+export function SidebarSiteRow({
+  name,
+  status,
+  href,
   as,
-  className,
+  initial,
 }: {
-  children: ReactNode;
-  href?: string;
-  /** e.g. next/link for an app route (a real link, not history.back()). */
+  name: string;
+  status: "live" | "draft";
+  href: string;
   as?: ElementType;
-  className?: string;
+  initial: string;
 }) {
   const Component = as ?? "a";
+  const live = status === "live";
   return (
     <Component
       href={href}
-      className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-control text-sm leading-5 font-normal text-ink-2",
-        className,
-      )}
+      title="Sites"
+      className="mb-3 flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-1 hover:bg-fill-hover focus-visible:bg-fill-hover"
     >
-      <Icon name="chevron-left" size={16} />
-      {children}
+      <span className="sr-only">Back to Sites, </span>
+      <span
+        className="ml-[-4px] shrink-0 text-[14px] leading-none font-normal text-[#8A8A8A]"
+        aria-hidden
+      >
+        ‹
+      </span>
+      <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded bg-ink text-[10px] leading-none font-medium text-bg">
+        {initial}
+      </span>
+      <span className="min-w-0 truncate text-[13px] leading-5 font-medium text-ink">
+        {name}
+      </span>
+      <span className="ml-auto shrink-0 text-[12.5px] leading-4 text-[#666666] tabular">
+        {live ? "● Live" : "○ Draft"}
+      </span>
     </Component>
   );
 }
@@ -80,6 +95,7 @@ export function SidebarRow({
   href,
   as,
   forceState,
+  badge,
 }: {
   icon?: ReactNode;
   children: ReactNode;
@@ -87,17 +103,21 @@ export function SidebarRow({
   href?: string;
   as?: ElementType;
   forceState?: "hover" | "focus" | "active";
+  badge?: ReactNode;
 }) {
   const className = cn(
-    "flex h-10 w-full items-center gap-3 rounded-control px-2 text-left text-sm text-ink",
+    "flex h-[34px] w-full items-center gap-2 rounded-lg px-2 text-left text-[13.5px] text-[#555555]",
     selected
-      ? "bg-fill-selected font-medium"
+      ? "bg-fill-selected font-medium text-ink"
       : "font-normal hover:bg-fill-hover active:bg-fill-selected",
   );
   const content = (
     <>
-      {icon ? <span className="text-ink-2">{icon}</span> : null}
-      <span className="min-w-0 truncate">{children}</span>
+      {icon ? (
+        <span className={cn(selected ? "text-ink" : "text-ink-3")}>{icon}</span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {badge ? <span className="shrink-0 tabular">{badge}</span> : null}
     </>
   );
   if (!href) {
@@ -128,7 +148,7 @@ export function SidebarRow({
 }
 
 export function TrialLine({ children }: { children: ReactNode }) {
-  return <p className="px-4 pt-3 text-xs leading-4 text-ink-3">{children}</p>;
+  return <p className="px-2 pt-2 text-xs leading-4 text-ink-3">{children}</p>;
 }
 
 export function AccountRow({
@@ -139,11 +159,46 @@ export function AccountRow({
   name: string;
 }) {
   return (
-    <div className="flex h-12 items-center gap-2 px-4">
-      <span className="inline-flex size-6 items-center justify-center rounded-full bg-ink text-xs leading-4 font-medium text-bg">
+    <div className="flex h-10 min-w-0 items-center gap-2 px-2">
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs leading-4 font-medium text-bg">
         {initials}
       </span>
-      <span className="truncate text-sm text-ink">{name}</span>
+      <span
+        className="min-w-0 truncate text-xs leading-4 text-[#666666]"
+        title={name}
+      >
+        {name}
+      </span>
     </div>
   );
+}
+
+/** @deprecated use SidebarSiteRow */
+export function SidebarBack({
+  children,
+  href = "#sites",
+  as,
+  className,
+}: {
+  children: ReactNode;
+  href?: string;
+  as?: ElementType;
+  className?: string;
+}) {
+  const Component = as ?? "a";
+  return (
+    <Component
+      href={href}
+      className={cn(
+        "inline-flex h-10 items-center gap-2 rounded-lg text-sm leading-5 font-normal text-ink-2",
+        className,
+      )}
+    >
+      {children}
+    </Component>
+  );
+}
+
+export function SidebarHeader({ children }: { children: ReactNode }) {
+  return <div className="flex shrink-0 items-center">{children}</div>;
 }
