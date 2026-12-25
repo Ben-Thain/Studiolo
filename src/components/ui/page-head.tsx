@@ -11,10 +11,6 @@ export function PageHead({
   title: string;
   lead?: string;
   action?: ReactNode;
-  /**
-   * "responsive": the home screens. Below 900px a 32/40 title only (the
-   * mobile nav bar carries the action); from 900px the desktop head.
-   */
   size?: "desktop" | "mobile" | "responsive";
   className?: string;
 }) {
@@ -22,15 +18,15 @@ export function PageHead({
   return (
     <div
       className={cn(
-        "flex max-w-[944px] items-start justify-between gap-4",
-        responsive ? "mb-4 min-[900px]:mb-8" : "mb-8",
+        "mb-8 flex items-end justify-between gap-4",
+        responsive ? "mb-4 min-[900px]:mb-8" : "",
         className,
       )}
     >
       <div className="min-w-0">
         <h1
           className={cn(
-            "font-medium tracking-[-0.02em] text-ink",
+            "font-semibold tracking-[-0.015em] text-ink",
             size === "mobile" && "text-[32px] leading-10",
             size === "desktop" && "text-2xl leading-8",
             responsive &&
@@ -42,7 +38,7 @@ export function PageHead({
         {lead ? (
           <p
             className={cn(
-              "mt-1 text-sm leading-5 text-ink-3",
+              "mt-1 text-[13.5px] leading-5 text-[#666666]",
               responsive && "hidden min-[900px]:block",
             )}
           >
@@ -58,5 +54,15 @@ export function PageHead({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Quiet label beside Save when dirty (12b). */
+export function SaveDirtyNote({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span className="mr-3 text-[13px] leading-5 font-normal text-ink-3">
+      Unsaved changes
+    </span>
   );
 }

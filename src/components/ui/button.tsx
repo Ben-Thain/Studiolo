@@ -14,7 +14,7 @@ export type ButtonVariant =
  * 32px from 640px.
  */
 export type ButtonSize =
-  "sm" | "lg" | "touch" | "nav" | "desktop" | "block" | "touch-sm";
+  "sm" | "form" | "lg" | "touch" | "nav" | "desktop" | "block" | "touch-sm";
 
 export type ForceState = "hover" | "active" | "focus" | "disabled" | "loading";
 
@@ -54,7 +54,7 @@ const staticVariants: Record<ButtonVariant, string> = {
 };
 
 const disabledVariants: Record<ButtonVariant, string> = {
-  primary: "bg-surface-2 text-ink-4",
+  primary: "border-0 bg-[#F4F4F4] text-ink-disabled",
   secondary: "border border-line bg-bg text-ink-4",
   ghost: "bg-transparent text-ink-4",
   danger: "bg-transparent text-ink-4",
@@ -62,7 +62,8 @@ const disabledVariants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<Exclude<ButtonSize, "nav">, string> = {
-  sm: "h-8 gap-2 px-3 text-[13px]",
+  sm: "h-8 gap-2 px-[11px] text-[13px]",
+  form: "h-9 gap-2 px-3.5 text-[13.5px]",
   desktop: "h-8 gap-2 px-3 text-sm",
   lg: "h-10 gap-2 px-4 text-sm",
   touch: "h-12 gap-2 px-4 text-base",
