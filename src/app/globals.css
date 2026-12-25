@@ -228,7 +228,8 @@
 }
 
 @media (pointer: coarse) {
-  .row-action {
+  .row-action,
+  button.icon-row-action {
     min-height: 44px;
     min-width: 44px;
   }

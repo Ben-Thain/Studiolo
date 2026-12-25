@@ -18,6 +18,7 @@ import { HOME_COPY } from "@/lib/home/copy";
 import { cn } from "@/lib/utils";
 import type { SiteListItem } from "@/lib/home/data";
 import { LocalDate } from "./local-date";
+import { RowActionLink } from "@/components/ui/row-action";
 import { SiteRowMenu } from "./site-row-menu";
 
 function StatusText({ site }: { site: SiteListItem }) {
@@ -39,11 +40,11 @@ export function SitesTableHead() {
   return (
     <>
       <colgroup>
-        <col className="w-[312px]" />
-        <col className="w-[185px]" />
-        <col className="w-[263px]" />
+        <col className="w-[200px]" />
+        <col className="w-[140px]" />
+        <col className="w-[180px]" />
+        <col className="w-[120px]" />
         <col />
-        <col className="w-10" />
       </colgroup>
       <TableHeader>
         <TableRow header>
@@ -101,7 +102,7 @@ export function SitesList({
   return (
     <>
       <div
-        className="hidden max-w-[944px] min-[900px]:block outline-none"
+        className="hidden w-full min-[900px]:block outline-none"
         data-sites-focus=""
         tabIndex={-1}
       >
@@ -138,14 +139,31 @@ export function SitesList({
                 <TableCell className="text-sm leading-5 whitespace-nowrap text-ink-3">
                   <LocalDate iso={site.lastEditedAt} format="last-edited" />
                 </TableCell>
-                <TableCell className="relative z-10 text-center">
-                  <SiteRowMenu
-                    siteId={site.id}
-                    name={site.name}
-                    live={site.status === "live"}
-                    url={site.url}
-                    hasDomain={site.hasDomain}
-                  />
+                <TableCell className="relative z-10 py-0">
+                  <div className="flex items-center justify-end gap-0.5">
+                    <RowActionLink href={`/sites/${site.id}`} variant="primary">
+                      Open editor
+                    </RowActionLink>
+                    <RowActionLink
+                      href={`/sites/${site.id}/submissions`}
+                      variant="secondary"
+                    >
+                      Clients
+                    </RowActionLink>
+                    <RowActionLink
+                      href={`/sites/${site.id}/settings`}
+                      variant="secondary"
+                    >
+                      Settings
+                    </RowActionLink>
+                    <SiteRowMenu
+                      siteId={site.id}
+                      name={site.name}
+                      live={site.status === "live"}
+                      url={site.url}
+                      hasDomain={site.hasDomain}
+                    />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

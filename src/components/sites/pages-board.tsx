@@ -575,7 +575,7 @@ function PageMenu({
           type="button"
           aria-label={`Menu for ${page.title}`}
           disabled={disabled}
-          className="inline-flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-fill-hover min-[900px]:size-8"
+          className="icon-row-action inline-flex size-11 items-center justify-center rounded-md border-0 bg-transparent text-ink-2 hover:bg-[#F4F4F4] min-[900px]:size-8"
         >
           <Icon name="ellipsis" size={16} />
         </button>
