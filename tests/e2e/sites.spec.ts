@@ -715,18 +715,13 @@ test.describe("Recently deleted layout", () => {
     await page.getByRole("button", { name: "Delete site" }).click();
     await page.getByRole("link", { name: /Recently deleted \(1\)/ }).click();
     const main = page.getByRole("main");
-    const back = main.getByRole("link", { name: "Sites" });
     const title = main.getByRole("heading", {
       level: 1,
       name: "Recently deleted",
     });
-    const backBox = await back.boundingBox();
     const titleBox = await title.boundingBox();
-    expect(backBox!.y).toBeGreaterThanOrEqual(68);
-    expect(backBox!.y).toBeLessThanOrEqual(78);
-    expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(106);
-    expect(titleBox!.y).toBeGreaterThanOrEqual(105);
-    expect(titleBox!.y).toBeLessThanOrEqual(118);
+    expect(titleBox!.y).toBeGreaterThanOrEqual(68);
+    expect(titleBox!.y).toBeLessThanOrEqual(82);
     const deletedHead = main
       .getByRole("columnheader", { name: "Deleted" })
       .first();
