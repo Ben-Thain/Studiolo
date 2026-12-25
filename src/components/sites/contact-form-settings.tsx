@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { saveContactFormSettings } from "@/app/(app)/sites/[siteId]/actions/contact-form";
 import { ContactFormIsland } from "@/components/sites/contact-form-island";
 import { Button } from "@/components/ui/button";
+import { RowAction } from "@/components/ui/row-action";
 import { Input } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
@@ -161,7 +162,7 @@ export function ContactFormSettings({
           </PreviewPanel>
         </>
       ) : (
-        <div className="mt-8 grid gap-8 min-[900px]:grid-cols-2 min-[900px]:gap-16">
+        <div className="mt-8 grid gap-8 min-[900px]:grid-cols-2 min-[900px]:gap-12">
           {questionsEditor()}
           <PreviewPanel className="hidden min-[900px]:block min-[900px]:max-w-[448px]">
             {previewForm}
@@ -212,13 +213,13 @@ export function ContactFormSettings({
                 <p className="text-sm leading-5 font-medium text-ink">
                   {FORM_COPY.questionTitle(index + 1)}
                 </p>
-                <button
+                <RowAction
                   type="button"
-                  className="text-[13px] leading-5 text-ink-3 hover:text-ink"
+                  variant="secondary"
                   onClick={() => removeQuestion(index)}
                 >
                   {FORM_COPY.remove}
-                </button>
+                </RowAction>
               </div>
 
               <div className="mt-4 flex flex-col gap-1">
@@ -274,11 +275,7 @@ export function ContactFormSettings({
           >
             + {FORM_COPY.addQuestion}
           </button>
-        ) : (
-          <p className="mt-4 text-xs leading-4 text-ink-3">
-            {FORM_COPY.maxQuestions}
-          </p>
-        )}
+        ) : null}
 
         <div className="mt-6 border-t border-line pt-4">
           <p className="text-xs leading-[18px] text-ink-3">

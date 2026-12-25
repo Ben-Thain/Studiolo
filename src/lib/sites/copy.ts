@@ -390,7 +390,7 @@ export const FORM_COPY = {
   previewLabel: "Preview",
   previewHint: "How the form looks on your Contact page.",
   publishHint:
-    "Questions go live when you publish. Answers are saved with each submission and included in your email.",
+    "Answers are saved with each submission and included in your email. Questions go live when you publish.",
   formSettingsLink: "Form settings",
   addQuestion: "Add a question",
   questionLabel: "Question",

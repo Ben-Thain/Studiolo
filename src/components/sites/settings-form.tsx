@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { unpublishSite } from "@/app/(app)/sites/[siteId]/actions/publish";
@@ -338,7 +337,7 @@ export function SettingsForm(props: SettingsFormProps) {
             <section aria-labelledby="settings-general">
               <h2
                 id="settings-general"
-                className="text-sm leading-5 font-medium text-ink"
+                className="text-xs leading-4 font-medium text-ink-3"
               >
                 {AREA_COPY.general}
               </h2>
@@ -354,7 +353,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   />
                 </Field>
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs leading-4 font-medium text-ink-2">
+                  <span className="text-[13px] leading-5 font-medium text-ink">
                     {AREA_COPY.studioloAddress}
                   </span>
                   {props.slugLocked ? (
@@ -415,7 +414,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs leading-4 font-medium text-ink-2">
+                  <span className="text-[13px] leading-5 font-medium text-ink">
                     {AREA_COPY.customDomain}
                   </span>
                   <div className="flex items-center gap-2">
@@ -441,7 +440,7 @@ export function SettingsForm(props: SettingsFormProps) {
                     </div>
                     <Button
                       variant="secondary"
-                      size="sm"
+                      size="form"
                       href={`/sites/${props.siteId}/settings/domain`}
                     >
                       {props.domain ? AREA_COPY.manage : AREA_COPY.addDomain}
@@ -451,10 +450,10 @@ export function SettingsForm(props: SettingsFormProps) {
               </div>
             </section>
 
-            <section aria-labelledby="settings-password" className="mt-6">
+            <section aria-labelledby="settings-password" className="mt-9">
               <h2
                 id="settings-password"
-                className="text-sm leading-5 font-medium text-ink"
+                className="text-xs leading-4 font-medium text-ink-3"
               >
                 {AREA_COPY.password}
               </h2>
@@ -481,7 +480,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
+                    size="form"
                     onClick={() => {
                       setPassword("");
                       setPasswordError(null);
@@ -496,12 +495,12 @@ export function SettingsForm(props: SettingsFormProps) {
                 {AREA_COPY.passwordHint}
               </p>
             </section>
-            <section aria-labelledby="settings-client-links" className="mt-8">
+            <section aria-labelledby="settings-client-links" className="mt-9">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2
                     id="settings-client-links"
-                    className="text-sm leading-5 font-medium text-ink"
+                    className="text-xs leading-4 font-medium text-ink-3"
                   >
                     {CLIENT_COPY.clientLinks}
                   </h2>
@@ -512,20 +511,21 @@ export function SettingsForm(props: SettingsFormProps) {
                     {CLIENT_COPY.settingsHint}
                   </p>
                 </div>
-                <Link
+                <Button
+                  variant="secondary"
+                  size="form"
                   href={`/sites/${props.siteId}/settings/client-links`}
-                  className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
                 >
                   {CLIENT_COPY.manage}
-                </Link>
+                </Button>
               </div>
             </section>
-            <section aria-labelledby="settings-contact-form" className="mt-8">
+            <section aria-labelledby="settings-contact-form" className="mt-9">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2
                     id="settings-contact-form"
-                    className="text-sm leading-5 font-medium text-ink"
+                    className="text-xs leading-4 font-medium text-ink-3"
                   >
                     {FORM_COPY.settingsSectionTitle}
                   </h2>
@@ -536,12 +536,13 @@ export function SettingsForm(props: SettingsFormProps) {
                     {FORM_COPY.settingsSectionHint}
                   </p>
                 </div>
-                <Link
+                <Button
+                  variant="secondary"
+                  size="form"
                   href={`/sites/${props.siteId}/settings/contact-form`}
-                  className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
                 >
                   {FORM_COPY.settingsManage}
-                </Link>
+                </Button>
               </div>
             </section>
           </div>
@@ -549,7 +550,7 @@ export function SettingsForm(props: SettingsFormProps) {
           <section aria-labelledby="settings-sharing">
             <h2
               id="settings-sharing"
-              className="text-sm leading-5 font-medium text-ink"
+              className="text-xs leading-4 font-medium text-ink-3"
             >
               {AREA_COPY.sharing}
             </h2>
@@ -584,11 +585,11 @@ export function SettingsForm(props: SettingsFormProps) {
                 />
               </Field>
               <div>
-                <span className="text-xs leading-4 font-medium text-ink-2">
+                <span className="text-[13px] leading-5 font-medium text-ink">
                   {AREA_COPY.socialImage}
                 </span>
                 <div
-                  className="mt-2 overflow-hidden rounded-control border border-line"
+                  className="mt-1.5 overflow-hidden rounded-control border border-[#E6E6E6]"
                   data-og-preview=""
                 >
                   <div className="h-[160px] w-full bg-fill-hover">
@@ -617,7 +618,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
+                    size="form"
                     onClick={() => ogInput.current?.click()}
                   >
                     {AREA_COPY.replace}
@@ -650,26 +651,26 @@ export function SettingsForm(props: SettingsFormProps) {
                 />
               </div>
               <div>
-                <span className="text-xs leading-4 font-medium text-ink-2">
+                <span className="text-[13px] leading-5 font-medium text-ink">
                   {AREA_COPY.favicon}
                 </span>
-                <div className="mt-2 flex items-center gap-3">
+                <div className="mt-1.5 flex items-center gap-3">
                   {faviconUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={faviconUrl}
                       alt=""
-                      className="size-8 rounded-control object-cover"
+                      className="size-9 rounded-control object-cover"
                     />
                   ) : (
-                    <span className="flex size-8 items-center justify-center rounded-control bg-ink text-sm font-medium text-bg">
+                    <span className="flex size-9 items-center justify-center rounded-control bg-ink text-sm font-medium text-bg">
                       {letter}
                     </span>
                   )}
                   <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
+                    size="form"
                     onClick={() => faviconInput.current?.click()}
                   >
                     {AREA_COPY.replace}
@@ -711,25 +712,24 @@ export function SettingsForm(props: SettingsFormProps) {
           </div>
         ) : null}
 
-        <div className="mt-6 flex max-w-[944px] items-center gap-4 border-t border-line pt-3">
+        <div className="mt-[34px] flex w-full items-center gap-4 border-t border-line pt-5">
           {props.live ? (
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="form"
               onClick={() => setUnpublishOpen(true)}
             >
               {AREA_COPY.unpublish}
             </Button>
           ) : null}
-          <Button
+          <button
             type="button"
-            variant="danger"
-            size="sm"
+            className="row-action ml-auto text-[13.5px] leading-5 font-medium text-[#B91C1C] hover:bg-[#FAFAFA]"
             onClick={() => setDeleteOpen(true)}
           >
             {SITES_COPY.deleteSite}
-          </Button>
+          </button>
         </div>
 
         <Dialog
