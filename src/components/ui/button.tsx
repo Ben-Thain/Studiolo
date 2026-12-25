@@ -22,7 +22,7 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     "bg-ink text-bg enabled:hover:bg-ink-hover enabled:active:bg-ink-hover",
   secondary:
-    "border border-line bg-bg text-ink enabled:hover:bg-fill-hover enabled:active:bg-fill-selected",
+    "border border-[#E2E2E2] bg-bg text-ink enabled:hover:bg-fill-hover enabled:active:bg-fill-selected",
   ghost:
     "bg-transparent text-ink enabled:hover:bg-fill-hover enabled:active:bg-fill-selected",
   danger:
@@ -36,7 +36,7 @@ const variants: Record<ButtonVariant, string> = {
 const linkVariants: Record<ButtonVariant, string> = {
   primary: "bg-ink text-bg hover:bg-ink-hover active:bg-ink-hover",
   secondary:
-    "border border-line bg-bg text-ink hover:bg-fill-hover active:bg-fill-selected",
+    "border border-[#E2E2E2] bg-bg text-ink hover:bg-fill-hover active:bg-fill-selected",
   ghost: "bg-transparent text-ink hover:bg-fill-hover active:bg-fill-selected",
   danger:
     "bg-transparent text-error hover:bg-fill-hover active:bg-fill-selected",
@@ -47,7 +47,7 @@ const linkVariants: Record<ButtonVariant, string> = {
 // change, since nothing happens.
 const staticVariants: Record<ButtonVariant, string> = {
   primary: "bg-ink text-bg cursor-not-allowed",
-  secondary: "border border-line bg-bg text-ink cursor-not-allowed",
+  secondary: "border border-[#E2E2E2] bg-bg text-ink cursor-not-allowed",
   ghost: "bg-transparent text-ink cursor-not-allowed",
   danger: "bg-transparent text-error cursor-not-allowed",
   destructive: "bg-error text-bg cursor-not-allowed",
@@ -55,7 +55,7 @@ const staticVariants: Record<ButtonVariant, string> = {
 
 const disabledVariants: Record<ButtonVariant, string> = {
   primary: "border-0 bg-[#F4F4F4] text-ink-disabled",
-  secondary: "border border-line bg-bg text-ink-4",
+  secondary: "border border-[#E2E2E2] bg-bg text-ink-4",
   ghost: "bg-transparent text-ink-4",
   danger: "bg-transparent text-ink-4",
   destructive: "bg-surface-2 text-ink-4",

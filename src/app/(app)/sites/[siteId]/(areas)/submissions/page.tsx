@@ -57,7 +57,7 @@ export default async function SubmissionsPage({
         action={
           <Button
             variant="secondary"
-            size="sm"
+            size="form"
             href={`/sites/${siteId}/settings/contact-form`}
           >
             {SUBMISSIONS_COPY.formSettings}
@@ -94,7 +94,7 @@ function SubmissionsEmpty({ siteId }: { siteId: string }) {
       </p>
       <Button
         variant="secondary"
-        size="sm"
+        size="form"
         className="max-[899px]:hidden"
         href={`/sites/${siteId}/settings/contact-form`}
       >

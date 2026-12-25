@@ -163,7 +163,10 @@ export function AccountRow({
       <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs leading-4 font-medium text-bg">
         {initials}
       </span>
-      <span className="min-w-0 truncate text-sm text-[#666666]" title={name}>
+      <span
+        className="min-w-0 truncate text-xs leading-4 text-[#666666]"
+        title={name}
+      >
         {name}
       </span>
     </div>

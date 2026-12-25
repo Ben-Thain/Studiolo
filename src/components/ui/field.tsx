@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 import { Icon } from "./icons";
 
 const controlClass =
-  "w-full rounded-control border border-line bg-bg px-3 text-ink placeholder:text-ink-3 focus-visible:border-ink disabled:bg-surface-2 disabled:text-ink-4 aria-invalid:border-error";
+  "w-full rounded-control border border-[#E2E2E2] bg-bg px-3 text-ink placeholder:text-ink-3 focus-visible:border-ink disabled:bg-surface-2 disabled:text-ink-4 aria-invalid:border-error";
 
-const responsiveHeight = "h-12 text-base sm:h-8 sm:text-sm";
+const responsiveHeight = "h-12 text-base sm:h-9 sm:text-sm";
 
 /**
  * desktop: 32px. touch: 48px. block: the full-width auth and landing controls,
@@ -25,7 +25,7 @@ export type ControlSize = "desktop" | "touch" | "block";
 
 function heightClass(size?: ControlSize) {
   if (size === "touch") return "h-12 text-base";
-  if (size === "desktop") return "h-8 text-sm";
+  if (size === "desktop") return "h-9 text-sm";
   if (size === "block")
     return "h-12 text-base min-[900px]:h-10 min-[900px]:text-sm";
   return responsiveHeight;
@@ -122,13 +122,18 @@ export function Field({
 
   return (
     <div
-      className={cn("flex flex-col", layout === "default" ? "gap-1" : "gap-2")}
+      className={cn(
+        "flex flex-col",
+        layout === "default" ? "gap-1.5" : "gap-2",
+      )}
     >
       <label
         htmlFor={id}
         className={cn(
-          layout === "block" ? "text-sm min-[900px]:text-xs" : "text-xs",
-          "leading-4 font-medium text-ink-2",
+          layout === "block"
+            ? "text-sm min-[900px]:text-[13px]"
+            : "text-[13px]",
+          "leading-5 font-medium text-ink",
         )}
       >
         {label}
@@ -137,13 +142,13 @@ export function Field({
       {error ? (
         <p
           id={messageId}
-          className="flex items-start gap-1.5 text-xs leading-4 text-error"
+          className="mt-[5px] flex items-start gap-1.5 text-xs leading-4 text-error"
         >
           <Icon name="alert" size={14} className="mt-px shrink-0" />
           <span>{error}</span>
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-xs leading-4 text-ink-3">
+        <p id={messageId} className="mt-[5px] text-xs leading-4 text-ink-3">
           {hint}
         </p>
       ) : null}
@@ -173,7 +178,7 @@ export function LockedInput({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-control border border-line bg-fill-hover px-3 text-ink-2 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[rgba(10,10,10,0.4)]",
+        "flex items-center gap-2 rounded-control border border-[#E2E2E2] bg-fill-hover px-3 text-ink-2 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink",
         heightClass(resolveSize(size, touch)),
       )}
     >
@@ -204,7 +209,7 @@ export function InputWithSuffix({
   return (
     <div
       className={cn(
-        "flex items-center rounded-control border border-line bg-bg px-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[rgba(10,10,10,0.4)]",
+        "flex items-center rounded-control border border-[#E2E2E2] bg-bg px-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink",
         props["aria-invalid"] && "border-error",
         heightClass(resolveSize(size, touch)),
       )}

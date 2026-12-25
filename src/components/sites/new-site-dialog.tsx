@@ -74,7 +74,8 @@ export function NewSiteButton({
     <>
       <Button
         ref={buttonRef}
-        size="sm"
+        size="touch"
+        className="min-[900px]:h-9 min-[900px]:min-h-0 min-[900px]:px-[14px] min-[900px]:text-[13.5px]"
         icon={<Icon name="plus" size={16} />}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
