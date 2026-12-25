@@ -8,6 +8,7 @@ import {
   setClientLinkActive,
 } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { Button } from "@/components/ui/button";
+import { RowAction } from "@/components/ui/row-action";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
@@ -91,7 +92,7 @@ export function ClientLinksManager({
       <>
         <Button
           type="button"
-          size="sm"
+          size="form"
           className="max-[899px]:hidden"
           disabled={!siteLive}
           onClick={openCreate}
@@ -194,7 +195,7 @@ export function ClientLinksManager({
       >
         + {CLIENT_COPY.newLink}
       </Button>
-      <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
+      <table className="hidden w-full border-collapse min-[900px]:table">
         <thead>
           <tr className="h-10 border-b border-line text-left text-xs leading-4 text-ink-3">
             <th className="font-normal">{CLIENT_COPY.columnFor}</th>
@@ -244,7 +245,7 @@ export function ClientLinksManager({
           ))}
         </tbody>
       </table>
-      <ul className="max-w-[944px] min-[900px]:hidden">
+      <ul className="min-[900px]:hidden">
         {links.map((link) => (
           <li
             key={link.id}
@@ -454,27 +455,23 @@ function ClientLinkRowActions({
   }
 
   return (
-    <div className="inline-flex items-center justify-end gap-2">
-      <Button
+    <div className="inline-flex items-center justify-end gap-0.5">
+      <RowAction
         type="button"
-        variant="secondary"
-        size="sm"
         disabled={!link.active}
         onClick={() => void copyLink()}
       >
-        <Icon name="copy" size={14} />
         Copy
-      </Button>
+      </RowAction>
       <Menu
         trigger={
-          <Button
+          <RowAction
             type="button"
-            variant="ghost"
-            size="sm"
             aria-label={`More actions for ${link.name}`}
+            className="px-2"
           >
             <Icon name="ellipsis" size={16} />
-          </Button>
+          </RowAction>
         }
         items={menuItems}
       />

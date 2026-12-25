@@ -21,6 +21,7 @@ export default async function ClientLinksSettingsPage({
   const { link: highlightLinkId } = await searchParams;
   const site = await getSite(siteId);
   const links = await listClientLinks(siteId);
+  const live = site.status === "live";
   const env = getPublicEnv();
   const appOrigin = env.NEXT_PUBLIC_APP_URL;
   const canonical =
@@ -40,21 +41,31 @@ export default async function ClientLinksSettingsPage({
     }[],
   }));
 
+  const managerProps = {
+    siteId,
+    siteName: site.name,
+    siteLive: live,
+    links: rows,
+    highlightLinkId,
+  };
+
   return (
     <PageColumn>
       <PageHead
         title={CLIENT_COPY.clientLinks}
         lead={CLIENT_COPY.listPageLead(site.name)}
+        action={
+          rows.length > 0 ? (
+            <ClientLinksManager {...managerProps} trigger="header" />
+          ) : undefined
+        }
       />
-      <ClientLinksManager
-        siteId={siteId}
-        siteName={site.name}
-        siteLive={site.status === "live"}
-        links={rows}
-        trigger="list"
-        highlightLinkId={highlightLinkId}
-      />
-      <p className="mt-8 text-xs leading-4 text-ink-3">{CLIENT_COPY.privacy}</p>
+      {!live ? (
+        <p className="-mt-4 mb-6 text-xs leading-4 text-ink-3">
+          {CLIENT_COPY.publishRequired}
+        </p>
+      ) : null}
+      <ClientLinksManager {...managerProps} trigger="list" />
     </PageColumn>
   );
 }
