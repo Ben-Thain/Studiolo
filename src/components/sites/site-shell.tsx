@@ -3,15 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
+import {
+  TopBreadcrumb,
+  type BreadcrumbSegment,
+} from "@/components/ui/breadcrumb";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
 import { Sheet } from "@/components/ui/sheet";
 import {
   AccountRow,
-  SidebarBack,
+  SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
+  SidebarSiteRow,
   TrialLine,
 } from "@/components/ui/sidebar";
 import { ToastRegion } from "@/components/ui/toast";
@@ -19,9 +25,9 @@ import {
   PublishControl,
   type PublishSiteProps,
 } from "@/components/sites/publish-control";
-import { SiteStatus, StatusDot } from "@/components/ui/top-bar";
+import { StatusDot } from "@/components/ui/top-bar";
 import { TopBar } from "@/components/ui/top-bar";
-import { SITES_COPY } from "@/lib/sites/copy";
+import { FORM_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 import {
   EditorShellSlotsProvider,
@@ -29,37 +35,74 @@ import {
 } from "./editor-shell-slots";
 import { useEditorHref } from "./editor-href";
 
-export type SiteArea =
-  "editor" | "pages" | "submissions" | "stats" | "settings";
-
 export type ShellSite = PublishSiteProps;
 
-const AREAS: { id: SiteArea; label: string; icon: IconName }[] = [
+type NavId = "editor" | "pages" | "stats" | "settings" | "clients";
+
+const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
   { id: "pages", label: SITES_COPY.nav.pages, icon: "document" },
-  { id: "submissions", label: SITES_COPY.nav.submissions, icon: "mail" },
   { id: "stats", label: SITES_COPY.nav.stats, icon: "chart" },
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
-
-function areaOf(pathname: string, siteId: string): SiteArea {
-  const rest = pathname.slice(`/sites/${siteId}/`.length).split("/")[0];
-  return (AREAS.find((area) => area.id === rest)?.id ?? "editor") as SiteArea;
-}
 
 function editorPageOf(pathname: string, siteId: string): string | null {
   const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
   return match ? match[1] : null;
 }
 
-/**
- * The site shell (prompt 04a; d-pages.png, d-site-settings.png, d-editor.png):
- * the site sidebar (only "‹ Sites" at the top, five nav rows, Layers under
- * the nav on the Editor route only, trial line and account row) and the one
- * 56px site top bar (name + status + lock; Open editor except in the Editor;
- * Publish ⌄). Below 900px: the editor nav bar (back to Sites, the site name
- * opening the site menu, Publish).
- */
+function navArea(pathname: string, siteId: string): NavId {
+  const base = pathname.slice(`/sites/${siteId}/`.length);
+  if (
+    base.startsWith("submissions") ||
+    base.startsWith("settings/client-links")
+  ) {
+    return "clients";
+  }
+  const segment = base.split("/")[0];
+  if (segment === "pages") return "pages";
+  if (segment === "stats") return "stats";
+  if (segment === "settings") return "settings";
+  return "editor";
+}
+
+function breadcrumbSegments(
+  pathname: string,
+  siteId: string,
+  tail: string | null,
+): BreadcrumbSegment[] {
+  const rest = pathname.slice(`/sites/${siteId}/`.length);
+  if (rest.startsWith("settings/contact-form")) {
+    return [
+      { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
+      { label: FORM_COPY.title },
+    ];
+  }
+  if (rest.startsWith("settings/client-links")) {
+    return [
+      { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
+      { label: "Client links" },
+    ];
+  }
+  if (rest.startsWith("settings/domain")) {
+    return [
+      { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
+      { label: "Custom domain" },
+    ];
+  }
+  const subMatch = rest.match(/^submissions\/([^/]+)/);
+  if (subMatch) {
+    return [
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/submissions`,
+      },
+      { label: tail?.trim() || "Enquiry" },
+    ];
+  }
+  return [];
+}
+
 function SiteShellLayout({
   site,
   pages,
@@ -67,8 +110,8 @@ function SiteShellLayout({
   trialText,
   initials,
   accountName,
+  unreadEnquiries,
   children,
-  area,
 }: {
   site: ShellSite;
   pages: { id: string; title: string }[];
@@ -76,10 +119,11 @@ function SiteShellLayout({
   trialText: string;
   initials: string;
   accountName: string;
+  unreadEnquiries: number;
   children: ReactNode;
-  area: SiteArea;
 }) {
   const pathname = usePathname();
+  const area = navArea(pathname, site.id);
   const editorPage = editorPageOf(pathname, site.id);
   const editorHref = useEditorHref(
     site.id,
@@ -88,6 +132,17 @@ function SiteShellLayout({
   );
   const slots = useEditorShellSlots();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [breadcrumbTail, setBreadcrumbTail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onTail = (event: Event) => {
+      const label = (event as CustomEvent<{ label?: string }>).detail?.label;
+      setBreadcrumbTail(label?.trim() || null);
+    };
+    window.addEventListener("studiolo-breadcrumb-tail", onTail);
+    return () => window.removeEventListener("studiolo-breadcrumb-tail", onTail);
+  }, []);
+
   useEffect(() => {
     if (area !== "editor") return;
     const onKey = (event: KeyboardEvent) => {
@@ -103,10 +158,18 @@ function SiteShellLayout({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [area]);
-  const hrefOf = (id: SiteArea) =>
-    id === "editor" ? editorHref : `/sites/${site.id}/${id}`;
+
+  const hrefOf = (id: NavId) => {
+    if (id === "editor") return editorHref;
+    if (id === "clients") return `/sites/${site.id}/submissions`;
+    return `/sites/${site.id}/${id}`;
+  };
+
   const pageTitle = pages.find((page) => page.id === editorPage)?.title;
   const statusLabel = site.status === "live" ? "Live" : "Draft";
+  const initial = site.name.trim().slice(0, 1).toUpperCase() || "S";
+  const crumbs = breadcrumbSegments(pathname, site.id, breadcrumbTail);
+  const publishTone = area === "editor" ? "primary" : "outlined";
 
   return (
     <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
@@ -116,17 +179,13 @@ function SiteShellLayout({
       >
         <SidebarShell
           navLabel="Site"
-          header={
-            <SidebarBack as={Link} href="/sites">
-              {SITES_COPY.back}
-            </SidebarBack>
-          }
+          header={<BrandMark size={17} />}
           extra={
             area === "editor" ? (
               <div
                 ref={(node) => slots.bindLayersRef(node)}
                 data-layers-slot=""
-                className="-mx-2 mt-2 border-t border-line px-2 pt-2"
+                className="mt-4 border-t border-line pt-3"
               >
                 <div
                   data-layers-fallback=""
@@ -134,32 +193,60 @@ function SiteShellLayout({
                 >
                   <span>Layers</span>
                   {pageTitle ? (
-                    <span className="text-ink-2">{pageTitle}</span>
+                    <span className="truncate text-ink-2">{pageTitle}</span>
                   ) : null}
                 </div>
               </div>
             ) : null
           }
           footer={
-            <div className="pt-1 pb-1">
-              <div className="pb-1">
-                <TrialLine>{trialText}</TrialLine>
-              </div>
+            <div>
+              <TrialLine>{trialText}</TrialLine>
               <AccountRow initials={initials} name={accountName} />
             </div>
           }
         >
-          {AREAS.map((item) => (
+          <SidebarSiteRow
+            as={Link}
+            href="/sites"
+            name={site.name}
+            status={site.status}
+            initial={initial}
+          />
+          <SidebarGroupLabel>{SITES_COPY.sidebar.site}</SidebarGroupLabel>
+          {SITE_ITEMS.map((item) => (
             <SidebarRow
               key={item.id}
               as={Link}
               href={hrefOf(item.id)}
-              selected={item.id === area}
+              selected={area === item.id}
               icon={<Icon name={item.icon} size={16} />}
             >
               {item.label}
             </SidebarRow>
           ))}
+          <div className="mt-6">
+            <SidebarGroupLabel>{SITES_COPY.sidebar.clients}</SidebarGroupLabel>
+            <SidebarRow
+              as={Link}
+              href={hrefOf("clients")}
+              selected={area === "clients"}
+              icon={<Icon name="mail" size={16} />}
+              badge={
+                unreadEnquiries > 0 ? (
+                  <span
+                    className="text-xs text-ink-3 tabular"
+                    aria-hidden
+                    title={`${unreadEnquiries} unread`}
+                  >
+                    {unreadEnquiries}
+                  </span>
+                ) : undefined
+              }
+            >
+              {SITES_COPY.nav.clients}
+            </SidebarRow>
+          </div>
         </SidebarShell>
       </aside>
 
@@ -167,23 +254,15 @@ function SiteShellLayout({
         <div className="sticky top-0 z-20 hidden min-[900px]:block">
           <TopBar
             left={
-              <>
-                <SiteStatus
-                  name={site.name}
-                  status={site.status}
-                  locked={site.passwordOn}
+              area === "editor" ? (
+                <div
+                  ref={(node) => slots.bindAddRef(node)}
+                  data-editor-add=""
+                  className="flex items-center gap-2"
                 />
-                {area === "editor" ? (
-                  <>
-                    <div className="h-6 w-px shrink-0 bg-line" aria-hidden />
-                    <div
-                      ref={(node) => slots.bindAddRef(node)}
-                      data-editor-add=""
-                      className="flex items-center gap-2"
-                    />
-                  </>
-                ) : null}
-              </>
+              ) : crumbs.length > 0 ? (
+                <TopBreadcrumb segments={crumbs} />
+              ) : null
             }
             right={
               <>
@@ -195,15 +274,21 @@ function SiteShellLayout({
                   />
                 ) : (
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     href={editorHref}
                     icon={<Icon name="pencil" size={14} />}
+                    className="text-ink-2"
                   >
                     {SITES_COPY.openEditor}
                   </Button>
                 )}
-                <PublishControl site={site} size="sm" placement="popover" />
+                <PublishControl
+                  site={site}
+                  size="sm"
+                  placement="popover"
+                  tone={publishTone}
+                />
               </>
             }
           />
@@ -222,18 +307,17 @@ function SiteShellLayout({
                 <>
                   <StatusDot status={site.status} />
                   <span className="ml-1.5">{statusLabel}</span>
-                  {site.passwordOn ? (
-                    <span className="ml-1.5 inline-flex">
-                      <Icon name="lock" size={12} />
-                      <span className="sr-only">Password on</span>
-                    </span>
-                  ) : null}
                 </>
               )
             }
             action={
               <span className="pr-1">
-                <PublishControl site={site} size="nav" placement="sheet" />
+                <PublishControl
+                  site={site}
+                  size="nav"
+                  placement="sheet"
+                  tone={publishTone}
+                />
               </span>
             }
           />
@@ -243,9 +327,7 @@ function SiteShellLayout({
           <main
             className={cn(
               "min-w-0 flex-1",
-              area === "editor"
-                ? "flex bg-surface-2 p-0"
-                : "px-6 pt-4 pb-10 min-[900px]:px-12 min-[900px]:pt-8",
+              area === "editor" ? "flex bg-canvas p-0" : "",
             )}
           >
             {children}
@@ -260,14 +342,17 @@ function SiteShellLayout({
         meta={`${statusLabel} · ${site.address}`}
       >
         <nav aria-label="Site">
+          <p className="px-4 pt-2 text-[11px] font-medium text-ink-3">
+            {SITES_COPY.sidebar.site}
+          </p>
           <ul>
-            {AREAS.map((item) => (
+            {SITE_ITEMS.map((item) => (
               <li key={item.id}>
                 <Link
                   href={hrefOf(item.id)}
                   onClick={() => setMenuOpen(false)}
-                  aria-current={item.id === area ? "page" : undefined}
-                  className="flex h-14 items-center gap-4 border-b border-line text-base leading-6 text-ink"
+                  aria-current={area === item.id ? "page" : undefined}
+                  className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
                 >
                   <Icon name={item.icon} size={20} className="text-ink-2" />
                   <span className="flex-1">{item.label}</span>
@@ -275,20 +360,44 @@ function SiteShellLayout({
                 </Link>
               </li>
             ))}
-            {site.status === "live" ? (
-              <li>
-                <a
-                  href={site.url}
-                  target="_blank"
-                  rel="noopener"
-                  className="flex h-14 items-center gap-4 text-base leading-6 text-ink"
-                >
-                  <Icon name="external" size={20} className="text-ink-2" />
-                  <span className="flex-1">{SITES_COPY.viewLive}</span>
-                </a>
-              </li>
-            ) : null}
           </ul>
+          <p className="px-4 pt-4 text-[11px] font-medium text-ink-3">
+            {SITES_COPY.sidebar.clients}
+          </p>
+          <ul>
+            <li>
+              <Link
+                href={hrefOf("clients")}
+                onClick={() => setMenuOpen(false)}
+                aria-current={area === "clients" ? "page" : undefined}
+                className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
+              >
+                <Icon name="mail" size={20} className="text-ink-2" />
+                <span className="flex-1">{SITES_COPY.nav.clients}</span>
+                {unreadEnquiries > 0 ? (
+                  <span
+                    className="text-sm text-ink-3 tabular"
+                    aria-hidden
+                    title={`${unreadEnquiries} unread`}
+                  >
+                    {unreadEnquiries}
+                  </span>
+                ) : null}
+                {area === "clients" ? <Icon name="check" size={16} /> : null}
+              </Link>
+            </li>
+          </ul>
+          {site.status === "live" ? (
+            <a
+              href={site.url}
+              target="_blank"
+              rel="noopener"
+              className="flex h-14 items-center gap-4 px-4 text-base leading-6 text-ink"
+            >
+              <Icon name="external" size={20} className="text-ink-2" />
+              <span className="flex-1">{SITES_COPY.viewLive}</span>
+            </a>
+          ) : null}
         </nav>
       </Sheet>
     </div>
@@ -302,6 +411,7 @@ export function SiteShell({
   trialText,
   initials,
   accountName,
+  unreadEnquiries,
   children,
 }: {
   site: ShellSite;
@@ -310,10 +420,11 @@ export function SiteShell({
   trialText: string;
   initials: string;
   accountName: string;
+  unreadEnquiries: number;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const area = areaOf(pathname, site.id);
+  const area = navArea(pathname, site.id);
   const body = (
     <SiteShellLayout
       site={site}
@@ -322,7 +433,7 @@ export function SiteShell({
       trialText={trialText}
       initials={initials}
       accountName={accountName}
-      area={area}
+      unreadEnquiries={unreadEnquiries}
     >
       {children}
     </SiteShellLayout>
@@ -331,4 +442,19 @@ export function SiteShell({
     return <EditorShellSlotsProvider>{body}</EditorShellSlotsProvider>;
   }
   return body;
+}
+
+/** Lets a sub-page set the trailing breadcrumb label (e.g. enquiry name). */
+export function SiteBreadcrumbTail({ label }: { label: string }) {
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("studiolo-breadcrumb-tail", { detail: { label } }),
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent("studiolo-breadcrumb-tail", { detail: { label: "" } }),
+      );
+    };
+  }, [label]);
+  return null;
 }

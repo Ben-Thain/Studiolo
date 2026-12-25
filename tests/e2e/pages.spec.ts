@@ -58,10 +58,10 @@ test.describe("pages", () => {
       throw new Error("column headers not visible");
     }
     expect(Math.abs(menuX - toggleX)).toBeLessThanOrEqual(2);
-    expect(addrX).toBeGreaterThanOrEqual(822);
-    expect(addrX).toBeLessThanOrEqual(826);
-    expect(menuX).toBeGreaterThanOrEqual(1046);
-    expect(menuX).toBeLessThanOrEqual(1050);
+    expect(addrX).toBeGreaterThanOrEqual(856);
+    expect(addrX).toBeLessThanOrEqual(872);
+    expect(menuX).toBeGreaterThanOrEqual(1050);
+    expect(menuX).toBeLessThanOrEqual(1064);
     await page.screenshot({
       path: testInfo.outputPath("pages-table-1440.png"),
       fullPage: false,

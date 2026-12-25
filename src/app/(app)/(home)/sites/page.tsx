@@ -3,6 +3,7 @@ import { SitesList } from "@/components/home/sites-list";
 import { FirstSite } from "@/components/sites/first-site";
 import { MobileNewSite } from "@/components/sites/mobile-new-site";
 import { NewSiteButton } from "@/components/sites/new-site-dialog";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { studioloAddressParts } from "@/lib/addresses";
 import { HOME_COPY } from "@/lib/home/copy";
@@ -52,7 +53,7 @@ export default async function SitesPage({
     );
   }
   return (
-    <>
+    <PageColumn>
       <PageHead
         size="responsive"
         title={HOME_COPY.sitesTitle}
@@ -70,10 +71,7 @@ export default async function SitesPage({
         }
       />
       <SitesList sites={sites} highlightId={params.highlight} />
-      <RecentlyDeletedLink
-        count={restorableCount}
-        className="mt-2 max-w-[944px]"
-      />
-    </>
+      <RecentlyDeletedLink count={restorableCount} className="mt-2" />
+    </PageColumn>
   );
 }

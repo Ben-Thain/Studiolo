@@ -26,6 +26,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import {
   Table,
@@ -285,8 +286,7 @@ export function PagesBoard({
 
   const newButton = (
     <Button
-      variant="secondary"
-      size="desktop"
+      size="form"
       icon={<Icon name="plus" size={14} />}
       onClick={() => setDialog({ kind: "new" })}
     >
@@ -295,207 +295,217 @@ export function PagesBoard({
   );
 
   return (
-    <div ref={boardRef}>
-      <PageHead
-        size="responsive"
-        title={AREA_COPY.pagesTitle}
-        lead={AREA_COPY.pagesLead}
-        action={newButton}
-      />
-      <div className="mb-4 min-[900px]:hidden">{newButton}</div>
-      <p data-pages-live="" aria-live="polite" className="sr-only">
-        {live}
-      </p>
-      {error ? (
-        <p
-          role="alert"
-          className="mb-4 flex items-center gap-3 text-sm text-error"
-        >
-          {error}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void retry.current?.()}
-          >
-            Retry
-          </Button>
+    <PageColumn>
+      <div ref={boardRef}>
+        <PageHead
+          size="responsive"
+          title={AREA_COPY.pagesTitle}
+          lead={AREA_COPY.pagesLead}
+          action={newButton}
+        />
+        <div className="mb-4 min-[900px]:hidden">{newButton}</div>
+        <p data-pages-live="" aria-live="polite" className="sr-only">
+          {live}
         </p>
-      ) : null}
-      <Table className="hidden max-w-[944px] table-fixed min-[900px]:table">
-        <colgroup>
-          <col className="w-10" />
-          <col className="w-[472px]" />
-          <col className="w-[220px]" />
-          <col className="w-[120px]" />
-          <col className="w-12" />
-        </colgroup>
-        <TableHeader>
-          <TableRow header>
-            <TableHead>
-              <span className="sr-only">Reorder</span>
-            </TableHead>
-            <TableHead>{AREA_COPY.page}</TableHead>
-            <TableHead>{AREA_COPY.pageAddress}</TableHead>
-            <TableHead className="relative -left-2">
-              {AREA_COPY.inMenu}
-            </TableHead>
-            <TableHead>
-              <span className="sr-only">Menu</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+        {error ? (
+          <p
+            role="alert"
+            className="mb-4 flex items-center gap-3 text-sm text-error"
+          >
+            {error}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void retry.current?.()}
+            >
+              Retry
+            </Button>
+          </p>
+        ) : null}
+        <Table className="hidden w-full table-fixed min-[900px]:table">
+          <colgroup>
+            <col className="w-10" />
+            <col className="w-[min(412px,40%)]" />
+            <col className="w-[200px]" />
+            <col className="w-[112px]" />
+            <col className="w-12" />
+          </colgroup>
+          <TableHeader>
+            <TableRow header>
+              <TableHead>
+                <span className="sr-only">Reorder</span>
+              </TableHead>
+              <TableHead>{AREA_COPY.page}</TableHead>
+              <TableHead>{AREA_COPY.pageAddress}</TableHead>
+              <TableHead className="relative -left-2">
+                {AREA_COPY.inMenu}
+              </TableHead>
+              <TableHead>
+                <span className="sr-only">Menu</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pages.map((page) => (
+              <TableRow
+                key={page.id}
+                data-page-row={page.id}
+                className="h-12"
+                highlight={lifted === page.id}
+              >
+                <TableCell className="h-12 w-10 pr-0">
+                  <Grip
+                    page={page}
+                    lifted={lifted === page.id}
+                    disabled={saving}
+                    onKeyDown={(event) => onGripKey(page, event)}
+                    onPointerDown={(event) => onGripPointerDown(page.id, event)}
+                    onPointerMove={onGripPointerMove}
+                    onPointerUp={() => void onGripPointerUp()}
+                  />
+                </TableCell>
+                <TableCell className="h-12 text-sm leading-5 font-medium text-ink">
+                  {page.title}
+                  {page.isHome ? <HomeBadge /> : null}
+                </TableCell>
+                <TableCell className="h-12 text-sm leading-5 text-ink-3">
+                  {pagePath(page)}
+                </TableCell>
+                <TableCell className="relative -left-2 h-12">
+                  <Toggle
+                    size="desktop"
+                    checked={page.inNav}
+                    label={`${page.title} in menu`}
+                    disabled={saving}
+                    onChange={(checked) =>
+                      void run({
+                        type: "setInNav",
+                        pageId: page.id,
+                        inNav: checked,
+                      })
+                    }
+                  />
+                </TableCell>
+                <TableCell className="h-12 pr-0 text-right">
+                  <PageMenu
+                    page={page}
+                    disabled={saving}
+                    onOpen={() =>
+                      router.push(`/sites/${doc.siteId}/editor/${page.id}`)
+                    }
+                    onRename={() =>
+                      setDialog({ kind: "rename", pageId: page.id })
+                    }
+                    onHome={() =>
+                      void run({ type: "setHome", pageId: page.id })
+                    }
+                    onDelete={() =>
+                      setDialog({ kind: "delete", pageId: page.id })
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <ul className="min-[900px]:hidden">
           {pages.map((page) => (
-            <TableRow
+            <li
               key={page.id}
               data-page-row={page.id}
-              className="h-12"
-              highlight={lifted === page.id}
+              className="flex min-h-16 items-center gap-3 border-b border-line py-2"
             >
-              <TableCell className="h-12 w-10 pr-0">
-                <Grip
-                  page={page}
-                  lifted={lifted === page.id}
-                  disabled={saving}
-                  onKeyDown={(event) => onGripKey(page, event)}
-                  onPointerDown={(event) => onGripPointerDown(page.id, event)}
-                  onPointerMove={onGripPointerMove}
-                  onPointerUp={() => void onGripPointerUp()}
-                />
-              </TableCell>
-              <TableCell className="h-12 text-sm leading-5 font-medium text-ink">
-                {page.title}
-                {page.isHome ? <HomeBadge /> : null}
-              </TableCell>
-              <TableCell className="h-12 text-sm leading-5 text-ink-3">
-                {pagePath(page)}
-              </TableCell>
-              <TableCell className="relative -left-2 h-12">
-                <Toggle
-                  size="desktop"
-                  checked={page.inNav}
-                  label={`${page.title} in menu`}
-                  disabled={saving}
-                  onChange={(checked) =>
-                    void run({
-                      type: "setInNav",
-                      pageId: page.id,
-                      inNav: checked,
-                    })
-                  }
-                />
-              </TableCell>
-              <TableCell className="h-12 pr-0 text-right">
-                <PageMenu
-                  page={page}
-                  disabled={saving}
-                  onOpen={() =>
-                    router.push(`/sites/${doc.siteId}/editor/${page.id}`)
-                  }
-                  onRename={() =>
-                    setDialog({ kind: "rename", pageId: page.id })
-                  }
-                  onHome={() => void run({ type: "setHome", pageId: page.id })}
-                  onDelete={() =>
-                    setDialog({ kind: "delete", pageId: page.id })
-                  }
-                />
-              </TableCell>
-            </TableRow>
+              <Grip
+                page={page}
+                lifted={lifted === page.id}
+                disabled={saving}
+                onKeyDown={(event) => onGripKey(page, event)}
+                onPointerDown={(event) => onGripPointerDown(page.id, event)}
+                onPointerMove={onGripPointerMove}
+                onPointerUp={() => void onGripPointerUp()}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-base leading-6 font-medium text-ink">
+                  {page.title}
+                  {page.isHome ? <HomeBadge /> : null}
+                </div>
+                <div className="text-[13px] leading-4 text-ink-3">
+                  {pagePath(page)}
+                </div>
+              </div>
+              <Toggle
+                checked={page.inNav}
+                label={`${page.title} in menu`}
+                disabled={saving}
+                onChange={(checked) =>
+                  void run({
+                    type: "setInNav",
+                    pageId: page.id,
+                    inNav: checked,
+                  })
+                }
+              />
+              <PageMenu
+                page={page}
+                disabled={saving}
+                onOpen={() =>
+                  router.push(`/sites/${doc.siteId}/editor/${page.id}`)
+                }
+                onRename={() => setDialog({ kind: "rename", pageId: page.id })}
+                onHome={() => void run({ type: "setHome", pageId: page.id })}
+                onDelete={() => setDialog({ kind: "delete", pageId: page.id })}
+              />
+            </li>
           ))}
-        </TableBody>
-      </Table>
-      <ul className="min-[900px]:hidden">
-        {pages.map((page) => (
-          <li
-            key={page.id}
-            data-page-row={page.id}
-            className="flex min-h-16 items-center gap-3 border-b border-line py-2"
-          >
-            <Grip
-              page={page}
-              lifted={lifted === page.id}
-              disabled={saving}
-              onKeyDown={(event) => onGripKey(page, event)}
-              onPointerDown={(event) => onGripPointerDown(page.id, event)}
-              onPointerMove={onGripPointerMove}
-              onPointerUp={() => void onGripPointerUp()}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-base leading-6 font-medium text-ink">
-                {page.title}
-                {page.isHome ? <HomeBadge /> : null}
-              </div>
-              <div className="text-[13px] leading-4 text-ink-3">
-                {pagePath(page)}
-              </div>
-            </div>
-            <Toggle
-              checked={page.inNav}
-              label={`${page.title} in menu`}
-              disabled={saving}
-              onChange={(checked) =>
-                void run({ type: "setInNav", pageId: page.id, inNav: checked })
-              }
-            />
-            <PageMenu
-              page={page}
-              disabled={saving}
-              onOpen={() =>
-                router.push(`/sites/${doc.siteId}/editor/${page.id}`)
-              }
-              onRename={() => setDialog({ kind: "rename", pageId: page.id })}
-              onHome={() => void run({ type: "setHome", pageId: page.id })}
-              onDelete={() => setDialog({ kind: "delete", pageId: page.id })}
-            />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-xs leading-4 text-ink-3">{AREA_COPY.pagesNote}</p>
-      {dialog?.kind === "new" ? (
-        <PageFormDialog
-          title="New page"
-          submitLabel="Create page"
-          pages={doc.pages}
-          published={published}
-          onClose={() => setDialog(null)}
-          onSubmit={async (title, slug) => {
-            setDialog(null);
-            await createPage(title, slug);
-          }}
-        />
-      ) : null}
-      {dialog?.kind === "rename" ? (
-        <PageFormDialog
-          title="Rename"
-          submitLabel="Save"
-          pages={doc.pages}
-          published={published}
-          page={doc.pages.find((page) => page.id === dialog.pageId)}
-          onClose={() => setDialog(null)}
-          onSubmit={async (title, slug) => {
-            const pageId = dialog.pageId;
-            setDialog(null);
-            await run({
-              type: "updatePage",
-              pageId,
-              patch: { title, slug },
-            });
-          }}
-        />
-      ) : null}
-      {dialog?.kind === "delete" ? (
-        <DeletePageDialog
-          page={doc.pages.find((page) => page.id === dialog.pageId)}
-          onClose={() => setDialog(null)}
-          onConfirm={async () => {
-            const pageId = dialog.pageId;
-            setDialog(null);
-            await run({ type: "deletePage", pageId });
-          }}
-        />
-      ) : null}
-    </div>
+        </ul>
+        <p className="mt-4 text-xs leading-4 text-ink-3">
+          {AREA_COPY.pagesNote}
+        </p>
+        {dialog?.kind === "new" ? (
+          <PageFormDialog
+            title="New page"
+            submitLabel="Create page"
+            pages={doc.pages}
+            published={published}
+            onClose={() => setDialog(null)}
+            onSubmit={async (title, slug) => {
+              setDialog(null);
+              await createPage(title, slug);
+            }}
+          />
+        ) : null}
+        {dialog?.kind === "rename" ? (
+          <PageFormDialog
+            title="Rename"
+            submitLabel="Save"
+            pages={doc.pages}
+            published={published}
+            page={doc.pages.find((page) => page.id === dialog.pageId)}
+            onClose={() => setDialog(null)}
+            onSubmit={async (title, slug) => {
+              const pageId = dialog.pageId;
+              setDialog(null);
+              await run({
+                type: "updatePage",
+                pageId,
+                patch: { title, slug },
+              });
+            }}
+          />
+        ) : null}
+        {dialog?.kind === "delete" ? (
+          <DeletePageDialog
+            page={doc.pages.find((page) => page.id === dialog.pageId)}
+            onClose={() => setDialog(null)}
+            onConfirm={async () => {
+              const pageId = dialog.pageId;
+              setDialog(null);
+              await run({ type: "deletePage", pageId });
+            }}
+          />
+        ) : null}
+      </div>
+    </PageColumn>
   );
 }
 

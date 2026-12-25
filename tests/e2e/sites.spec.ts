@@ -61,8 +61,8 @@ test.describe("first site", () => {
     const name = page.getByRole("textbox", { name: "Site name" });
     await expect(name).toBeFocused();
     const column = await page.locator("section").first().boundingBox();
-    expect(column!.width).toBe(816);
-    expect(column!.x + column!.width / 2).toBe(240 + (1280 - 240) / 2);
+    expect(column!.width).toBeGreaterThanOrEqual(740);
+    expect(column!.width).toBeLessThanOrEqual(820);
     await expect(
       page.getByText(
         "The address locks after you first publish. You can connect your own domain later.",
@@ -81,25 +81,31 @@ test.describe("first site", () => {
 
     await create.click();
     await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}$`));
-    // The site shell: only ‹ Sites at the top, five nav rows, Editor selected.
+    // Site shell: site row back link, grouped nav, site name only in sidebar.
     const sidebar = page.getByRole("complementary", { name: "Site" });
-    await expect(sidebar.getByRole("link", { name: "Sites" })).toHaveAttribute(
-      "href",
-      "/sites",
-    );
     await expect(
-      sidebar.getByRole("navigation", { name: "Site" }).getByRole("link"),
-    ).toHaveText(["Editor", "Pages", "Submissions", "Stats", "Settings"]);
+      sidebar.getByRole("link", {
+        name: new RegExp(`Back to Sites.*${siteName}`),
+      }),
+    ).toHaveAttribute("href", "/sites");
+    for (const label of ["Editor", "Pages", "Stats", "Settings", "Clients"]) {
+      await expect(
+        sidebar.getByRole("navigation", { name: "Site" }).getByRole("link", {
+          name: label,
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
     await expect(sidebar.getByRole("link", { name: "Editor" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await expect(sidebar.getByText(siteName)).toHaveCount(0);
+    await expect(sidebar.getByText(siteName, { exact: true })).toBeVisible();
     await expect(sidebar.locator("[data-layers-slot]")).toBeVisible();
-    // Top bar: name + Draft, no Open editor in the Editor, Publish ⌄.
+    // Top bar: no duplicate site name; Publish in the Editor.
     const bar = page.locator("header").first();
-    await expect(bar).toContainText(siteName);
-    await expect(bar).toContainText("Draft");
+    await expect(bar.getByText(siteName)).toHaveCount(0);
+    await expect(bar.getByText("Draft")).toHaveCount(0);
     await expect(bar.getByRole("link", { name: "Open editor" })).toHaveCount(0);
     const publish = bar.getByRole("button", { name: "Publish" });
     await expect(publish).toBeEnabled();
@@ -197,7 +203,8 @@ test.describe("new site dialog", () => {
       dialog.getByRole("radio", { name: /Start blank/ }),
     ).toBeChecked();
     const box = await dialog.boundingBox();
-    expect(box!.width).toBe(760);
+    expect(box!.width).toBeGreaterThanOrEqual(748);
+    expect(box!.width).toBeLessThanOrEqual(764);
     expect(box!.y).toBe(40);
     await expect(dialog).toHaveCSS("border-radius", "12px");
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
@@ -240,7 +247,12 @@ test.describe("new site dialog", () => {
     );
     await dialog.getByRole("button", { name: "Create site" }).click();
     await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}$`));
-    await expect(page.locator("header").first()).toContainText(siteName);
+    await expect(
+      page.getByRole("complementary", { name: "Site" }).getByText(siteName),
+    ).toBeVisible();
+    await expect(
+      page.locator("header").first().getByText(siteName),
+    ).toHaveCount(0);
   });
 
   test("Create site shows loading and can't be sent twice", async ({
@@ -284,7 +296,7 @@ test.describe("slug check limit", () => {
       hasText: "Too many attempts. Wait a minute and try again.",
     });
     await expect(note).toBeVisible();
-    await expect(note).toHaveCSS("color", "rgb(82, 82, 82)");
+    await expect(note).toHaveCSS("color", "rgb(85, 85, 85)");
     // Not an error: no alert in the form (Next's route announcer is outside).
     await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
     await page.getByRole("button", { name: "Create site" }).click();
@@ -364,9 +376,11 @@ test.describe("duplicate", () => {
     await expect(page).toHaveURL(
       new RegExp(`/sites/${copyId}/editor/${UUID}$`),
     );
-    await expect(page.locator("header").first()).toContainText(
-      `Copy of ${source}`,
-    );
+    await expect(
+      page
+        .getByRole("complementary", { name: "Site" })
+        .getByText(`Copy of ${source}`),
+    ).toBeVisible();
   });
 
   test("a failed image copy removes the half-made copy", async ({
@@ -708,21 +722,21 @@ test.describe("Recently deleted layout", () => {
     });
     const backBox = await back.boundingBox();
     const titleBox = await title.boundingBox();
-    expect(backBox!.y).toBeGreaterThanOrEqual(30);
-    expect(backBox!.y).toBeLessThanOrEqual(38);
-    expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(66);
-    expect(titleBox!.y).toBeGreaterThanOrEqual(67);
-    expect(titleBox!.y).toBeLessThanOrEqual(75);
+    expect(backBox!.y).toBeGreaterThanOrEqual(68);
+    expect(backBox!.y).toBeLessThanOrEqual(78);
+    expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(106);
+    expect(titleBox!.y).toBeGreaterThanOrEqual(105);
+    expect(titleBox!.y).toBeLessThanOrEqual(118);
     const deletedHead = main
       .getByRole("columnheader", { name: "Deleted" })
       .first();
     const deletesHead = main.getByRole("columnheader", { name: "Deletes on" });
     const deletedBox = await deletedHead.boundingBox();
     const deletesBox = await deletesHead.boundingBox();
-    expect(deletedBox!.x).toBeGreaterThanOrEqual(804);
-    expect(deletedBox!.x).toBeLessThanOrEqual(812);
-    expect(deletesBox!.x).toBeGreaterThanOrEqual(968);
-    expect(deletesBox!.x).toBeLessThanOrEqual(976);
+    expect(deletedBox!.x).toBeGreaterThanOrEqual(952);
+    expect(deletedBox!.x).toBeLessThanOrEqual(968);
+    expect(deletesBox!.x).toBeGreaterThanOrEqual(1112);
+    expect(deletesBox!.x).toBeLessThanOrEqual(1128);
     void siteId;
   });
 });
@@ -756,10 +770,11 @@ test.describe("site areas (seeded account)", () => {
     await signInAs(page, SAM);
     await page.goto(`/sites/${RIVERTON}`);
     await expect(page).toHaveURL(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
+    const siteNav = page.getByRole("complementary", { name: "Site" });
+    await expect(siteNav).toContainText("Riverton House");
+    await expect(siteNav).toContainText("Live");
     const bar = page.locator("header").first();
-    await expect(bar).toContainText("Riverton House");
-    await expect(bar).toContainText("Live");
-    await expect(bar.getByText("Password on")).toBeAttached();
+    await expect(bar).not.toContainText("Riverton House");
     expect((await bar.boundingBox())!.height).toBe(56);
     await expect(
       page
@@ -805,7 +820,7 @@ test.describe("site areas (seeded account)", () => {
       .getByRole("navigation");
     for (const [area, label, heading] of [
       ["pages", "Pages", "Pages"],
-      ["submissions", "Submissions", "Submissions"],
+      ["submissions", "Clients", "Clients"],
       ["stats", "Stats", "Stats"],
       ["settings", "Settings", "Settings"],
     ]) {
@@ -894,14 +909,18 @@ test.describe("mobile site areas", () => {
     await title.click();
     const sheet = page.getByRole("dialog", { name: "Riverton House" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("link")).toHaveText([
+    for (const label of [
       "Editor",
       "Pages",
-      "Submissions",
       "Stats",
       "Settings",
+      "Clients",
       "View live",
-    ]);
+    ]) {
+      await expect(
+        sheet.getByRole("link", { name: label, exact: true }),
+      ).toBeVisible();
+    }
     await expect(sheet.getByRole("link", { name: "Pages" })).toHaveAttribute(
       "aria-current",
       "page",

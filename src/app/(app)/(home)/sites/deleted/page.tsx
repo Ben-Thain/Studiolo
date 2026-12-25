@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { DeletedSitesTable } from "@/components/home/deleted-sites-table";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { SidebarBack } from "@/components/ui/sidebar";
 import { listRestorableSites } from "@/lib/home/data";
@@ -16,11 +17,11 @@ export default async function RecentlyDeletedPage() {
   if (sites.length === 0) redirect("/sites");
 
   return (
-    <>
+    <PageColumn>
       <SidebarBack
         as={Link}
         href="/sites"
-        className="mb-0 block max-w-[944px] h-7 min-h-11 min-[900px]:!-mt-1.5 min-[900px]:h-7 min-[900px]:min-h-0"
+        className="mb-0 block h-7 min-h-11 min-[900px]:!-mt-1.5 min-[900px]:h-7 min-[900px]:min-h-0"
       >
         {SITES_COPY.back}
       </SidebarBack>
@@ -34,6 +35,6 @@ export default async function RecentlyDeletedPage() {
       <p className="mt-6 max-w-[560px] text-xs leading-4 text-ink-3">
         {SITES_COPY.recentlyDeletedFootnote}
       </p>
-    </>
+    </PageColumn>
   );
 }

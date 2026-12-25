@@ -15,7 +15,7 @@ import { RestoreSiteButton } from "./restore-site-button";
 export function DeletedSitesTable({ sites }: { sites: DeletedSiteItem[] }) {
   return (
     <>
-      <Table className="hidden max-w-[944px] table-fixed min-[900px]:table">
+      <Table className="hidden w-full table-fixed min-[900px]:table">
         <colgroup>
           <col className="w-[520px]" />
           <col className="w-[164px]" />

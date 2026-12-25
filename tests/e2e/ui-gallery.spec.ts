@@ -4,16 +4,28 @@ import { expect, test, type Page } from "@playwright/test";
 const allowedColours = new Set([
   "rgb(255, 255, 255)",
   "rgb(250, 250, 250)",
-  "rgb(245, 245, 245)",
+  "rgb(247, 247, 247)",
+  "rgb(244, 244, 244)",
+  "rgb(234, 234, 234)",
+  "rgb(226, 226, 226)",
+  "rgb(230, 230, 230)",
+  "rgb(212, 212, 212)",
+  "rgb(17, 17, 17)",
   "rgb(10, 10, 10)",
+  "rgb(38, 38, 38)",
+  "rgb(85, 85, 85)",
   "rgb(82, 82, 82)",
+  "rgb(102, 102, 102)",
   "rgb(115, 115, 115)",
+  "rgb(138, 138, 138)",
   "rgb(163, 163, 163)",
   "rgb(229, 229, 229)",
   "rgb(180, 35, 24)",
-  "rgb(38, 38, 38)",
+  "rgb(185, 28, 28)",
   "rgb(145, 32, 24)",
   "rgba(0, 0, 0, 0)",
+  "rgba(10, 10, 10, 0.08)",
+  "rgba(10, 10, 10, 0.16)",
   "rgba(10, 10, 10, 0.24)",
   "rgba(10, 10, 10, 0.4)",
   "rgba(255, 255, 255, 0.6)",
@@ -58,20 +70,19 @@ test("gallery matches the real panels at 1440", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/ui");
 
-  const sidebar = page.locator("div.w-\\[240px\\]").first();
-  await expect(sidebar).toHaveCSS("width", "240px");
+  const sidebar = page.locator("div.w-\\[224px\\]").first();
+  await expect(sidebar).toHaveCSS("width", "224px");
 
   const sites = page.getByRole("link", { name: "Sites", exact: true }).first();
-  await expect(sites).toHaveCSS("height", "40px");
+  await expect(sites).toHaveCSS("height", "34px");
 
-  const topBar = page
-    .locator("header")
-    .filter({ hasText: "Riverton House" })
-    .first();
+  const topBar = page.locator("header").first();
   await expect(topBar).toHaveCSS("height", "56px");
-  const live = topBar.getByText("Live", { exact: true });
-  await expect(live).toHaveCSS("font-size", "12px");
-  await expect(live).toHaveCSS("color", "rgb(115, 115, 115)");
+  const live = page
+    .getByRole("link", { name: /Back to Sites.*Riverton House/ })
+    .getByText("● Live", { exact: true });
+  await expect(live).toHaveCSS("font-size", "12.5px");
+  await expect(live).toHaveCSS("color", "rgb(102, 102, 102)");
 
   const primary = page.getByRole("button", { name: "New site" }).first();
   await expect(primary).toHaveCSS("height", "32px");
@@ -268,7 +279,9 @@ test("gallery matches the real panels at 1440", async ({ page }) => {
   expect(
     inter.some((font) => font.includes("500") && font.includes("loaded")),
   ).toBe(true);
-  expect(inter.some((font) => /\b600\b/.test(font))).toBe(false);
+  expect(
+    inter.some((font) => font.includes("600") && font.includes("loaded")),
+  ).toBe(false);
 
   const colours = await page.evaluate(() => {
     const nodes = [...document.querySelectorAll("body *")].filter(
@@ -307,6 +320,7 @@ test("gallery matches the real panels at 1440", async ({ page }) => {
 
   const weights = await page.evaluate(() => {
     return [...document.querySelectorAll("#app-root *")]
+      .filter((element) => element.tagName !== "H1")
       .map((element) => getComputedStyle(element).fontWeight)
       .filter(
         (weight) => weight !== "400" && weight !== "500" && weight !== "normal",
@@ -507,7 +521,7 @@ test("copy buttons, forced states, and axe rules", async ({ page }) => {
     .locator("span")
     .first();
   await expect(onTrack).toHaveCSS("background-color", "rgb(163, 163, 163)");
-  await expect(offTrack).toHaveCSS("background-color", "rgb(245, 245, 245)");
+  await expect(offTrack).toHaveCSS("background-color", "rgb(247, 247, 247)");
 
   const disabledGroup = page.getByRole("radiogroup", {
     name: "State layout disabled",

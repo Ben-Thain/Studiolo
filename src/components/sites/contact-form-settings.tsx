@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { saveContactFormSettings } from "@/app/(app)/sites/[siteId]/actions/contact-form";
@@ -15,6 +14,8 @@ import {
   newQuestionId,
   type CustomQuestion,
 } from "@/lib/forms/custom-questions";
+import { PageHead, SaveDirtyNote } from "@/components/ui/page-head";
+import { PageColumn } from "@/components/ui/page-column";
 import { FORM_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 
@@ -29,13 +30,15 @@ export function ContactFormSettings({
   const { toast } = useToast();
   const [questions, setQuestions] =
     useState<CustomQuestion[]>(initialQuestions);
+  const [savedQuestions, setSavedQuestions] =
+    useState<CustomQuestion[]>(initialQuestions);
   const [labelError, setLabelError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const dirty = useMemo(
-    () => JSON.stringify(questions) !== JSON.stringify(initialQuestions),
-    [questions, initialQuestions],
+    () => JSON.stringify(questions) !== JSON.stringify(savedQuestions),
+    [questions, savedQuestions],
   );
 
   const previewQuestions = questions.filter((q) => q.label.trim());
@@ -87,6 +90,7 @@ export function ContactFormSettings({
       }
       return;
     }
+    setSavedQuestions(questions);
     router.refresh();
   }
 
@@ -104,33 +108,26 @@ export function ContactFormSettings({
   );
 
   return (
-    <div className="max-w-[944px]">
-      <div className="flex items-start justify-between gap-4 border-b border-line pb-8">
-        <div className="min-w-0">
-          <Link
-            href={`/sites/${siteId}/settings`}
-            className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 text-sm leading-5 text-ink-2 min-[900px]:min-h-8"
-          >
-            <Icon name="chevron-left" size={16} />
-            {FORM_COPY.backToSettings}
-          </Link>
-          <h1 className="mt-4 text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
-            {FORM_COPY.title}
-          </h1>
-          <p className="mt-1 text-sm leading-5 text-ink-3">{FORM_COPY.lead}</p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant={dirty ? "primary" : "secondary"}
-          className={!dirty ? "text-ink-disabled" : undefined}
-          disabled={!dirty}
-          loading={busy}
-          onClick={() => void save()}
-        >
-          {FORM_COPY.saveChanges}
-        </Button>
-      </div>
+    <PageColumn>
+      <PageHead
+        title={FORM_COPY.title}
+        lead={FORM_COPY.lead}
+        action={
+          <div className="flex items-center">
+            <SaveDirtyNote show={dirty} />
+            <Button
+              type="button"
+              size="form"
+              variant="primary"
+              disabled={!dirty}
+              loading={busy}
+              onClick={() => void save()}
+            >
+              {FORM_COPY.saveChanges}
+            </Button>
+          </div>
+        }
+      />
 
       {questions.length === 0 ? (
         <>
@@ -190,7 +187,7 @@ export function ContactFormSettings({
       >
         <div className="mt-4 px-2">{previewForm}</div>
       </Sheet>
-    </div>
+    </PageColumn>
   );
 
   function questionsEditor() {
@@ -283,9 +280,11 @@ export function ContactFormSettings({
           </p>
         )}
 
-        <p className="mt-6 text-xs leading-4 text-ink-3">
-          {FORM_COPY.publishHint}
-        </p>
+        <div className="mt-6 border-t border-line pt-4">
+          <p className="text-xs leading-[18px] text-ink-3">
+            {FORM_COPY.publishHint}
+          </p>
+        </div>
       </div>
     );
   }
