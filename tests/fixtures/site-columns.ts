@@ -25,4 +25,5 @@ export const siteColumns = [
   "updated_at",
   "template_id",
   "template_version",
+  "custom_questions",
 ] as const;

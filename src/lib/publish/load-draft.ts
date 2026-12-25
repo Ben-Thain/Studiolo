@@ -8,6 +8,10 @@ import {
   sectionFromRow,
 } from "@/editor/doc";
 import type { EditorDoc, ElementType } from "@/editor/types";
+import {
+  customQuestionsSchema,
+  type CustomQuestion,
+} from "@/lib/forms/custom-questions";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type LayoutRow = {
@@ -32,6 +36,7 @@ export type SiteDraftMeta = {
   seoDescription: string | null;
   ogAssetId: string | null;
   faviconAssetId: string | null;
+  customQuestions: CustomQuestion[];
 };
 
 /** Full draft document for publishing (service role after ownership is checked). */
@@ -42,7 +47,7 @@ export async function loadDraftForPublish(
   const { data: site, error: siteError } = await admin
     .from("sites")
     .select(
-      "id, slug, name, draft_revision, seo_title, seo_description, og_asset_id, favicon_asset_id",
+      "id, slug, name, draft_revision, seo_title, seo_description, og_asset_id, favicon_asset_id, custom_questions",
     )
     .eq("id", siteId)
     .is("deleted_at", null)
@@ -110,6 +115,11 @@ export async function loadDraftForPublish(
   }
   doc.assets = record;
 
+  const questionsParsed = customQuestionsSchema.safeParse(
+    site.custom_questions ?? [],
+  );
+  const customQuestions = questionsParsed.success ? questionsParsed.data : [];
+
   return {
     site: {
       id: site.id,
@@ -120,6 +130,7 @@ export async function loadDraftForPublish(
       seoDescription: site.seo_description,
       ogAssetId: site.og_asset_id,
       faviconAssetId: site.favicon_asset_id,
+      customQuestions,
     },
     doc,
   };

@@ -30,7 +30,12 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { prepareFavicon, prepareImage } from "@/lib/images/prepare";
 import type { AddressParts } from "@/lib/addresses";
-import { AREA_COPY, CLIENT_COPY, SITES_COPY } from "@/lib/sites/copy";
+import {
+  AREA_COPY,
+  CLIENT_COPY,
+  FORM_COPY,
+  SITES_COPY,
+} from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
 import { checkSlug } from "@/app/(app)/sites/actions";
 export type SettingsFormProps = {
@@ -51,6 +56,7 @@ export type SettingsFormProps = {
   ogUrl: string | null;
   faviconAssetId: string | null;
   faviconUrl: string | null;
+  contactQuestionCount: number;
 };
 
 function uploadBlob(url: string, blob: Blob): Promise<void> {
@@ -503,6 +509,30 @@ export function SettingsForm(props: SettingsFormProps) {
                 className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
               >
                 {CLIENT_COPY.manage}
+              </Link>
+            </div>
+          </section>
+          <section aria-labelledby="settings-contact-form" className="mt-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="settings-contact-form"
+                  className="text-sm leading-5 font-medium text-ink"
+                >
+                  {FORM_COPY.settingsSectionTitle}
+                </h2>
+                <p className="mt-1 text-sm leading-5 text-ink">
+                  {FORM_COPY.settingsSectionLead(props.contactQuestionCount)}
+                </p>
+                <p className="mt-1 text-xs leading-4 text-ink-3">
+                  {FORM_COPY.settingsSectionHint}
+                </p>
+              </div>
+              <Link
+                href={`/sites/${props.siteId}/settings/contact-form`}
+                className="inline-flex h-8 items-center justify-center rounded-control border border-line bg-bg px-3 text-[13px] font-medium text-ink hover:bg-fill-hover"
+              >
+                {FORM_COPY.settingsManage}
               </Link>
             </div>
           </section>

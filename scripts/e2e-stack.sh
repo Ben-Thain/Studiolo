@@ -5,6 +5,10 @@
 # binary on PATH or in POSTGREST_BIN.
 set -euo pipefail
 
+if [ -z "${PGPASSWORD:-}" ]; then
+  unset PGPASSWORD
+fi
+
 root="$(cd "$(dirname "$0")/.." && pwd)"
 bash "$root/scripts/e2e-db.sh"
 
@@ -14,11 +18,8 @@ if ! command -v "$bin" >/dev/null; then
   exit 1
 fi
 
-if [ -n "${PGHOST:-}" ]; then
-  export PGRST_DB_URI="postgresql://authenticator@/studiolo_e2e?host=${PGHOST}"
-else
-  export PGRST_DB_URI="postgresql://authenticator@/studiolo_e2e"
-fi
+# TCP + password avoids peer-auth failures when PostgREST runs as a generic OS user.
+export PGRST_DB_URI="postgresql://authenticator:studiolo-local-e2e-only-authenticator-0001@127.0.0.1:5432/studiolo_e2e"
 export PGRST_DB_SCHEMAS="public"
 export PGRST_DB_ANON_ROLE="anon"
 # Test-only value shared with tests/e2e/mock-auth-server.mjs. Not a secret:

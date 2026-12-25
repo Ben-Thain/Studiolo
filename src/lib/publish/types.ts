@@ -1,4 +1,5 @@
 import type { FontFamily, GridBox } from "@/editor/types";
+import type { CustomQuestion } from "@/lib/forms/custom-questions";
 
 export type SnapshotAsset = {
   url: string;
@@ -54,6 +55,9 @@ export type SiteSnapshot = {
     elements: SnapshotElement[];
   };
   fonts: FontFamily[];
+  formSettings?: {
+    customQuestions: CustomQuestion[];
+  };
 };
 
 export type ResolvedHost = {

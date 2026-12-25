@@ -40,9 +40,9 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.10",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^22",
+    "@types/node": "22.20.8",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19",
+    "@types/react": "19.3.4",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
@@ -52,7 +52,7 @@
     "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5",
+    "typescript": "5.9.3",
     "vitest": "^5.1.0"
   }
 }

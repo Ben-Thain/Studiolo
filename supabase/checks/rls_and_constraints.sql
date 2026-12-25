@@ -2835,6 +2835,7 @@ begin
 
   if has_column_privilege('authenticated', 'public.submissions', 'message', 'update')
     or not has_column_privilege('authenticated', 'public.submissions', 'read_at', 'update')
+    or not has_column_privilege('authenticated', 'public.submissions', 'replied_at', 'update')
     or has_table_privilege('authenticated', 'public.submissions', 'insert')
     or has_table_privilege('authenticated', 'public.page_views_daily', 'insert')
     or has_table_privilege('authenticated', 'public.domains', 'insert')
@@ -3000,8 +3001,9 @@ begin
     'select public.is_site_restorable(' || a_gone || ', ''c2000000-0000-4000-8000-000000000001'')'
   );
 
-  -- submissions: own read_at and delete.
+  -- submissions: own read_at, replied_at and delete.
   if pg_temp.affected('update public.submissions set read_at = now() where id = ''c2000000-0000-4000-8000-000000000071''') <> 1
+    or pg_temp.affected('update public.submissions set replied_at = now() where id = ''c2000000-0000-4000-8000-000000000071''') <> 1
     or pg_temp.affected('delete from public.submissions where id = ''c2000000-0000-4000-8000-000000000072''') <> 1
     or pg_temp.affected('delete from public.submissions where id = ''c2000000-0000-4000-8000-000000000073''') <> 0
   then
@@ -4162,3 +4164,99 @@ $$;
 rollback;
 
 \echo ok: client links (0014)
+
+-- enquiry workflow (0015) --------------------------------------------------
+
+begin;
+
+insert into auth.users (id, email)
+values ('f5000000-0000-4000-8000-000000000001', 'enquiry-a@example.com')
+on conflict (id) do nothing;
+
+insert into public.sites (id, owner_id, name, slug)
+values (
+  'f5000000-0000-4000-8000-000000000011',
+  'f5000000-0000-4000-8000-000000000001',
+  'Enquiry',
+  'enquiry-workflow'
+);
+
+do $$
+begin
+  begin
+    update public.sites
+    set custom_questions = '[
+      {"id":"q_aaaaaa","label":"a","kind":"short","required":false},
+      {"id":"q_bbbbbb","label":"b","kind":"short","required":false},
+      {"id":"q_cccccc","label":"c","kind":"short","required":false}
+    ]'::jsonb
+    where id = 'f5000000-0000-4000-8000-000000000011';
+    raise exception 'more than 2 custom questions accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+
+  begin
+    insert into public.submissions (
+      site_id,
+      name,
+      email,
+      message,
+      answers
+    ) values (
+      'f5000000-0000-4000-8000-000000000011',
+      'n',
+      'n@example.com',
+      'm',
+      '[{"id":"q_a","label":"Q","value":"x"},{"id":"q_b","label":"Q2","value":"y"},{"id":"q_c","label":"Q3","value":"z"}]'::jsonb
+    );
+    raise exception 'more than 2 submission answers accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+end
+$$;
+
+insert into public.submissions (id, site_id, name, email, message, answers)
+values (
+  'f5000000-0000-4000-8000-000000000071',
+  'f5000000-0000-4000-8000-000000000011',
+  'Ada',
+  'ada@example.com',
+  'Hello',
+  '[]'::jsonb
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'f5000000-0000-4000-8000-000000000001', true);
+
+do $$
+begin
+  if pg_temp.affected(
+    'update public.submissions set replied_at = now() where id = ''f5000000-0000-4000-8000-000000000071'''
+  ) <> 1 then
+    raise exception 'owner could not set replied_at';
+  end if;
+  if (
+    select client_link_id is null
+      and answers = '[]'::jsonb
+      and replied_at is not null
+    from public.submissions
+    where id = 'f5000000-0000-4000-8000-000000000071'
+  ) is not true then
+    raise exception 'owner cannot read enquiry workflow columns';
+  end if;
+  perform pg_temp.expect_denied(
+    'update public.submissions set message = ''edited'' where id = ''f5000000-0000-4000-8000-000000000071'''
+  );
+end
+$$;
+
+set local role service_role;
+delete from public.sites where id = 'f5000000-0000-4000-8000-000000000011';
+
+rollback;
+
+\echo ok: enquiry workflow (0015)

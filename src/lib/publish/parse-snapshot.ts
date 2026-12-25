@@ -36,5 +36,8 @@ export function parseSiteSnapshot(
     ...(typeof row.draftRevision === "number"
       ? { draftRevision: row.draftRevision }
       : {}),
+    ...(row.formSettings && typeof row.formSettings === "object"
+      ? { formSettings: row.formSettings as SiteSnapshot["formSettings"] }
+      : {}),
   };
 }

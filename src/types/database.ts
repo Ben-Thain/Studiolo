@@ -78,6 +78,7 @@ export type Database = {
           seo_description: string | null;
           og_asset_id: string | null;
           favicon_asset_id: string | null;
+          custom_questions: unknown;
           desktop_layout_seen_at: string | null;
           mobile_layout_seen_at: string | null;
           template_id: string | null;
@@ -105,6 +106,7 @@ export type Database = {
           seo_description?: string | null;
           og_asset_id?: string | null;
           favicon_asset_id?: string | null;
+          custom_questions?: unknown;
           desktop_layout_seen_at?: string | null;
           mobile_layout_seen_at?: string | null;
           template_id?: string | null;
@@ -132,6 +134,7 @@ export type Database = {
           seo_description?: string | null;
           og_asset_id?: string | null;
           favicon_asset_id?: string | null;
+          custom_questions?: unknown;
           desktop_layout_seen_at?: string | null;
           mobile_layout_seen_at?: string | null;
           template_id?: string | null;
@@ -459,6 +462,10 @@ export type Database = {
           message: string;
           created_at: string;
           read_at: string | null;
+          client_link_id: string | null;
+          client_link_label: string | null;
+          replied_at: string | null;
+          answers: unknown;
         };
         Insert: {
           id?: string;
@@ -469,6 +476,10 @@ export type Database = {
           message: string;
           created_at?: string;
           read_at?: string | null;
+          client_link_id?: string | null;
+          client_link_label?: string | null;
+          replied_at?: string | null;
+          answers?: unknown;
         };
         Update: {
           id?: string;
@@ -479,6 +490,10 @@ export type Database = {
           message?: string;
           created_at?: string;
           read_at?: string | null;
+          client_link_id?: string | null;
+          client_link_label?: string | null;
+          replied_at?: string | null;
+          answers?: unknown;
         };
         Relationships: [
           {
@@ -933,6 +948,7 @@ export const SITE_ROW_KEYS = [
   "updated_at",
   "template_id",
   "template_version",
+  "custom_questions",
 ] as const satisfies readonly (keyof Database["public"]["Tables"]["sites"]["Row"])[];
 
 type SiteColumn = keyof Database["public"]["Tables"]["sites"]["Row"];
@@ -962,4 +978,5 @@ export const SITE_OWNER_UPDATE_COLUMNS = [
   "favicon_asset_id",
   "desktop_layout_seen_at",
   "mobile_layout_seen_at",
+  "custom_questions",
 ] as const satisfies readonly SiteColumn[];

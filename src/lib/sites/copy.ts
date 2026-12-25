@@ -325,3 +325,76 @@ export const CLIENT_COPY = {
   readyHint:
     "You’ll see how many times it’s opened in Client links. Turn it off any time.",
 } as const;
+
+/** Submissions inbox and detail (prompt 12). */
+export const SUBMISSIONS_COPY = {
+  title: "Submissions",
+  lead: "From the contact form on this site.",
+  leadWithEmail: (email: string) =>
+    `From the contact form on this site. Each one is also emailed to ${email}.`,
+  formSettings: "Form settings",
+  emptyTitle: "No submissions yet",
+  emptyLead: "Messages from your contact form will appear here.",
+  from: "From",
+  received: "Received",
+  loadMore: "Load more",
+  waitingFootnote:
+    "Waiting lines are for you only. Studiolo never emails the person who wrote.",
+  replyByEmailFootnote: (email: string) =>
+    `Reply by email opens your email app, addressed to ${email}, and marks this as replied.`,
+  markReplied: "Mark as replied",
+  markNotReplied: "Mark as not replied",
+  markedReplied: "Marked as replied",
+  markedNotReplied: "Marked as not replied",
+  submissionDeleted: "Submission deleted",
+  delete: "Delete",
+  deleteTitle: "Delete this submission?",
+  deleteBody: "It will be removed for good.",
+  sendClientLink: "Send a client link",
+  replyByEmail: "Reply by email",
+  answers: "Answers",
+  message: "Message",
+  backToSubmissions: "Submissions",
+  undo: SITES_COPY.undo,
+  submissionMenu: (name: string) => `${name}, submission menu`,
+} as const;
+
+/** Contact form settings (prompt 12). */
+export const FORM_COPY = {
+  title: "Contact form",
+  lead: "Name, email and message are always asked. Add up to 2 questions of your own.",
+  backToSettings: "Settings",
+  saveChanges: "Save changes",
+  settingsSectionTitle: "Contact form",
+  settingsSectionLead: (count: number) =>
+    count === 0
+      ? "Name, email and message only."
+      : count === 1
+        ? "Plus 1 question of your own."
+        : "Plus 2 questions of your own.",
+  settingsSectionHint: "Shown on every page with a contact form.",
+  settingsManage: "Manage",
+  yourQuestions: "Your questions",
+  questionsCount: (n: number) => `${n} of 2`,
+  questionTitle: (i: number) => `Question ${i}`,
+  labelCounter: (len: number) => `${len} / 60`,
+  emptyTitle: "No questions yet",
+  emptyLead:
+    "Ask the one thing you always need to know first, like the date of a shoot or a rough budget.",
+  previewLabel: "Preview",
+  previewHint: "How the form looks on your Contact page.",
+  publishHint:
+    "Questions go live when you publish. Answers are saved with each submission and included in your email.",
+  formSettingsLink: "Form settings",
+  addQuestion: "Add a question",
+  questionLabel: "Question",
+  answerType: "Answer",
+  short: "Short answer",
+  long: "Long answer",
+  required: "Required",
+  remove: "Remove",
+  labelRequired: "Add the question you want to ask.",
+  saveFailed: "Couldn't save these changes.",
+  maxQuestions:
+    "That's the most you can add. Answers are saved with each submission and included in your email. Questions go live when you publish.",
+} as const;

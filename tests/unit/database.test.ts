@@ -46,13 +46,29 @@ describe("sites database types", () => {
       path.join(root, "supabase/migrations/0001_core.sql"),
       "utf8",
     );
-    const added = readFileSync(
+    const templates = readFileSync(
       path.join(root, "supabase/migrations/0010_templates.sql"),
       "utf8",
-    )
-      .split("\n")
-      .map((line) => /^ {2}add column ([a-z_]+)/.exec(line)?.[1])
-      .filter((name): name is string => Boolean(name));
+    );
+    const enquiry = readFileSync(
+      path.join(root, "supabase/migrations/0015_enquiry_workflow.sql"),
+      "utf8",
+    );
+    const sitesAlter = enquiry.match(
+      /alter table public\.sites\s+([\s\S]*?)(?=\nalter table|\nrevoke|\ngrant|$)/,
+    )?.[1];
+    const added = [
+      ...templates
+        .split("\n")
+        .map((line) => /^ {2}add column ([a-z_]+)/.exec(line)?.[1])
+        .filter((name): name is string => Boolean(name)),
+      ...(sitesAlter ?? "")
+        .split("\n")
+        .map(
+          (line) => /add column if not exists ([a-z_]+)/.exec(line.trim())?.[1],
+        )
+        .filter((name): name is string => Boolean(name)),
+    ];
     expect([...migrationSiteColumns(sql), ...added]).toEqual([...siteColumns]);
   });
 });
@@ -80,20 +96,27 @@ describe("sites owner column grants", () => {
 
   it("lets the owner select every column except password_hash", () => {
     expect(SITE_OWNER_SELECT_COLUMNS).not.toContain("password_hash");
-    const later = readFileSync(
-      path.join(root, "supabase/migrations/0010_templates.sql"),
-      "utf8",
+    const grantMigrations = ["0010_templates.sql", "0015_enquiry_workflow.sql"];
+    const extraSelect = grantMigrations.flatMap((file) =>
+      grantedSiteColumns(
+        readFileSync(path.join(root, "supabase/migrations", file), "utf8"),
+        "select",
+      ),
     );
-    expect([
-      ...grantedSiteColumns(sql, "select"),
-      ...grantedSiteColumns(later, "select"),
-    ]).toEqual([...SITE_OWNER_SELECT_COLUMNS]);
+    expect([...grantedSiteColumns(sql, "select"), ...extraSelect]).toEqual([
+      ...SITE_OWNER_SELECT_COLUMNS,
+    ]);
   });
 
   it("limits owner updates to the editable columns", () => {
-    expect(grantedSiteColumns(sql, "update")).toEqual([
-      ...SITE_OWNER_UPDATE_COLUMNS,
-    ]);
+    const enquiry = readFileSync(
+      path.join(root, "supabase/migrations/0015_enquiry_workflow.sql"),
+      "utf8",
+    );
+    expect([
+      ...grantedSiteColumns(sql, "update"),
+      ...grantedSiteColumns(enquiry, "update"),
+    ]).toEqual([...SITE_OWNER_UPDATE_COLUMNS]);
   });
 });
 

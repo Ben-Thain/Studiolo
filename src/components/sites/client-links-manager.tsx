@@ -15,6 +15,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { openedLine, extrasLine } from "@/lib/client-links/copy-lines";
 import { CLIENT_COPY } from "@/lib/sites/copy";
+import { cn } from "@/lib/utils";
 import {
   ClientLinkFormDialog,
   type ClientLinkFormInitial,
@@ -57,6 +58,7 @@ export function ClientLinksManager({
   links,
   trigger,
   makeLinkHint,
+  highlightLinkId,
 }: {
   siteId: string;
   siteName: string;
@@ -65,6 +67,8 @@ export function ClientLinksManager({
   trigger: "header" | "list" | "publish";
   /** Phone publish sheet passes the muted hint variant. */
   makeLinkHint?: string;
+  /** Row to highlight when opened from a submission (?link=). */
+  highlightLinkId?: string | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -202,7 +206,14 @@ export function ClientLinksManager({
         </thead>
         <tbody>
           {links.map((link) => (
-            <tr key={link.id} className="border-b border-line">
+            <tr
+              key={link.id}
+              className={cn(
+                "border-b border-line",
+                highlightLinkId === link.id && "bg-fill-hover",
+              )}
+              data-highlight={highlightLinkId === link.id || undefined}
+            >
               <td className="py-3 pr-4 align-top">
                 <p
                   className={`text-sm leading-5 font-medium ${link.active ? "text-ink" : "text-ink-3"}`}
@@ -237,7 +248,11 @@ export function ClientLinksManager({
         {links.map((link) => (
           <li
             key={link.id}
-            className="flex min-h-[72px] items-start gap-1 border-b border-line py-3"
+            className={cn(
+              "flex min-h-[72px] items-start gap-1 border-b border-line py-3",
+              highlightLinkId === link.id && "bg-fill-hover",
+            )}
+            data-highlight={highlightLinkId === link.id || undefined}
           >
             <div className="min-w-0 flex-1 pr-2">
               <p
