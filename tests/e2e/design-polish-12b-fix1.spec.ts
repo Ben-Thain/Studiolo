@@ -96,4 +96,55 @@ test.describe("12b-fix1 polish", () => {
       page.getByRole("link", { name: "Settings", exact: true }).first(),
     ).toBeVisible();
   });
+
+  test("sites table last edited does not overlap Open editor", async ({
+    page,
+  }) => {
+    await signInAs(page, SAM);
+    await page.goto("/sites");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.reload();
+    const row = page.locator("table tbody tr").first();
+    const dateCell = row.locator("td").nth(3);
+    const openEditor = row.getByRole("link", {
+      name: "Open editor",
+      exact: true,
+    });
+    await expect(dateCell).toBeVisible();
+    await expect(openEditor).toBeVisible();
+    const dateBox = await dateCell.boundingBox();
+    const openBox = await openEditor.boundingBox();
+    expect(dateBox && openBox).toBeTruthy();
+    if (dateBox && openBox) {
+      expect(dateBox.x + dateBox.width).toBeLessThan(openBox.x);
+      expect(openBox.x - (dateBox.x + dateBox.width)).toBeGreaterThanOrEqual(
+        16,
+      );
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    const dateBoxWide = await dateCell.boundingBox();
+    const openBoxWide = await openEditor.boundingBox();
+    expect(dateBoxWide && openBoxWide).toBeTruthy();
+    if (dateBoxWide && openBoxWide) {
+      expect(dateBoxWide.x + dateBoxWide.width).toBeLessThan(openBoxWide.x);
+    }
+  });
+});
+
+test.describe("12b-fix2 mobile layout", () => {
+  test.use({ viewport: { width: 393, height: 852 } });
+
+  test("settings fits viewport without horizontal scroll", async ({ page }) => {
+    await signInAs(page, SAM);
+    await page.goto(`/sites/${RIVERTON}/settings`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeVisible();
+    const fit = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(fit.scrollWidth).toBeLessThanOrEqual(fit.innerWidth);
+  });
 });

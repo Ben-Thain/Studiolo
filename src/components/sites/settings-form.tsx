@@ -307,6 +307,7 @@ export function SettingsForm(props: SettingsFormProps) {
   return (
     <PageColumn>
       <form
+        className="min-w-0 w-full max-w-full"
         data-gate-version={gateVersion}
         onSubmit={(event) => {
           event.preventDefault();
@@ -332,8 +333,8 @@ export function SettingsForm(props: SettingsFormProps) {
             </div>
           }
         />
-        <div className="grid gap-x-14 gap-y-6 min-[900px]:grid-cols-2">
-          <div>
+        <div className="grid min-w-0 w-full max-w-full gap-x-14 gap-y-6 min-[900px]:grid-cols-2">
+          <div className="min-w-0 max-w-full">
             <section aria-labelledby="settings-general">
               <h2
                 id="settings-general"
@@ -417,8 +418,8 @@ export function SettingsForm(props: SettingsFormProps) {
                   <span className="text-[13px] leading-5 font-medium text-ink">
                     {AREA_COPY.customDomain}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 w-full max-w-full flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center">
+                    <div className="min-w-0 w-full flex-1">
                       <InputWithSuffix
                         aria-label={AREA_COPY.customDomain}
                         readOnly
@@ -441,6 +442,7 @@ export function SettingsForm(props: SettingsFormProps) {
                     <Button
                       variant="secondary"
                       size="form"
+                      className="w-full shrink-0 min-[900px]:w-auto"
                       href={`/sites/${props.siteId}/settings/domain`}
                     >
                       {props.domain ? AREA_COPY.manage : AREA_COPY.addDomain}
@@ -468,8 +470,8 @@ export function SettingsForm(props: SettingsFormProps) {
                 />
               </div>
               {passwordOn && hasPassword ? (
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
+                <div className="mt-3 flex min-w-0 w-full max-w-full flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center">
+                  <div className="min-w-0 w-full flex-1">
                     <Input
                       readOnly
                       type="password"
@@ -481,6 +483,7 @@ export function SettingsForm(props: SettingsFormProps) {
                     type="button"
                     variant="secondary"
                     size="form"
+                    className="w-full shrink-0 min-[900px]:w-auto"
                     onClick={() => {
                       setPassword("");
                       setPasswordError(null);
@@ -496,8 +499,8 @@ export function SettingsForm(props: SettingsFormProps) {
               </p>
             </section>
             <section aria-labelledby="settings-client-links" className="mt-9">
-              <div className="flex items-start justify-between gap-4">
-                <div>
+              <div className="flex min-w-0 w-full max-w-full flex-col gap-3 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between min-[900px]:gap-4">
+                <div className="min-w-0">
                   <h2
                     id="settings-client-links"
                     className="text-xs leading-4 font-medium text-ink-3"
@@ -514,6 +517,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 <Button
                   variant="secondary"
                   size="form"
+                  className="w-full shrink-0 min-[900px]:w-auto"
                   href={`/sites/${props.siteId}/settings/client-links`}
                 >
                   {CLIENT_COPY.manage}
@@ -521,8 +525,8 @@ export function SettingsForm(props: SettingsFormProps) {
               </div>
             </section>
             <section aria-labelledby="settings-contact-form" className="mt-9">
-              <div className="flex items-start justify-between gap-4">
-                <div>
+              <div className="flex min-w-0 w-full max-w-full flex-col gap-3 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between min-[900px]:gap-4">
+                <div className="min-w-0">
                   <h2
                     id="settings-contact-form"
                     className="text-xs leading-4 font-medium text-ink-3"
@@ -539,6 +543,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 <Button
                   variant="secondary"
                   size="form"
+                  className="w-full shrink-0 min-[900px]:w-auto"
                   href={`/sites/${props.siteId}/settings/contact-form`}
                 >
                   {FORM_COPY.settingsManage}

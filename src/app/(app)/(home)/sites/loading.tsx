@@ -17,7 +17,7 @@ export default function SitesLoading() {
       />
       <div role="status" className="w-full">
         <span className="sr-only">Loading sites</span>
-        <Table className="hidden w-full table-fixed min-[900px]:table">
+        <Table className="hidden w-full table-auto min-[900px]:table">
           <SitesTableHead />
         </Table>
         <Skeleton rows={3} size="responsive" />
