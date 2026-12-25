@@ -245,7 +245,7 @@ export function SubmissionDetail({
       <article className="max-w-[640px]">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl leading-8 font-medium tracking-[-0.02em] text-ink">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.015em] text-ink">
               {submission.name}
             </h1>
             <p className="mt-1 text-sm leading-5 text-ink-3">

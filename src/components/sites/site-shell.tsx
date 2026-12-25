@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +46,12 @@ import { useEditorHref } from "./editor-href";
 export type ShellSite = PublishSiteProps;
 
 type NavId = "editor" | "pages" | "stats" | "settings" | "clients";
+
+type BreadcrumbTailState = { path: string; label: string } | null;
+
+const BreadcrumbTailContext = createContext<{
+  setTail: (value: BreadcrumbTailState) => void;
+} | null>(null);
 
 const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
@@ -132,16 +146,14 @@ function SiteShellLayout({
   );
   const slots = useEditorShellSlots();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [breadcrumbTail, setBreadcrumbTail] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onTail = (event: Event) => {
-      const label = (event as CustomEvent<{ label?: string }>).detail?.label;
-      setBreadcrumbTail(label?.trim() || null);
-    };
-    window.addEventListener("studiolo-breadcrumb-tail", onTail);
-    return () => window.removeEventListener("studiolo-breadcrumb-tail", onTail);
-  }, []);
+  const [breadcrumbTail, setBreadcrumbTail] =
+    useState<BreadcrumbTailState>(null);
+  const breadcrumbLabel =
+    breadcrumbTail?.path === pathname ? breadcrumbTail.label : null;
+  const breadcrumbApi = useMemo(
+    () => ({ setTail: setBreadcrumbTail }),
+    [setBreadcrumbTail],
+  );
 
   useEffect(() => {
     if (area !== "editor") return;
@@ -168,239 +180,243 @@ function SiteShellLayout({
   const pageTitle = pages.find((page) => page.id === editorPage)?.title;
   const statusLabel = site.status === "live" ? "Live" : "Draft";
   const initial = site.name.trim().slice(0, 1).toUpperCase() || "S";
-  const crumbs = breadcrumbSegments(pathname, site.id, breadcrumbTail);
+  const crumbs = breadcrumbSegments(pathname, site.id, breadcrumbLabel);
   const publishTone = area === "editor" ? "primary" : "outlined";
 
   return (
-    <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
-      <aside
-        aria-label="Site"
-        className="sticky top-0 hidden h-dvh shrink-0 min-[900px]:block"
-      >
-        <SidebarShell
-          navLabel="Site"
-          header={<BrandMark size={17} />}
-          extra={
-            area === "editor" ? (
-              <div
-                ref={(node) => slots.bindLayersRef(node)}
-                data-layers-slot=""
-                className="mt-4 border-t border-line pt-3"
-              >
-                <div
-                  data-layers-fallback=""
-                  className="flex h-8 items-center gap-2 px-2 text-xs leading-4 text-ink-3"
-                >
-                  <span>Layers</span>
-                  {pageTitle ? (
-                    <span className="truncate text-ink-2">{pageTitle}</span>
-                  ) : null}
-                </div>
-              </div>
-            ) : null
-          }
-          footer={
-            <div>
-              <TrialLine>{trialText}</TrialLine>
-              <AccountRow initials={initials} name={accountName} />
-            </div>
-          }
+    <BreadcrumbTailContext.Provider value={breadcrumbApi}>
+      <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
+        <aside
+          aria-label="Site"
+          className="sticky top-0 hidden h-dvh shrink-0 min-[900px]:block"
         >
-          <SidebarSiteRow
-            as={Link}
-            href="/sites"
-            name={site.name}
-            status={site.status}
-            initial={initial}
-          />
-          <SidebarGroupLabel>{SITES_COPY.sidebar.site}</SidebarGroupLabel>
-          {SITE_ITEMS.map((item) => (
-            <SidebarRow
-              key={item.id}
-              as={Link}
-              href={hrefOf(item.id)}
-              selected={area === item.id}
-              icon={<Icon name={item.icon} size={16} />}
-            >
-              {item.label}
-            </SidebarRow>
-          ))}
-          <div className="mt-6">
-            <SidebarGroupLabel>{SITES_COPY.sidebar.clients}</SidebarGroupLabel>
-            <SidebarRow
-              as={Link}
-              href={hrefOf("clients")}
-              selected={area === "clients"}
-              icon={<Icon name="mail" size={16} />}
-              badge={
-                unreadEnquiries > 0 ? (
-                  <span
-                    className="text-xs text-ink-3 tabular"
-                    aria-hidden
-                    title={`${unreadEnquiries} unread`}
-                  >
-                    {unreadEnquiries}
-                  </span>
-                ) : undefined
-              }
-            >
-              {SITES_COPY.nav.clients}
-            </SidebarRow>
-          </div>
-        </SidebarShell>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-20 hidden min-[900px]:block">
-          <TopBar
-            left={
+          <SidebarShell
+            navLabel="Site"
+            header={<BrandMark size={17} />}
+            extra={
               area === "editor" ? (
                 <div
-                  ref={(node) => slots.bindAddRef(node)}
-                  data-editor-add=""
-                  className="flex items-center gap-2"
-                />
-              ) : crumbs.length > 0 ? (
-                <TopBreadcrumb segments={crumbs} />
+                  ref={(node) => slots.bindLayersRef(node)}
+                  data-layers-slot=""
+                  className="mt-4 border-t border-line pt-3"
+                >
+                  <div
+                    data-layers-fallback=""
+                    className="flex h-8 items-center gap-2 px-2 text-xs leading-4 text-ink-3"
+                  >
+                    <span>Layers</span>
+                    {pageTitle ? (
+                      <span className="truncate text-ink-2">{pageTitle}</span>
+                    ) : null}
+                  </div>
+                </div>
               ) : null
             }
-            right={
-              <>
-                {area === "editor" ? (
+            footer={
+              <div>
+                <TrialLine>{trialText}</TrialLine>
+                <AccountRow initials={initials} name={accountName} />
+              </div>
+            }
+          >
+            <SidebarSiteRow
+              as={Link}
+              href="/sites"
+              name={site.name}
+              status={site.status}
+              initial={initial}
+            />
+            <SidebarGroupLabel>{SITES_COPY.sidebar.site}</SidebarGroupLabel>
+            {SITE_ITEMS.map((item) => (
+              <SidebarRow
+                key={item.id}
+                as={Link}
+                href={hrefOf(item.id)}
+                selected={area === item.id}
+                icon={<Icon name={item.icon} size={16} />}
+              >
+                {item.label}
+              </SidebarRow>
+            ))}
+            <div className="mt-6">
+              <SidebarGroupLabel>
+                {SITES_COPY.sidebar.clients}
+              </SidebarGroupLabel>
+              <SidebarRow
+                as={Link}
+                href={hrefOf("clients")}
+                selected={area === "clients"}
+                icon={<Icon name="mail" size={16} />}
+                badge={
+                  unreadEnquiries > 0 ? (
+                    <span
+                      className="text-xs text-ink-3 tabular"
+                      aria-hidden
+                      title={`${unreadEnquiries} unread`}
+                    >
+                      {unreadEnquiries}
+                    </span>
+                  ) : undefined
+                }
+              >
+                {SITES_COPY.nav.clients}
+              </SidebarRow>
+            </div>
+          </SidebarShell>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="sticky top-0 z-20 hidden min-[900px]:block">
+            <TopBar
+              left={
+                area === "editor" ? (
                   <div
-                    ref={(node) => slots.bindStatusRef(node)}
-                    data-editor-status=""
+                    ref={(node) => slots.bindAddRef(node)}
+                    data-editor-add=""
                     className="flex items-center gap-2"
                   />
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    href={editorHref}
-                    icon={<Icon name="pencil" size={14} />}
-                    className="text-ink-2"
-                  >
-                    {SITES_COPY.openEditor}
-                  </Button>
-                )}
-                <PublishControl
-                  site={site}
-                  size="sm"
-                  placement="popover"
-                  tone={publishTone}
-                />
-              </>
-            }
-          />
-        </div>
-
-        <div className="sticky top-0 z-20 min-[900px]:hidden">
-          <MobileNavBar
-            title={site.name}
-            backHref="/sites"
-            backLabel={SITES_COPY.backToSites}
-            onTitle={() => setMenuOpen(true)}
-            subtitle={
-              area === "editor" && pageTitle ? (
-                pageTitle
-              ) : (
+                ) : crumbs.length > 0 ? (
+                  <TopBreadcrumb segments={crumbs} />
+                ) : null
+              }
+              right={
                 <>
-                  <StatusDot status={site.status} />
-                  <span className="ml-1.5">{statusLabel}</span>
+                  {area === "editor" ? (
+                    <div
+                      ref={(node) => slots.bindStatusRef(node)}
+                      data-editor-status=""
+                      className="flex items-center gap-2"
+                    />
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      href={editorHref}
+                      icon={<Icon name="pencil" size={14} />}
+                      className="text-ink-2"
+                    >
+                      {SITES_COPY.openEditor}
+                    </Button>
+                  )}
+                  <PublishControl
+                    site={site}
+                    size="sm"
+                    placement="popover"
+                    tone={publishTone}
+                  />
                 </>
-              )
-            }
-            action={
-              <span className="pr-1">
-                <PublishControl
-                  site={site}
-                  size="nav"
-                  placement="sheet"
-                  tone={publishTone}
-                />
-              </span>
-            }
-          />
+              }
+            />
+          </div>
+
+          <div className="sticky top-0 z-20 min-[900px]:hidden">
+            <MobileNavBar
+              title={site.name}
+              backHref="/sites"
+              backLabel={SITES_COPY.backToSites}
+              onTitle={() => setMenuOpen(true)}
+              subtitle={
+                area === "editor" && pageTitle ? (
+                  pageTitle
+                ) : (
+                  <>
+                    <StatusDot status={site.status} />
+                    <span className="ml-1.5">{statusLabel}</span>
+                  </>
+                )
+              }
+              action={
+                <span className="pr-1">
+                  <PublishControl
+                    site={site}
+                    size="nav"
+                    placement="sheet"
+                    tone={publishTone}
+                  />
+                </span>
+              }
+            />
+          </div>
+
+          <ToastRegion id="site" className="flex min-w-0 flex-1">
+            <main
+              className={cn(
+                "min-w-0 flex-1",
+                area === "editor" ? "flex bg-canvas p-0" : "",
+              )}
+            >
+              {children}
+            </main>
+          </ToastRegion>
         </div>
 
-        <ToastRegion id="site" className="flex min-w-0 flex-1">
-          <main
-            className={cn(
-              "min-w-0 flex-1",
-              area === "editor" ? "flex bg-canvas p-0" : "",
-            )}
-          >
-            {children}
-          </main>
-        </ToastRegion>
-      </div>
-
-      <Sheet
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title={site.name}
-        meta={`${statusLabel} · ${site.address}`}
-      >
-        <nav aria-label="Site">
-          <p className="px-4 pt-2 text-[11px] font-medium text-ink-3">
-            {SITES_COPY.sidebar.site}
-          </p>
-          <ul>
-            {SITE_ITEMS.map((item) => (
-              <li key={item.id}>
+        <Sheet
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          title={site.name}
+          meta={`${statusLabel} · ${site.address}`}
+        >
+          <nav aria-label="Site">
+            <p className="px-4 pt-2 text-[11px] font-medium text-ink-3">
+              {SITES_COPY.sidebar.site}
+            </p>
+            <ul>
+              {SITE_ITEMS.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={hrefOf(item.id)}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={area === item.id ? "page" : undefined}
+                    className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
+                  >
+                    <Icon name={item.icon} size={20} className="text-ink-2" />
+                    <span className="flex-1">{item.label}</span>
+                    {item.id === area ? <Icon name="check" size={16} /> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="px-4 pt-4 text-[11px] font-medium text-ink-3">
+              {SITES_COPY.sidebar.clients}
+            </p>
+            <ul>
+              <li>
                 <Link
-                  href={hrefOf(item.id)}
+                  href={hrefOf("clients")}
                   onClick={() => setMenuOpen(false)}
-                  aria-current={area === item.id ? "page" : undefined}
+                  aria-current={area === "clients" ? "page" : undefined}
                   className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
                 >
-                  <Icon name={item.icon} size={20} className="text-ink-2" />
-                  <span className="flex-1">{item.label}</span>
-                  {item.id === area ? <Icon name="check" size={16} /> : null}
+                  <Icon name="mail" size={20} className="text-ink-2" />
+                  <span className="flex-1">{SITES_COPY.nav.clients}</span>
+                  {unreadEnquiries > 0 ? (
+                    <span
+                      className="text-sm text-ink-3 tabular"
+                      aria-hidden
+                      title={`${unreadEnquiries} unread`}
+                    >
+                      {unreadEnquiries}
+                    </span>
+                  ) : null}
+                  {area === "clients" ? <Icon name="check" size={16} /> : null}
                 </Link>
               </li>
-            ))}
-          </ul>
-          <p className="px-4 pt-4 text-[11px] font-medium text-ink-3">
-            {SITES_COPY.sidebar.clients}
-          </p>
-          <ul>
-            <li>
-              <Link
-                href={hrefOf("clients")}
-                onClick={() => setMenuOpen(false)}
-                aria-current={area === "clients" ? "page" : undefined}
-                className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
+            </ul>
+            {site.status === "live" ? (
+              <a
+                href={site.url}
+                target="_blank"
+                rel="noopener"
+                className="flex h-14 items-center gap-4 px-4 text-base leading-6 text-ink"
               >
-                <Icon name="mail" size={20} className="text-ink-2" />
-                <span className="flex-1">{SITES_COPY.nav.clients}</span>
-                {unreadEnquiries > 0 ? (
-                  <span
-                    className="text-sm text-ink-3 tabular"
-                    aria-hidden
-                    title={`${unreadEnquiries} unread`}
-                  >
-                    {unreadEnquiries}
-                  </span>
-                ) : null}
-                {area === "clients" ? <Icon name="check" size={16} /> : null}
-              </Link>
-            </li>
-          </ul>
-          {site.status === "live" ? (
-            <a
-              href={site.url}
-              target="_blank"
-              rel="noopener"
-              className="flex h-14 items-center gap-4 px-4 text-base leading-6 text-ink"
-            >
-              <Icon name="external" size={20} className="text-ink-2" />
-              <span className="flex-1">{SITES_COPY.viewLive}</span>
-            </a>
-          ) : null}
-        </nav>
-      </Sheet>
-    </div>
+                <Icon name="external" size={20} className="text-ink-2" />
+                <span className="flex-1">{SITES_COPY.viewLive}</span>
+              </a>
+            ) : null}
+          </nav>
+        </Sheet>
+      </div>
+    </BreadcrumbTailContext.Provider>
   );
 }
 
@@ -446,15 +462,12 @@ export function SiteShell({
 
 /** Lets a sub-page set the trailing breadcrumb label (e.g. enquiry name). */
 export function SiteBreadcrumbTail({ label }: { label: string }) {
-  useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent("studiolo-breadcrumb-tail", { detail: { label } }),
-    );
-    return () => {
-      window.dispatchEvent(
-        new CustomEvent("studiolo-breadcrumb-tail", { detail: { label: "" } }),
-      );
-    };
-  }, [label]);
+  const pathname = usePathname();
+  const ctx = useContext(BreadcrumbTailContext);
+  useLayoutEffect(() => {
+    const trimmed = label.trim();
+    ctx?.setTail(trimmed ? { path: pathname, label: trimmed } : null);
+    return () => ctx?.setTail(null);
+  }, [label, pathname, ctx]);
   return null;
 }
