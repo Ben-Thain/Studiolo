@@ -34,6 +34,7 @@ describe("tenant host middleware", () => {
     expect(blockedOnTenantHost("/api/e2e/restore-site")).toBe(true);
     expect(blockedOnTenantHost("/")).toBe(false);
     expect(blockedOnTenantHost("/api/assets/a/b")).toBe(false);
+    expect(blockedOnTenantHost("/api/views")).toBe(false);
   });
 
   it("404s an unknown host and a custom host's app routes", async () => {

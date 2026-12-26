@@ -234,6 +234,7 @@ function rewriteToProtected(
 export function blockedOnTenantHost(pathname: string): boolean {
   if (pathname.startsWith("/api/assets/")) return false;
   if (pathname.startsWith("/api/gate")) return false;
+  if (pathname.startsWith("/api/views")) return false;
   if (pathname.startsWith("/api/")) return true;
   if (pathname === "/") return false;
   return isAppRoute(pathname);
@@ -288,7 +289,7 @@ export async function middleware(request: NextRequest) {
     return nextWithoutClientPath(request);
   }
 
-  if (pathname === "/api/gate") {
+  if (pathname === "/api/gate" || pathname === "/api/views") {
     return nextWithoutClientPath(request);
   }
 
