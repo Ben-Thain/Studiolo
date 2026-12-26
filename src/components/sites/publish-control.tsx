@@ -79,6 +79,10 @@ async function copyUrl(url: string) {
 
 function LiveActions({ url, tall }: { url: string; tall: boolean }) {
   const [copied, setCopied] = useState(false);
+  const canShare =
+    tall &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function";
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 2000);
@@ -92,12 +96,19 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
         size={size}
         className="w-full"
         onClick={() => {
+          if (canShare) {
+            void navigator.share({ url, title: document.title }).catch(() => {
+              setCopied(true);
+              void copyUrl(url);
+            });
+            return;
+          }
           setCopied(true);
           void copyUrl(url);
         }}
       >
-        <Icon name={copied ? "check" : "copy"} size={16} />
-        {copied ? "Copied" : SITES_COPY.copyLink}
+        <Icon name={copied ? "check" : canShare ? "external" : "copy"} size={16} />
+        {copied ? "Copied" : canShare ? "Share" : SITES_COPY.copyLink}
       </Button>
       <a
         href={url}

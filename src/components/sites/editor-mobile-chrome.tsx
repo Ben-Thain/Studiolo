@@ -1,0 +1,462 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icons";
+import { IconButton } from "@/components/ui/icon-button";
+import { MobileTabBar } from "@/components/ui/mobile";
+import { Segmented } from "@/components/ui/segmented";
+import { Sheet } from "@/components/ui/sheet";
+import { FONT_FAMILIES, SIZE_STEPS } from "@/editor/fonts";
+import { ensureFontFace } from "@/lib/editor/load-font";
+import type { EditorCommand } from "@/editor/command-types";
+import type { EditorElement, SaveStatus } from "@/editor/types";
+
+export function MobileSaveStatus({
+  status,
+  onRetry,
+}: {
+  status: SaveStatus;
+  onRetry?: () => void;
+}) {
+  const copy =
+    status === "saving"
+      ? "Saving…"
+      : status === "error"
+        ? "Couldn't save · Retry"
+        : status === "offline"
+          ? "Offline — changes kept on this device"
+          : "Saved";
+  return (
+    <p className="border-b border-line py-1 text-center text-xs leading-4 text-ink-3">
+      {status === "error" && onRetry ? (
+        <button type="button" className="text-ink-3 underline" onClick={onRetry}>
+          {copy}
+        </button>
+      ) : (
+        copy
+      )}
+    </p>
+  );
+}
+
+export function MobileUndoChip({
+  visible,
+  onUndo,
+}: {
+  visible: boolean;
+  onUndo: () => void;
+}) {
+  if (!visible) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom)+52px)] z-30 flex justify-center px-4">
+      <button
+        type="button"
+        onClick={onUndo}
+        className="pointer-events-auto inline-flex h-9 items-center rounded-full bg-ink px-4 text-sm font-medium text-bg shadow-dialog"
+      >
+        Undo
+      </button>
+    </div>
+  );
+}
+
+export function MobileSelectionToolbar({
+  element,
+  onFont,
+  onSize,
+  onAlign,
+  onLink,
+  onHide,
+  onReplace,
+  onAlt,
+  onDelete,
+}: {
+  element: EditorElement;
+  onFont: () => void;
+  onSize: () => void;
+  onAlign: () => void;
+  onLink: () => void;
+  onHide: () => void;
+  onReplace: () => void;
+  onAlt: () => void;
+  onDelete: () => void;
+}) {
+  const text = element.type === "text";
+  const image = element.type === "image";
+  const tools = text
+    ? [
+        { label: "Font", onClick: onFont },
+        { label: "Size", onClick: onSize },
+        { label: "Align", onClick: onAlign },
+        { label: "Link", onClick: onLink },
+        { label: "Hide", onClick: onHide },
+        { label: "Delete", onClick: onDelete },
+      ]
+    : image
+      ? [
+          { label: "Replace", onClick: onReplace },
+          { label: "Alt text", onClick: onAlt },
+          { label: "Link", onClick: onLink },
+          { label: "Hide", onClick: onHide },
+          { label: "Delete", onClick: onDelete },
+        ]
+      : [{ label: "Delete", onClick: onDelete }];
+
+  return (
+    <div className="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-t border-line bg-bg px-2">
+      {tools.map((tool) => (
+        <button
+          key={tool.label}
+          type="button"
+          onClick={tool.onClick}
+          className="inline-flex min-h-11 shrink-0 items-center rounded-control px-3 text-sm font-medium text-ink"
+        >
+          {tool.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function MobileEditorTabBar({
+  siteId,
+  pageId,
+  onLayers,
+  onAdd,
+}: {
+  siteId: string;
+  pageId: string;
+  onLayers: () => void;
+  onAdd: () => void;
+}) {
+  return (
+    <MobileTabBar
+      value=""
+      tabs={[
+        { id: "layers", label: "Layers", icon: "layers" },
+        { id: "add", label: "Add", icon: "plus" },
+        {
+          id: "preview",
+          label: "Preview",
+          icon: "eye",
+          href: `/sites/${siteId}/preview/${pageId}?layout=mobile`,
+        },
+      ]}
+      onChange={(id) => {
+        if (id === "layers") onLayers();
+        if (id === "add") onAdd();
+      }}
+    />
+  );
+}
+
+export function MobileAddSheet({
+  open,
+  onClose,
+  onText,
+  onImage,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onText: () => void;
+  onImage: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Add">
+      <ul>
+        <li>
+          <button
+            type="button"
+            className="flex h-14 w-full items-center gap-4 border-b border-line px-6 text-base text-ink"
+            onClick={() => {
+              onText();
+              onClose();
+            }}
+          >
+            <Icon name="text" size={20} className="text-ink-2" />
+            Text box
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="flex h-14 w-full items-center gap-4 border-b border-line px-6 text-base text-ink"
+            onClick={() => {
+              onImage();
+              onClose();
+            }}
+          >
+            <Icon name="image" size={20} className="text-ink-2" />
+            Image
+          </button>
+        </li>
+      </ul>
+      <p className="px-6 py-4 text-xs leading-4 text-ink-3">
+        Adds to both layouts
+      </p>
+    </Sheet>
+  );
+}
+
+export function MobileFontSheet({
+  open,
+  value,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  value: string;
+  onClose: () => void;
+  onPick: (font: string) => void;
+}) {
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Font"
+      meta="Example list. A change applies to both layouts."
+    >
+      <div className="flex justify-end px-6 pb-2">
+        <button
+          type="button"
+          className="text-sm text-ink-3"
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      </div>
+      <ul>
+        {FONT_FAMILIES.map((family) => (
+          <li key={family}>
+            <button
+              type="button"
+              className="flex h-14 w-full items-center justify-between border-b border-line px-6 text-base text-ink"
+              style={{ fontFamily: family }}
+              onClick={() => {
+                ensureFontFace(family);
+                onPick(family);
+                onClose();
+              }}
+            >
+              {family}
+              {value === family ? <Icon name="check" size={18} /> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+export function MobileSizeSheet({
+  open,
+  value,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  value: number;
+  onClose: () => void;
+  onPick: (size: number) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Size">
+      <ul>
+        {SIZE_STEPS.map((step) => (
+          <li key={step}>
+            <button
+              type="button"
+              className="flex h-14 w-full items-center justify-between border-b border-line px-6 text-base tabular text-ink"
+              onClick={() => {
+                onPick(step);
+                onClose();
+              }}
+            >
+              {step}
+              {value === step ? <Icon name="check" size={18} /> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+export function MobileAlignSheet({
+  open,
+  value,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  value: string;
+  onClose: () => void;
+  onPick: (align: string) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Align">
+      <div className="px-6 pb-6">
+        <Segmented
+          label="Alignment"
+          value={value}
+          options={[
+            { value: "left", label: "Left" },
+            { value: "center", label: "Centre" },
+            { value: "right", label: "Right" },
+          ]}
+          onChange={(next) => {
+            onPick(next);
+            onClose();
+          }}
+        />
+      </div>
+    </Sheet>
+  );
+}
+
+export function MobileLinkSheet({
+  open,
+  value,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  value: string;
+  onClose: () => void;
+  onSave: (link: string) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Link">
+      <div className="space-y-4 px-6 pb-6">
+        <Field label="URL or email">
+          <Input
+            defaultValue={value}
+            placeholder="Add a link"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                onSave(event.currentTarget.value);
+                onClose();
+              }
+            }}
+            id="mobile-link"
+          />
+        </Field>
+        <Button
+          className="w-full"
+          size="touch"
+          onClick={() => {
+            const input = document.getElementById(
+              "mobile-link",
+            ) as HTMLInputElement | null;
+            onSave(input?.value ?? "");
+            onClose();
+          }}
+        >
+          Save
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function MobileAltSheet({
+  open,
+  value,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  value: string;
+  onClose: () => void;
+  onSave: (alt: string) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Alt text">
+      <div className="px-6 pb-6">
+        <textarea
+          className="min-h-24 w-full rounded-control border border-line p-3 text-base text-ink"
+          defaultValue={value}
+          placeholder="Describe the image for screen readers"
+          id="mobile-alt"
+        />
+        <Button
+          className="mt-4 w-full"
+          size="touch"
+          onClick={() => {
+            const area = document.getElementById(
+              "mobile-alt",
+            ) as HTMLTextAreaElement | null;
+            onSave(area?.value ?? "");
+            onClose();
+          }}
+        >
+          Save
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function MobileDeleteSheet({
+  open,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Delete this item?">
+      <p className="px-6 text-sm leading-5 text-ink-3">
+        It will be removed from the desktop and mobile layouts. Text and images
+        are shared.
+      </p>
+      <div className="space-y-3 px-6 pb-8 pt-6">
+        <Button
+          variant="primary"
+          size="touch"
+          className="w-full"
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+        >
+          Delete from both layouts
+        </Button>
+        <button
+          type="button"
+          className="flex h-11 w-full items-center justify-center text-base text-ink-3"
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function MobileLayersSheet({
+  open,
+  onClose,
+  children,
+  onReset,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  onReset: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Layers">
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div className="border-t border-line p-4">
+        <Button variant="secondary" size="touch" className="w-full" onClick={onReset}>
+          Reset to auto
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
