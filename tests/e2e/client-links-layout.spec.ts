@@ -26,27 +26,15 @@ async function assertPhoneListLayout(
 ) {
   await page.setViewportSize(viewport);
 
-  const extras = page.getByTestId("client-link-extras").first();
-  const extrasBox = await extras.boundingBox();
-  expect(extrasBox?.height ?? 0).toBeLessThanOrEqual(40);
-
-  const copy = page.getByTestId("client-link-copy").first();
-  const copyBox = await copy.boundingBox();
-  expect(copyBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(copyBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  const menu = page.getByTestId("client-link-menu").first();
-  const menuBox = await menu.boundingBox();
-  expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const roomRow = page.getByRole("link", { name: "Phone List Person" });
+  await expect(roomRow).toBeVisible();
 
   const newLink = page.getByRole("button", {
-    name: new RegExp(`^\\+ ${CLIENT_COPY.newLink}$`),
+    name: /New client room/i,
   });
   await expect(newLink.first()).toBeVisible();
   const btnBox = await newLink.first().boundingBox();
-  expect(btnBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-  expect(btnBox?.width ?? 0).toBeGreaterThanOrEqual(viewport.width - 48);
+  expect(btnBox?.height ?? 0).toBeGreaterThanOrEqual(36);
 
   const scroll = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

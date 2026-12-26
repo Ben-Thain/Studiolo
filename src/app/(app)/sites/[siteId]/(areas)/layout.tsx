@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SiteShell } from "@/components/sites/site-shell";
 import { getAccountLine } from "@/lib/home/data";
 import { listClientLinks } from "@/app/(app)/sites/[siteId]/actions/client-links";
-import { countUnreadSubmissions } from "@/app/(app)/sites/[siteId]/actions/submissions";
+import { countClientsSidebarBadge } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
 import { clientLinkUrl } from "@/lib/client-links/urls";
 import { getPublicEnv } from "@/lib/env";
 import { getSite, getSitePages, homePageOf } from "@/lib/sites/data";
@@ -22,7 +22,7 @@ export default async function SiteLayout({
   const [pages, account, unreadEnquiries] = await Promise.all([
     getSitePages(siteId),
     getAccountLine(),
-    countUnreadSubmissions(siteId),
+    countClientsSidebarBadge(siteId),
   ]);
   const home = homePageOf(pages);
   if (!home) notFound();

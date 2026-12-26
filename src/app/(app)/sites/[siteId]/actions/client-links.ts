@@ -123,6 +123,9 @@ export async function createClientLink(
         services: data.services,
         hold_text: data.holdText,
         hold_until: data.holdUntil,
+        project_label: data.projectLabel,
+        client_email: data.clientEmail,
+        stage: data.stage ?? "pitch",
       })
       .select("id, token")
       .single();

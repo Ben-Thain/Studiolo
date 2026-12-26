@@ -17,6 +17,8 @@ function buildSchema(allowPastHold: boolean) {
     .object({
       name: z.string().trim().min(1).max(60),
       note: z.string().optional(),
+      projectLabel: z.string().trim().max(80).optional(),
+      clientEmail: z.string().trim().max(254).optional(),
       pinnedElementId: z.string().nullable().optional(),
       showPrices: z.boolean().default(false),
       services: z.array(serviceSchema).max(5).default([]),
@@ -80,13 +82,24 @@ function normalise(data: ClientLinkInput) {
     .filter((row) => row.name.length > 0);
   const holdText = data.holdText?.trim() || null;
   const holdUntil = data.holdUntil?.trim() || null;
+  const projectLabel = data.projectLabel?.trim() || null;
+  const clientEmail = data.clientEmail?.trim() || null;
   return {
     ...data,
     note,
+    projectLabel:
+      projectLabel && projectLabel.length >= 1 && projectLabel.length <= 80
+        ? projectLabel
+        : null,
+    clientEmail:
+      clientEmail && clientEmail.length >= 3 && clientEmail.length <= 254
+        ? clientEmail
+        : null,
     services,
     holdText: holdText && holdUntil ? holdText : null,
     holdUntil: holdText && holdUntil ? holdUntil : null,
     showPrices: data.showPrices && services.length > 0,
+    stage: "pitch" as const,
   };
 }
 

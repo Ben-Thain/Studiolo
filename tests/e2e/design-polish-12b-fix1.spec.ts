@@ -23,7 +23,7 @@ async function signInAs(page: Page, email: string) {
 test.describe("12b-fix1 polish", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("client links desktop header shows + New client link when list has rows", async ({
+  test("Clients desktop header shows + New client room when rooms list has rows", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -35,13 +35,14 @@ test.describe("12b-fix1 polish", () => {
       dismissReady: true,
     });
     await page.reload();
+    const { ROOM_COPY, SUBMISSIONS_COPY } = await import("../../src/lib/sites/copy");
     const newLink = page.getByRole("button", {
-      name: new RegExp(`^\\+ ${CLIENT_COPY.newLink}$`),
+      name: new RegExp(`^\\+ ${ROOM_COPY.newRoom}$`),
     });
     await expect(newLink).toBeVisible();
     const title = page.getByRole("heading", {
       level: 1,
-      name: CLIENT_COPY.clientLinks,
+      name: SUBMISSIONS_COPY.title,
     });
     const titleBox = await title.boundingBox();
     const btnBox = await newLink.boundingBox();
@@ -51,7 +52,7 @@ test.describe("12b-fix1 polish", () => {
       const btnMid = btnBox.y + btnBox.height / 2;
       expect(Math.abs(btnMid - titleMid)).toBeLessThanOrEqual(4);
     }
-    await expect(page.getByText(CLIENT_COPY.privacy)).toHaveCount(1);
+    await expect(page.getByText(CLIENT_COPY.privacy)).toHaveCount(0);
   });
 
   test("submission detail breadcrumb uses sender name", async ({ page }) => {

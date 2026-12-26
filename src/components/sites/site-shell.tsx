@@ -68,6 +68,7 @@ function navArea(pathname: string, siteId: string): NavId {
   const base = pathname.slice(`/sites/${siteId}/`.length);
   if (
     base.startsWith("submissions") ||
+    base.startsWith("rooms/") ||
     base.startsWith("settings/client-links") ||
     base.startsWith("settings/contact-form")
   ) {
@@ -108,6 +109,16 @@ function breadcrumbSegments(
     return [
       { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
       { label: "Custom domain" },
+    ];
+  }
+  const roomMatch = rest.match(/^rooms\/([^/]+)/);
+  if (roomMatch) {
+    return [
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/submissions`,
+      },
+      { label: tail?.trim() || "Room" },
     ];
   }
   const subMatch = rest.match(/^submissions\/([^/]+)/);
@@ -261,7 +272,7 @@ function SiteShellLayout({
                     <span
                       className="text-xs text-ink-3 tabular"
                       aria-hidden
-                      title={`${unreadEnquiries} unread`}
+                      title={`${unreadEnquiries} enquiries without a room`}
                     >
                       {unreadEnquiries}
                     </span>
@@ -404,7 +415,7 @@ function SiteShellLayout({
                     <span
                       className="text-sm text-ink-3 tabular"
                       aria-hidden
-                      title={`${unreadEnquiries} unread`}
+                      title={`${unreadEnquiries} enquiries without a room`}
                     >
                       {unreadEnquiries}
                     </span>

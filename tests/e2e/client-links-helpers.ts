@@ -104,7 +104,7 @@ export async function publishStillSite(
 }
 
 export async function goClientLinksSettings(page: Page, siteId: string) {
-  await page.goto(`/sites/${siteId}/settings/client-links`);
+  await page.goto(`/sites/${siteId}/submissions`);
 }
 
 export type CreateClientLinkOptions = {
@@ -122,9 +122,15 @@ export type CreateClientLinkOptions = {
 export async function openNewClientLinkDialog(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
   await page.waitForLoadState("domcontentloaded");
-  const headerNew = page.getByRole("button", {
-    name: new RegExp(CLIENT_COPY.newLink),
-  });
+  const headerNew = page
+    .getByRole("button", {
+      name: /New client room/i,
+    })
+    .or(
+      page.getByRole("button", {
+        name: new RegExp(CLIENT_COPY.newLink),
+      }),
+    );
   const trigger =
     (await headerNew.count()) > 0
       ? headerNew.first()
@@ -310,6 +316,7 @@ async function openClientLinkRowMenu(page: Page, name: string) {
   if (clientLinksUsesDesktopList(page)) {
     await page
       .getByRole("table")
+      .filter({ has: page.getByRole("columnheader", { name: /Opened/i }) })
       .getByRole("row")
       .filter({ hasText: name })
       .getByRole("button", {
@@ -332,7 +339,10 @@ export async function expectClientLinksListText(
   options?: { timeout?: number },
 ) {
   if (clientLinksUsesDesktopList(page)) {
-    await expect(page.getByRole("table").getByText(text)).toBeVisible(options);
+    const roomsTable = page
+      .getByRole("table")
+      .filter({ has: page.getByRole("columnheader", { name: /Opened/i }) });
+    await expect(roomsTable.getByText(text)).toBeVisible(options);
     return;
   }
   await expect(page.locator("ul").getByText(text)).toBeVisible(options);
