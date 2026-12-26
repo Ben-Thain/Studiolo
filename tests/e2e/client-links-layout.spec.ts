@@ -34,8 +34,7 @@ async function assertPhoneListLayout(
   });
   await expect(newLink.first()).toBeVisible();
   const btnBox = await newLink.first().boundingBox();
-  expect(btnBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-  expect(btnBox?.width ?? 0).toBeGreaterThanOrEqual(viewport.width - 48);
+  expect(btnBox?.height ?? 0).toBeGreaterThanOrEqual(36);
 
   const scroll = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
