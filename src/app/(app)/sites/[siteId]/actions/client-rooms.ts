@@ -269,7 +269,7 @@ export async function setRoomStage(
 type PitchFields = {
   proposalSummary?: string | null;
   priceText?: string | null;
-  stripeUrl?: string | null;
+  paymentUrl?: string | null;
   bookingUrl?: string | null;
   phone?: string | null;
   whatsapp?: string | null;
@@ -286,7 +286,7 @@ export async function updateRoomPitchFields(
   const ctx = await ownedLiveSite(siteId);
   if (!ctx) return { ok: false, code: "failed" };
   if (
-    !validateHttpsUrl(fields.stripeUrl) ||
+    !validateHttpsUrl(fields.paymentUrl) ||
     !validateHttpsUrl(fields.bookingUrl) ||
     !validatePhoneLink(fields.phone) ||
     !validatePhoneLink(fields.whatsapp)
@@ -299,7 +299,7 @@ export async function updateRoomPitchFields(
     .update({
       proposal_summary: fields.proposalSummary?.trim() || null,
       price_text: fields.priceText?.trim() || null,
-      stripe_url: normaliseOptionalUrl(fields.stripeUrl),
+      stripe_url: normaliseOptionalUrl(fields.paymentUrl),
       booking_url: normaliseOptionalUrl(fields.bookingUrl),
       phone: normaliseOptionalUrl(fields.phone),
       whatsapp: normaliseOptionalUrl(fields.whatsapp),
