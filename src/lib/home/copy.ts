@@ -1,3 +1,5 @@
+import { deleteAccountBlockLead } from "@/lib/home/delete-account-copy";
+
 /** Account page messages (prompt 03). */
 export const ACCOUNT_COPY = {
   title: "Account",
@@ -19,32 +21,16 @@ export const ACCOUNT_COPY = {
   signOutFailed: "We couldn't sign you out. Try again.",
   deleteTitle: "Delete account",
   deleteButton: "Delete account",
+  deleteDialogTitle: "Delete your account?",
+  deleteConfirmEmail: "Type your login email to confirm",
+  cancel: "Cancel",
+  accountDeletedNotice: "Your account was deleted.",
   availableSoon: "Available soon",
 } as const;
 
-const NUMBER_WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-
 /** "Removes all three sites, their images, submissions and domains. …" */
 export function deleteAccountLead(siteCount: number): string {
-  const end = "This can't be undone.";
-  if (siteCount <= 0) return `Removes your account. ${end}`;
-  if (siteCount === 1) {
-    return `Removes your site, its images, submissions and domain. ${end}`;
-  }
-  const count = NUMBER_WORDS[siteCount] ?? String(siteCount);
-  return `Removes all ${count} sites, their images, submissions and domains. ${end}`;
+  return deleteAccountBlockLead(siteCount);
 }
 
 /** Home shell and Sites list (prompt 03). */

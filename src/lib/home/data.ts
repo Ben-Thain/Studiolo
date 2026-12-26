@@ -5,6 +5,7 @@ import { addressUrl, canonicalAddress, type SiteDomain } from "@/lib/addresses";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { trialLineText } from "@/lib/trial";
+import type { AccountDomainSummary } from "@/lib/home/delete-account-copy";
 import { SITE_OWNER_SELECT } from "@/types/database";
 
 /**
@@ -188,6 +189,29 @@ export async function countRestorableSites(): Promise<number> {
     .gt("purge_after", nowIso());
   if (error) throw new Error("Could not load recently deleted sites.");
   return count ?? 0;
+}
+
+/** Connected custom domains across the user's sites (for Delete account dialog). */
+export async function getAccountDomainSummary(): Promise<AccountDomainSummary> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: sites, error: sitesError } = await supabase
+    .from("sites")
+    .select("id")
+    .eq("owner_id", user.id);
+  if (sitesError) throw new Error("Could not load your domains.");
+  const ids = (sites ?? []).map((row) => row.id);
+  if (!ids.length) return { count: 0, hostname: null };
+  const { data: domains, error } = await supabase
+    .from("domains")
+    .select("hostname")
+    .in("site_id", ids);
+  if (error) throw new Error("Could not load your domains.");
+  const hostnames = (domains ?? []).map((row) => row.hostname).filter(Boolean);
+  return {
+    count: hostnames.length,
+    hostname: hostnames.length === 1 ? hostnames[0]! : null,
+  };
 }
 
 /** How many sites the user has (not deleted), for the Delete account copy. */

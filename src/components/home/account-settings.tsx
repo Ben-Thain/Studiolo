@@ -13,6 +13,8 @@ import {
   updateNotificationEmail,
   type AccountResult,
 } from "@/lib/home/actions";
+import type { AccountDomainSummary } from "@/lib/home/delete-account-copy";
+import { DeleteAccountDialog } from "@/components/home/delete-account-dialog";
 import { ACCOUNT_COPY, deleteAccountLead } from "@/lib/home/copy";
 
 type EditableRowProps = {
@@ -202,14 +204,17 @@ export function AccountSettings({
   pendingEmail,
   notificationEmail,
   siteCount,
+  domains,
 }: {
   name: string;
   loginEmail: string;
   pendingEmail: string | null;
   notificationEmail: string | null;
   siteCount: number;
+  domains: AccountDomainSummary;
 }) {
   const router = useRouter();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [emailNotice, setEmailNotice] = useState<string | null>(
     pendingEmail ? ACCOUNT_COPY.pendingEmail(pendingEmail) : null,
   );
@@ -291,17 +296,22 @@ export function AccountSettings({
         <p className="mt-1 text-sm leading-5 text-ink-3">
           {deleteAccountLead(siteCount)}
         </p>
-        {/* Prompt 15 wires this; until then it opens nothing. */}
         <Button
           variant="secondary"
           size="touch-sm"
-          aria-disabled="true"
-          title={ACCOUNT_COPY.availableSoon}
           className="mt-4 text-error"
+          onClick={() => setDeleteOpen(true)}
         >
           {ACCOUNT_COPY.deleteButton}
         </Button>
       </section>
+      <DeleteAccountDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        loginEmail={loginEmail}
+        siteCount={siteCount}
+        domains={domains}
+      />
     </div>
   );
 }

@@ -48,8 +48,7 @@ async function ownedSite(siteId: string) {
 export async function createAssetUpload(
   siteId: string,
 ): Promise<AssetUploadTicket> {
-  // TODO(15): an object uploaded but never confirmed (tab closed mid-upload)
-  // stays in storage. Prompt 15 owns that cleanup; do not add a cron here.
+  // Unconfirmed uploads are cleaned up by /api/cron/cleanup (prompt 15).
   const denied = rejectAssetAction(
     siteId,
     undefined,

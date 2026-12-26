@@ -3,14 +3,19 @@ import { AccountSettings } from "@/components/home/account-settings";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { ACCOUNT_COPY } from "@/lib/home/copy";
-import { countSites, getHomeContext } from "@/lib/home/data";
+import {
+  countSites,
+  getAccountDomainSummary,
+  getHomeContext,
+} from "@/lib/home/data";
 
 export const metadata: Metadata = { title: "Account · Studiolo" };
 
 export default async function AccountPage() {
-  const [{ email, newEmail, profile }, siteCount] = await Promise.all([
+  const [{ email, newEmail, profile }, siteCount, domains] = await Promise.all([
     getHomeContext(),
     countSites(),
+    getAccountDomainSummary(),
   ]);
   return (
     <PageColumn>
@@ -25,6 +30,7 @@ export default async function AccountPage() {
         pendingEmail={newEmail}
         notificationEmail={profile.notification_email}
         siteCount={siteCount}
+        domains={domains}
       />
     </PageColumn>
   );
