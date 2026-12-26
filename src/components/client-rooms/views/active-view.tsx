@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ClientRoomMessages } from "@/components/client-rooms/client-room-messages";
 import { ROOM_COPY } from "@/lib/sites/copy";
 import type {
   ClientRoomDeliverableRow,
@@ -17,6 +18,7 @@ export function ActiveView({
   todos,
   current,
   files,
+  ownerName,
 }: {
   link: ClientRoomLinkRow;
   token: string;
@@ -24,6 +26,7 @@ export function ActiveView({
   todos: ClientRoomTodoRow[];
   current: ClientRoomDeliverableRow | null;
   files: ClientRoomFileRow[];
+  ownerName: string;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +41,11 @@ export function ActiveView({
     await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ slug, deliverableId: current.id, note: note.trim() || undefined }),
+      body: JSON.stringify({
+        slug,
+        deliverableId: current.id,
+        note: note.trim() || undefined,
+      }),
     });
     setBusy(false);
     window.location.reload();
@@ -58,7 +65,10 @@ export function ActiveView({
           <h2 className="text-sm font-medium">{ROOM_COPY.todos}</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {todos.map((t) => (
-              <li key={t.id} className={t.done ? "text-ink-3 line-through" : ""}>
+              <li
+                key={t.id}
+                className={t.done ? "text-ink-3 line-through" : ""}
+              >
                 {t.label}
               </li>
             ))}
@@ -77,7 +87,9 @@ export function ActiveView({
               .filter((f) => f.deliverable_id === current.id)
               .map((f) => (
                 <li key={f.id}>
-                  <a href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}>
+                  <a
+                    href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}
+                  >
                     {f.file_name}
                   </a>
                 </li>
@@ -91,7 +103,12 @@ export function ActiveView({
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" loading={busy} onClick={() => void respond("approve")}>
+            <Button
+              type="button"
+              size="sm"
+              loading={busy}
+              onClick={() => void respond("approve")}
+            >
               {ROOM_COPY.approve}
             </Button>
             <Button
@@ -115,7 +132,9 @@ export function ActiveView({
               .filter((f) => f.kind === "shared")
               .map((f) => (
                 <li key={f.id}>
-                  <a href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}>
+                  <a
+                    href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}
+                  >
                     {f.file_name}
                   </a>
                 </li>
@@ -123,6 +142,8 @@ export function ActiveView({
           </ul>
         </section>
       ) : null}
+
+      <ClientRoomMessages token={token} slug={slug} ownerName={ownerName} />
     </div>
   );
 }

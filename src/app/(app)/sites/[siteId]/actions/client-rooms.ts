@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { clientLinkUrl } from "@/lib/client-links/urls";
 import { newClientLinkToken } from "@/lib/client-links/token";
+import { newReplyCode } from "@/lib/client-rooms/reply-code";
 import { validateClientLinkInput } from "@/lib/client-links/validate";
 import {
   normaliseOptionalUrl,
@@ -15,6 +16,7 @@ import type {
   ClientRoomFileKind,
   ClientRoomFileRow,
   ClientRoomLinkRow,
+  ClientRoomMessageRow,
   ClientRoomStage,
   ClientRoomWorkspace,
 } from "@/lib/client-rooms/types";
@@ -26,14 +28,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getSite } from "@/lib/sites/data";
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = "client-room-files";
 const FILE_MAX = 26_214_400;
 
 export type RoomActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; code: string };
+  { ok: true; data: T } | { ok: false; code: string };
 
 async function ownedLiveSite(siteId: string) {
   const user = await requireUser();
@@ -61,7 +61,7 @@ async function ownedLiveSite(siteId: string) {
   return { user, site, snapshot };
 }
 
-async function roomUrl(siteId: string, token: string) {
+export async function roomUrl(siteId: string, token: string) {
   const admin = createAdminClient();
   const { data: site } = await admin
     .from("sites")
@@ -95,20 +95,31 @@ export async function countClientsSidebarBadge(
   if (!UUID.test(siteId)) return 0;
   await getSite(siteId);
   const admin = createAdminClient();
-  const { data: submissions } = await admin
-    .from("submissions")
-    .select("id")
-    .eq("site_id", siteId);
-  if (!submissions?.length) return 0;
-  const { data: linked } = await admin
-    .from("client_links")
-    .select("submission_id")
-    .eq("site_id", siteId)
-    .not("submission_id", "is", null);
+  const [{ data: submissions }, { data: links }] = await Promise.all([
+    admin.from("submissions").select("id").eq("site_id", siteId),
+    admin
+      .from("client_links")
+      .select("id, submission_id")
+      .eq("site_id", siteId),
+  ]);
   const linkedIds = new Set(
-    (linked ?? []).map((r) => r.submission_id).filter(Boolean),
+    (links ?? []).map((r) => r.submission_id).filter(Boolean),
   );
-  return submissions.filter((s) => !linkedIds.has(s.id)).length;
+  const newEnquiries = (submissions ?? []).filter(
+    (s) => !linkedIds.has(s.id),
+  ).length;
+  const linkIds = (links ?? []).map((l) => l.id);
+  if (!linkIds.length) return newEnquiries;
+  const { data: unreadRows } = await admin
+    .from("client_room_messages")
+    .select("link_id")
+    .in("link_id", linkIds)
+    .eq("author", "client")
+    .eq("verified", true)
+    .is("read_by_pro_at", null);
+  const roomsWithUnread = new Set((unreadRows ?? []).map((r) => r.link_id))
+    .size;
+  return newEnquiries + roomsWithUnread;
 }
 
 export async function listRoomsForSite(siteId: string) {
@@ -118,15 +129,20 @@ export async function listRoomsForSite(siteId: string) {
   const { data } = await supabase
     .from("client_links")
     .select(
-      "id, name, token, stage, project_label, client_email, active, submission_id, accepted_at, done_at, created_at, updated_at, opens_count, last_opened_at, note, pinned_label, pinned_element_id, show_prices, hold_text, hold_until",
+      "id, name, token, stage, project_label, client_email, active, submission_id, accepted_at, done_at, created_at, updated_at, opens_count, last_opened_at, note, pinned_label, pinned_element_id, show_prices, hold_text, hold_until, reply_code",
     )
     .eq("site_id", siteId)
     .order("created_at", { ascending: false });
   const rows = data ?? [];
+  const { roomMessageStatsForSite } =
+    await import("@/app/(app)/sites/[siteId]/actions/room-messages");
+  const stats = await roomMessageStatsForSite(siteId);
   const urls = await Promise.all(
     rows.map(async (row) => ({
       ...row,
       url: await roomUrl(siteId, row.token),
+      unread_count: stats.get(row.id)?.unread ?? 0,
+      last_email_reply_at: stats.get(row.id)?.lastEmailAt ?? null,
     })),
   );
   return urls.map((row) => ({
@@ -145,7 +161,7 @@ export async function loadRoomWorkspace(
   const { data: link } = await supabase
     .from("client_links")
     .select(
-      "id, site_id, token, name, stage, project_label, client_email, proposal_summary, price_text, accepted_at, stripe_url, booking_url, phone, whatsapp, reference_notes, submission_id, done_at, handover_downloaded_at, note, hold_text, hold_until, active, show_prices, services, pinned_label",
+      "id, site_id, token, name, stage, project_label, client_email, proposal_summary, price_text, accepted_at, stripe_url, booking_url, phone, whatsapp, reference_notes, submission_id, done_at, handover_downloaded_at, note, hold_text, hold_until, active, show_prices, services, pinned_label, reply_code",
     )
     .eq("site_id", siteId)
     .eq("id", linkId)
@@ -153,28 +169,35 @@ export async function loadRoomWorkspace(
   if (!link) return null;
 
   const admin = createAdminClient();
-  const [todos, deliverables, files, testimonial] = await Promise.all([
-    admin
-      .from("client_room_todos")
-      .select("*")
-      .eq("link_id", linkId)
-      .order("position", { ascending: true }),
-    admin
-      .from("client_room_deliverables")
-      .select("*")
-      .eq("link_id", linkId)
-      .order("created_at", { ascending: false }),
-    admin
-      .from("client_room_files")
-      .select("*")
-      .eq("link_id", linkId)
-      .order("created_at", { ascending: false }),
-    admin
-      .from("client_room_testimonials")
-      .select("*")
-      .eq("link_id", linkId)
-      .maybeSingle(),
-  ]);
+  const [todos, deliverables, files, testimonial, messages] = await Promise.all(
+    [
+      admin
+        .from("client_room_todos")
+        .select("*")
+        .eq("link_id", linkId)
+        .order("position", { ascending: true }),
+      admin
+        .from("client_room_deliverables")
+        .select("*")
+        .eq("link_id", linkId)
+        .order("created_at", { ascending: false }),
+      admin
+        .from("client_room_files")
+        .select("*")
+        .eq("link_id", linkId)
+        .order("created_at", { ascending: false }),
+      admin
+        .from("client_room_testimonials")
+        .select("*")
+        .eq("link_id", linkId)
+        .maybeSingle(),
+      admin
+        .from("client_room_messages")
+        .select("*")
+        .eq("link_id", linkId)
+        .order("created_at", { ascending: true }),
+    ],
+  );
 
   return {
     link: {
@@ -186,6 +209,7 @@ export async function loadRoomWorkspace(
     deliverables: (deliverables.data ?? []) as ClientRoomDeliverableRow[],
     files: (files.data ?? []) as ClientRoomFileRow[],
     testimonial: testimonial.data ?? null,
+    messages: (messages.data ?? []) as ClientRoomMessageRow[],
     url: await roomUrl(siteId, link.token),
   };
 }
@@ -224,11 +248,13 @@ export async function turnIntoRoom(
   const data = validated.data;
 
   const token = newClientLinkToken();
+  const reply_code = newReplyCode();
   const { data: row, error } = await admin
     .from("client_links")
     .insert({
       site_id: siteId,
       token,
+      reply_code,
       name: data.name,
       client_email: data.clientEmail,
       stage: "pitch",

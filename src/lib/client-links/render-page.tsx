@@ -166,9 +166,18 @@ export async function renderClientLinkPage({
 
   const { data: siteRow } = await admin
     .from("sites")
-    .select("owner_id")
+    .select("owner_id, name")
     .eq("id", live.siteId)
     .maybeSingle();
+  const { data: ownerProfile } = siteRow?.owner_id
+    ? await admin
+        .from("profiles")
+        .select("display_name")
+        .eq("id", siteRow.owner_id)
+        .maybeSingle()
+    : { data: null };
+  const ownerName =
+    ownerProfile?.display_name?.trim() || siteRow?.name?.trim() || "Studio";
 
   const wanted = publicPath(pathSegments);
   let snapshot = live.snapshot;
@@ -224,11 +233,13 @@ export async function renderClientLinkPage({
         link={{
           ...roomLink,
           stage,
-          services: (roomLink.services ?? services) as ClientRoomLinkRow["services"],
+          services: (roomLink.services ??
+            services) as ClientRoomLinkRow["services"],
         }}
         todos={todos}
         deliverables={deliverables}
         files={files}
+        ownerName={ownerName}
         hasContentBelow={stage === "pitch"}
       />
     );
