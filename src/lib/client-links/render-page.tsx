@@ -2,8 +2,15 @@ import type { Metadata } from "next";
 import { unstable_noStore as noStore } from "next/cache";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { ClientRoomHome } from "@/components/client-rooms/client-room-home";
 import { ClientLinkNoteBand } from "@/components/client-links/client-link-note-band";
 import { PublicSiteRenderer } from "@/components/sites/public-site-renderer";
+import type {
+  ClientRoomDeliverableRow,
+  ClientRoomFileRow,
+  ClientRoomLinkRow,
+  ClientRoomTodoRow,
+} from "@/lib/client-rooms/types";
 import { studioloCreditHref } from "@/lib/addresses";
 import { applyPinnedProject } from "@/lib/client-links/pin";
 import { maybeRecordClientLinkOpen } from "@/lib/client-links/count-open";
@@ -187,6 +194,44 @@ export async function renderClientLinkPage({
     link.show_prices ? link.services : []
   ) as ClientLinkServiceRow[];
 
+  if (isHome) {
+    const roomLink = link as unknown as ClientRoomLinkRow;
+    const [todos, deliverables, files] = await Promise.all([
+      admin
+        .from("client_room_todos")
+        .select("*")
+        .eq("link_id", link.id)
+        .order("position", { ascending: true })
+        .then((r) => (r.data ?? []) as ClientRoomTodoRow[]),
+      admin
+        .from("client_room_deliverables")
+        .select("*")
+        .eq("link_id", link.id)
+        .order("created_at", { ascending: false })
+        .then((r) => (r.data ?? []) as ClientRoomDeliverableRow[]),
+      admin
+        .from("client_room_files")
+        .select("*")
+        .eq("link_id", link.id)
+        .order("created_at", { ascending: false })
+        .then((r) => (r.data ?? []) as ClientRoomFileRow[]),
+    ]);
+    return (
+      <ClientRoomHome
+        slug={slug}
+        token={token}
+        link={{
+          ...roomLink,
+          stage: (roomLink.stage ?? "pitch") as ClientRoomLinkRow["stage"],
+          services: (roomLink.services ?? services) as ClientRoomLinkRow["services"],
+        }}
+        todos={todos}
+        deliverables={deliverables}
+        files={files}
+      />
+    );
+  }
+
   return (
     <>
       <ClientLinkNoteBand
@@ -200,7 +245,7 @@ export async function renderClientLinkPage({
         pageId={page.id}
         basePath={clientBase}
         creditHref={studioloCreditHref(live.slug)}
-        services={isHome ? services : undefined}
+        services={undefined}
       />
     </>
   );

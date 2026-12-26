@@ -21,12 +21,10 @@ import { Toggle } from "@/components/ui/toggle";
 import { formatPublishAt } from "@/lib/dates";
 import {
   AREA_COPY,
-  CLIENT_COPY,
   PUBLISH_COPY,
   SITES_COPY,
 } from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
-import { ClientLinksManager } from "./client-links-manager";
 import { flushEditorSave } from "./editor-flush";
 
 export type PublishSiteProps = {
@@ -167,14 +165,6 @@ function PublishBody({
           </p>
         </PopoverSection>
         <LiveActions url={site.url} tall={sheet} />
-        <ClientLinksManager
-          siteId={site.id}
-          siteName={site.name}
-          siteLive
-          links={site.clientLinks}
-          trigger="publish"
-          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
-        />
       </>
     );
   }
@@ -249,16 +239,6 @@ function PublishBody({
           {PUBLISH_COPY.passwordHint}
         </p>
       </PopoverSection>
-      {site.status === "live" ? (
-        <ClientLinksManager
-          siteId={site.id}
-          siteName={site.name}
-          siteLive
-          links={site.clientLinks}
-          trigger="publish"
-          makeLinkHint={sheet ? CLIENT_COPY.makeLinkHintPhone : undefined}
-        />
-      ) : null}
       {error ? (
         <div className="px-4 pb-2">
           <InlineError onRetry={() => void onPublish()}>{error}</InlineError>

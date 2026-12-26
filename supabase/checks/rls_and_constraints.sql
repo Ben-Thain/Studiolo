@@ -2715,6 +2715,10 @@ declare
     'public.assets|assets_owner_delete|DELETE|{authenticated}',
     'public.assets|assets_owner_select|SELECT|{authenticated}',
     'public.client_links|client_links_owner_select|SELECT|{authenticated}',
+    'public.client_room_deliverables|client_room_deliverables_owner_select|SELECT|{authenticated}',
+    'public.client_room_files|client_room_files_owner_select|SELECT|{authenticated}',
+    'public.client_room_testimonials|client_room_testimonials_owner_select|SELECT|{authenticated}',
+    'public.client_room_todos|client_room_todos_owner_select|SELECT|{authenticated}',
     'public.domains|domains_select_owner|SELECT|{authenticated}',
     'public.element_layouts|element_layouts_owner_all|ALL|{authenticated}',
     'public.elements|elements_owner_all|ALL|{authenticated}',
@@ -2798,7 +2802,9 @@ begin
   foreach t in array array[
     'profiles', 'sites', 'site_publishes', 'assets', 'pages', 'sections',
     'elements', 'element_layouts', 'submissions', 'page_views_daily',
-    'rate_limits', 'domains', 'client_links', 'client_link_opens'
+    'rate_limits', 'domains', 'client_links', 'client_link_opens',
+    'client_room_todos', 'client_room_deliverables', 'client_room_files',
+    'client_room_testimonials'
   ] loop
     if has_table_privilege('anon', 'public.' || t, 'select')
       or has_table_privilege('anon', 'public.' || t, 'insert')
@@ -4260,3 +4266,80 @@ delete from public.sites where id = 'f5000000-0000-4000-8000-000000000011';
 rollback;
 
 \echo ok: enquiry workflow (0015)
+
+-- client rooms (0016) -------------------------------------------------------
+
+begin;
+
+insert into auth.users (id, email)
+values ('f6000000-0000-4000-8000-000000000001', 'room-a@example.com')
+on conflict (id) do nothing;
+
+insert into public.sites (id, owner_id, name, slug, live_publish_id, first_published_at, last_published_at)
+values (
+  'f6000000-0000-4000-8000-000000000011',
+  'f6000000-0000-4000-8000-000000000001',
+  'Rooms A',
+  'f6-rooms-a',
+  null,
+  now(),
+  now()
+) on conflict do nothing;
+
+set local role service_role;
+
+insert into public.client_links (site_id, token, name, stage, project_label)
+values (
+  'f6000000-0000-4000-8000-000000000011',
+  'qrstuvwxyzabcdef',
+  'Roomy',
+  'pitch',
+  'Kitchen'
+) on conflict do nothing;
+
+do $$
+declare
+  link uuid;
+begin
+  select id into link from public.client_links where token = 'qrstuvwxyzabcdef';
+  insert into public.client_room_todos (link_id, label, position)
+  values (link, 'Brief', 0);
+  insert into public.client_room_deliverables (link_id, title, is_current)
+  values (link, 'First look', true);
+  begin
+    insert into public.client_links (site_id, token, name, stage)
+    values ('f6000000-0000-4000-8000-000000000011', 'bad', 'X', 'unknown');
+    raise exception 'bad stage accepted';
+  exception
+    when check_violation then
+      null;
+  end;
+end
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'f6000000-0000-4000-8000-000000000001', true);
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.client_room_todos;
+  if n < 1 then raise exception 'owner should read todos via join'; end if;
+end
+$$;
+
+do $$
+begin
+  perform pg_temp.expect_denied(
+    'insert into public.client_room_todos (link_id, label) select id, ''x'' from public.client_links limit 1'
+  );
+end
+$$;
+
+set local role service_role;
+delete from public.sites where id = 'f6000000-0000-4000-8000-000000000011';
+
+rollback;
+
+\echo ok: client rooms (0016)

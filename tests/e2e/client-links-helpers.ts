@@ -104,7 +104,7 @@ export async function publishStillSite(
 }
 
 export async function goClientLinksSettings(page: Page, siteId: string) {
-  await page.goto(`/sites/${siteId}/settings/client-links`);
+  await page.goto(`/sites/${siteId}/submissions`);
 }
 
 export type CreateClientLinkOptions = {
@@ -122,9 +122,15 @@ export type CreateClientLinkOptions = {
 export async function openNewClientLinkDialog(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
   await page.waitForLoadState("domcontentloaded");
-  const headerNew = page.getByRole("button", {
-    name: new RegExp(CLIENT_COPY.newLink),
-  });
+  const headerNew = page
+    .getByRole("button", {
+      name: /New client room/i,
+    })
+    .or(
+      page.getByRole("button", {
+        name: new RegExp(CLIENT_COPY.newLink),
+      }),
+    );
   const trigger =
     (await headerNew.count()) > 0
       ? headerNew.first()

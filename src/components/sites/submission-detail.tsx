@@ -9,7 +9,7 @@ import {
   setSubmissionReplied,
   touchRepliedOnMailto,
 } from "@/app/(app)/sites/[siteId]/actions/submissions";
-import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
+import { turnIntoRoom } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
@@ -25,7 +25,7 @@ import {
 import { viaLinkLabel } from "@/lib/forms/waiting";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
 import { PageColumn } from "@/components/ui/page-column";
-import { SUBMISSIONS_COPY, SITES_COPY } from "@/lib/sites/copy";
+import { ROOM_COPY, SUBMISSIONS_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { LocalDate } from "@/components/home/local-date";
 
 export type SubmissionDetailData = {
@@ -57,7 +57,6 @@ export function SubmissionDetail({
   const { toast } = useToast();
   const [repliedAt, setRepliedAt] = useState(submission.replied_at);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -81,6 +80,17 @@ export function SubmissionDetail({
       ? submission.client_link_id
       : null;
   const viaText = displayLinkName ? viaLinkLabel(displayLinkName) : null;
+
+  async function onTurnIntoRoom() {
+    setBusy(true);
+    const result = await turnIntoRoom(siteId, submission.id);
+    setBusy(false);
+    if (!result.ok) {
+      toast({ message: ROOM_COPY.failed, region: "site" });
+      return;
+    }
+    router.push(`/sites/${siteId}/rooms/${result.data.linkId}`);
+  }
 
   async function toggleReplied(next: boolean) {
     setBusy(true);
@@ -166,9 +176,9 @@ export function SubmissionDetail({
         variant="secondary"
         size="sm"
         disabled={!siteLive}
-        onClick={() => setLinkOpen(true)}
+        onClick={() => void onTurnIntoRoom()}
       >
-        {SUBMISSIONS_COPY.sendClientLink}
+        {ROOM_COPY.turnIntoRoom}
       </Button>
       <Button
         type="button"
@@ -190,9 +200,9 @@ export function SubmissionDetail({
           size="touch"
           className="w-full"
           disabled={!siteLive}
-          onClick={() => setLinkOpen(true)}
+          onClick={() => void onTurnIntoRoom()}
         >
-          {SUBMISSIONS_COPY.sendClientLink}
+          {ROOM_COPY.turnIntoRoom}
         </Button>
         <Button
           type="button"
@@ -260,7 +270,7 @@ export function SubmissionDetail({
                       {index > 0 ? " · " : null}
                       {viaLinkId && viaText && part === viaText ? (
                         <Link
-                          href={`/sites/${siteId}/settings/client-links?link=${viaLinkId}`}
+                          href={`/sites/${siteId}/rooms/${viaLinkId}`}
                           className="text-ink-2 underline underline-offset-[3px] decoration-ink-3"
                         >
                           {part}
@@ -354,15 +364,6 @@ export function SubmissionDetail({
           }
         />
 
-        <ClientLinkFormDialog
-          open={linkOpen}
-          onClose={() => setLinkOpen(false)}
-          siteId={siteId}
-          siteName={siteName}
-          mode="create"
-          initialName={submission.name.trim().slice(0, 60)}
-          onSaved={() => router.refresh()}
-        />
       </article>
     </PageColumn>
   );

@@ -14,7 +14,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { clientLinkErrorMessage } from "@/lib/client-links/errors";
-import { CLIENT_COPY } from "@/lib/sites/copy";
+import { CLIENT_COPY, ROOM_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 import { ClientLinkTitleIcon } from "./client-link-title-icon";
 
@@ -137,6 +137,13 @@ function ClientLinkFormBody({
   holdUntil,
   onHoldUntil,
   anyOptionalOpen,
+  dialogVariant = "link",
+  roomExtrasOpen = false,
+  setRoomExtrasOpen,
+  projectLabel = "",
+  onProjectLabel,
+  clientEmail = "",
+  onClientEmail,
 }: {
   phone: boolean;
   name: string;
@@ -164,6 +171,13 @@ function ClientLinkFormBody({
   holdUntil: string;
   onHoldUntil: (v: string) => void;
   anyOptionalOpen: boolean;
+  dialogVariant?: "link" | "room";
+  roomExtrasOpen?: boolean;
+  setRoomExtrasOpen?: (v: boolean) => void;
+  projectLabel?: string;
+  onProjectLabel?: (v: string) => void;
+  clientEmail?: string;
+  onClientEmail?: (v: string) => void;
 }) {
   const fieldH = phone ? "h-12 text-base" : "h-8 text-sm";
   const selectClass = cn(
@@ -190,6 +204,41 @@ function ClientLinkFormBody({
         />
       </Field>
       <p className="mt-2 text-xs leading-4 text-ink-3">{CLIENT_COPY.whoHint}</p>
+
+      {dialogVariant === "room" && setRoomExtrasOpen && onProjectLabel && onClientEmail ? (
+        <div className="mt-4 border-t border-line pt-4">
+          <OptionalRow
+            title="Project and email"
+            open={roomExtrasOpen}
+            onOpen={() => setRoomExtrasOpen(true)}
+            onClose={() => {
+              setRoomExtrasOpen(false);
+              onProjectLabel("");
+              onClientEmail("");
+            }}
+            showOptionalHint
+            phone={phone}
+          >
+            <Field label={ROOM_COPY.columnProject}>
+              <Input
+                value={projectLabel}
+                onChange={(e) => onProjectLabel(e.target.value)}
+                className={fieldH}
+              />
+            </Field>
+            <div className="mt-3">
+            <Field label="Email">
+              <Input
+                type="email"
+                value={clientEmail}
+                onChange={(e) => onClientEmail(e.target.value)}
+                className={fieldH}
+              />
+            </Field>
+            </div>
+          </OptionalRow>
+        </div>
+      ) : null}
 
       <div className="mt-6">
         <p className="text-xs leading-4 text-ink-3">
@@ -443,6 +492,7 @@ export function ClientLinkFormDialog({
   initial,
   initialName,
   projects: projectsProp,
+  dialogVariant = "link",
   onSaved,
 }: {
   open: boolean;
@@ -454,6 +504,8 @@ export function ClientLinkFormDialog({
   /** Prefill "Who's it for?" on create; caret at end. */
   initialName?: string;
   projects?: ClientLinkProjectOption[];
+  /** Clients hub uses room copy and optional email / project fields. */
+  dialogVariant?: "link" | "room";
   onSaved?: () => void;
 }) {
   if (!open) return null;
@@ -473,6 +525,7 @@ export function ClientLinkFormDialog({
       mode={mode}
       initial={initial}
       projectsProp={projectsProp}
+      dialogVariant={dialogVariant}
       onSaved={onSaved}
     />
   );
@@ -486,6 +539,7 @@ function ClientLinkFormDialogMounted({
   mode,
   initial,
   projectsProp,
+  dialogVariant,
   onSaved,
 }: {
   seed: FormSeed;
@@ -495,6 +549,7 @@ function ClientLinkFormDialogMounted({
   mode: "create" | "edit";
   initial?: ClientLinkFormInitial;
   projectsProp?: ClientLinkProjectOption[];
+  dialogVariant: "link" | "room";
   onSaved?: () => void;
 }) {
   const { toast } = useToast();
@@ -515,6 +570,9 @@ function ClientLinkFormDialogMounted({
   const [holdOpen, setHoldOpen] = useState(seed.holdOpen);
   const [holdText, setHoldText] = useState(seed.holdText);
   const [holdUntil, setHoldUntil] = useState(seed.holdUntil);
+  const [projectLabel, setProjectLabel] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [roomExtrasOpen, setRoomExtrasOpen] = useState(false);
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [readyName, setReadyName] = useState("");
   const [copied, setCopied] = useState(false);
@@ -564,6 +622,14 @@ function ClientLinkFormDialogMounted({
     return {
       name,
       note: noteOpen && note.trim() ? note : undefined,
+      projectLabel:
+        dialogVariant === "room" && roomExtrasOpen && projectLabel.trim()
+          ? projectLabel
+          : undefined,
+      clientEmail:
+        dialogVariant === "room" && roomExtrasOpen && clientEmail.trim()
+          ? clientEmail
+          : undefined,
       pinnedElementId: projectOpen && pinnedId ? pinnedId : null,
       showPrices,
       services: serviceRows,
@@ -623,6 +689,8 @@ function ClientLinkFormDialogMounted({
     </ClientLinkTitleIcon>
   ) : mode === "edit" ? (
     CLIENT_COPY.dialogTitleEdit
+  ) : dialogVariant === "room" ? (
+    ROOM_COPY.newRoom
   ) : (
     CLIENT_COPY.dialogTitleNew
   );
@@ -684,6 +752,13 @@ function ClientLinkFormDialogMounted({
       holdUntil={holdUntil}
       onHoldUntil={setHoldUntil}
       anyOptionalOpen={anyOptionalOpen}
+      dialogVariant={dialogVariant}
+      roomExtrasOpen={roomExtrasOpen}
+      setRoomExtrasOpen={setRoomExtrasOpen}
+      projectLabel={projectLabel}
+      onProjectLabel={setProjectLabel}
+      clientEmail={clientEmail}
+      onClientEmail={setClientEmail}
     />
   );
 

@@ -575,6 +575,20 @@ export type Database = {
           last_opened_at: string | null;
           created_at: string;
           updated_at: string;
+          stage: string;
+          project_label: string | null;
+          client_email: string | null;
+          proposal_summary: string | null;
+          price_text: string | null;
+          accepted_at: string | null;
+          stripe_url: string | null;
+          booking_url: string | null;
+          phone: string | null;
+          whatsapp: string | null;
+          reference_notes: string | null;
+          submission_id: string | null;
+          done_at: string | null;
+          handover_downloaded_at: string | null;
         };
         Insert: {
           id?: string;
@@ -594,6 +608,20 @@ export type Database = {
           last_opened_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          stage?: string;
+          project_label?: string | null;
+          client_email?: string | null;
+          proposal_summary?: string | null;
+          price_text?: string | null;
+          accepted_at?: string | null;
+          stripe_url?: string | null;
+          booking_url?: string | null;
+          phone?: string | null;
+          whatsapp?: string | null;
+          reference_notes?: string | null;
+          submission_id?: string | null;
+          done_at?: string | null;
+          handover_downloaded_at?: string | null;
         };
         Update: {
           id?: string;
@@ -613,6 +641,20 @@ export type Database = {
           last_opened_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          stage?: string;
+          project_label?: string | null;
+          client_email?: string | null;
+          proposal_summary?: string | null;
+          price_text?: string | null;
+          accepted_at?: string | null;
+          stripe_url?: string | null;
+          booking_url?: string | null;
+          phone?: string | null;
+          whatsapp?: string | null;
+          reference_notes?: string | null;
+          submission_id?: string | null;
+          done_at?: string | null;
+          handover_downloaded_at?: string | null;
         };
         Relationships: [
           {
@@ -623,6 +665,135 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      client_room_todos: {
+        Row: {
+          id: string;
+          link_id: string;
+          label: string;
+          done: boolean;
+          position: number;
+          created_at: string;
+          done_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          label: string;
+          done?: boolean;
+          position?: number;
+          created_at?: string;
+          done_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          label?: string;
+          done?: boolean;
+          position?: number;
+          created_at?: string;
+          done_at?: string | null;
+        };
+        Relationships: [];
+      };
+      client_room_deliverables: {
+        Row: {
+          id: string;
+          link_id: string;
+          title: string;
+          note: string | null;
+          status: string;
+          client_note: string | null;
+          is_current: boolean;
+          created_at: string;
+          responded_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          title: string;
+          note?: string | null;
+          status?: string;
+          client_note?: string | null;
+          is_current?: boolean;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          title?: string;
+          note?: string | null;
+          status?: string;
+          client_note?: string | null;
+          is_current?: boolean;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      client_room_files: {
+        Row: {
+          id: string;
+          link_id: string;
+          kind: string;
+          deliverable_id: string | null;
+          storage_path: string;
+          file_name: string;
+          mime: string | null;
+          size_bytes: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          kind: string;
+          deliverable_id?: string | null;
+          storage_path: string;
+          file_name: string;
+          mime?: string | null;
+          size_bytes?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          kind?: string;
+          deliverable_id?: string | null;
+          storage_path?: string;
+          file_name?: string;
+          mime?: string | null;
+          size_bytes?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      client_room_testimonials: {
+        Row: {
+          id: string;
+          link_id: string;
+          body: string;
+          name: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          body: string;
+          name: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          body?: string;
+          name?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       client_link_opens: {
         Row: {
