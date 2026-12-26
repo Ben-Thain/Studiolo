@@ -168,7 +168,7 @@ export function EditorStage({
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(0.75);
   const [drag, setDrag] = useState<DragMode | null>(null);
   const dragRef = useRef<DragMode | null>(null);
   const liveRef = useRef<GridBox | null>(null);
@@ -199,11 +199,24 @@ export function EditorStage({
     }
     const measure = () => {
       const w = node.clientWidth;
-      setScale(w > 0 ? Math.min(1, w / DESIGN_WIDTH) : 1);
+      if (w < 8) return false;
+      setScale(Math.min(1, w / DESIGN_WIDTH));
+      return true;
     };
-    measure();
-    const ro = new ResizeObserver(measure);
+    const schedule = () => {
+      requestAnimationFrame(() => {
+        if (!measure()) {
+          requestAnimationFrame(() => {
+            measure();
+          });
+        }
+      });
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
     ro.observe(node);
+    const parent = node.parentElement;
+    if (parent && parent !== node) ro.observe(parent);
     return () => ro.disconnect();
   }, [layout]);
 

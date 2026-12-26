@@ -49,8 +49,12 @@ export function deleteAccountLead(siteCount: number): string {
 
 /** Home shell and Sites list (prompt 03). */
 export const HOME_COPY = {
+  workspace: "Workspace",
   sitesTitle: "Sites",
   sitesLead: "Open a site to edit it.",
+  sitesTableFootnote:
+    "Click any site to open the editor. Hover a row for Clients and Settings.",
+  sitesTableFootnoteTouch: "Tap a site to open the editor.",
   newSite: "New site",
   availableSoon: "Available soon",
   loadFailed: "We couldn't load this page.",

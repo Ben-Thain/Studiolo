@@ -25,11 +25,14 @@ import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
 import { EditorStage } from "./editor-stage";
 import {
+  canRedo,
+  canUndo,
   createHistory,
   redo as redoHistory,
   undo as undoHistory,
   type HistoryState,
 } from "@/editor/history";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   createEditorPersist,
   restoreCrashDraft,
@@ -164,7 +167,16 @@ export function EditorDesktop({
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }, [fromTemplate, router, siteName, toast]);
 
-  const { addHost, statusHost, layersHost } = useEditorShellSlots();
+  const { toolbarLeftHost, toolbarRightHost, layersHost } =
+    useEditorShellSlots();
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [undoEnabled, setUndoEnabled] = useState(false);
+  const [redoEnabled, setRedoEnabled] = useState(false);
+
+  const syncHistoryUi = useCallback(() => {
+    setUndoEnabled(canUndo(historyRef.current));
+    setRedoEnabled(canRedo(historyRef.current));
+  }, []);
 
   useEffect(() => {
     if (!layersHost) return;
@@ -191,31 +203,36 @@ export function EditorDesktop({
         past: [...current.past, { inverse: result.inverse }].slice(-50),
         future: [],
       };
+      syncHistoryUi();
       persistRef.current?.queue(result.changes);
     },
-    [],
+    [syncHistoryUi],
   );
 
-  const amend = useCallback((command: EditorCommand) => {
-    const before = beforeLast.current;
-    const result = applyCommand(docRef.current, command);
-    docRef.current = result.doc;
-    setDoc(result.doc);
-    if (before && historyRef.current.past.length > 0) {
-      const inverse = inverseChanges(result.doc, before);
-      const past = historyRef.current.past.slice(0, -1);
-      historyRef.current = { past: [...past, { inverse }], future: [] };
-    } else {
-      beforeLast.current = snapshotDoc(result.doc);
-      historyRef.current = {
-        past: [...historyRef.current.past, { inverse: result.inverse }].slice(
-          -50,
-        ),
-        future: [],
-      };
-    }
-    persistRef.current?.queue(result.changes);
-  }, []);
+  const amend = useCallback(
+    (command: EditorCommand) => {
+      const before = beforeLast.current;
+      const result = applyCommand(docRef.current, command);
+      docRef.current = result.doc;
+      setDoc(result.doc);
+      if (before && historyRef.current.past.length > 0) {
+        const inverse = inverseChanges(result.doc, before);
+        const past = historyRef.current.past.slice(0, -1);
+        historyRef.current = { past: [...past, { inverse }], future: [] };
+      } else {
+        beforeLast.current = snapshotDoc(result.doc);
+        historyRef.current = {
+          past: [...historyRef.current.past, { inverse: result.inverse }].slice(
+            -50,
+          ),
+          future: [],
+        };
+      }
+      persistRef.current?.queue(result.changes);
+      syncHistoryUi();
+    },
+    [syncHistoryUi],
+  );
 
   const undo = useCallback(() => {
     const current = historyRef.current;
@@ -226,7 +243,8 @@ export function EditorDesktop({
     docRef.current = result.doc;
     setDoc(result.doc);
     if (inverse) persistRef.current?.queue(inverse);
-  }, []);
+    syncHistoryUi();
+  }, [syncHistoryUi]);
 
   const redo = useCallback(() => {
     const current = historyRef.current;
@@ -237,7 +255,8 @@ export function EditorDesktop({
     docRef.current = result.doc;
     setDoc(result.doc);
     persistRef.current?.queue(forward);
-  }, []);
+    syncHistoryUi();
+  }, [syncHistoryUi]);
 
   const targetSection = useCallback(() => {
     const sections = orderedSectionsForPage(docRef.current, pageId);
@@ -384,8 +403,8 @@ export function EditorDesktop({
         target?.tagName === "TEXTAREA" ||
         target?.isContentEditable;
       const onCanvas =
-        !target?.closest("[data-editor-add]") &&
-        !target?.closest("[data-editor-status]") &&
+        !target?.closest("[data-editor-toolbar-right]") &&
+        !target?.closest("[data-editor-toolbar-left]") &&
         !target?.closest("button") &&
         (target?.closest("[data-editor-canvas]") || target === document.body);
       const meta = event.metaKey || event.ctrlKey;
@@ -542,121 +561,222 @@ export function EditorDesktop({
     />
   );
 
+  const pageToolbar = (
+    <div className="flex h-8 w-fit items-center rounded-control border border-[#E2E2E2] bg-bg">
+      <Menu
+        align="start"
+        trigger={
+          <button
+            type="button"
+            data-page-picker=""
+            className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
+          >
+            {page?.title}
+            <Icon name="chevron-down" size={12} />
+          </button>
+        }
+        items={doc.pages
+          .slice()
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((item) => ({
+            id: item.id,
+            label: item.title,
+            icon:
+              item.id === pageId ? <Icon name="check" size={14} /> : undefined,
+            onSelect: () => {
+              router.push(
+                `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
+              );
+            },
+          }))}
+      />
+      <span className="h-4 w-px bg-line" />
+      <div className="px-1">
+        <Segmented
+          bare
+          compact
+          label="Layout"
+          value={layout}
+          options={[
+            { value: "desktop", label: "Desktop" },
+            { value: "mobile", label: "Mobile" },
+          ]}
+          onChange={switchLayout}
+        />
+      </div>
+    </div>
+  );
+
   const layers = (
     <div>
-      <div className="flex h-8 items-center gap-2 px-2 text-xs leading-4 text-ink-3">
-        <span className="font-medium">Layers</span>
-        <span className="min-w-0 flex-1 truncate">{page?.title}</span>
-        <button
-          type="button"
-          aria-label="Add"
-          className="grid size-6 place-items-center rounded-control text-ink-2 hover:bg-fill-hover"
-          onClick={() =>
-            addTriggerRef.current?.querySelector("button")?.click()
-          }
-        >
-          <Icon name="plus" size={14} />
-        </button>
-      </div>
-      <ul aria-label="Layers" className="pb-2">
-        {orderedSectionsForPage(doc, pageId).map((section) => (
-          <li key={section.id}>
-            <div
-              className="flex h-8 cursor-grab items-center px-2 text-sm font-medium text-ink"
-              onPointerDown={(event) => {
-                const startY = event.clientY;
-                const startOrder = section.sortOrder;
-                const move = (ev: PointerEvent) => {
-                  if (Math.abs(ev.clientY - startY) < 12) return;
-                  const sections = orderedSectionsForPage(
-                    docRef.current,
-                    pageId,
+      <button
+        type="button"
+        className="flex h-[34px] w-full items-center justify-between rounded-lg px-2 text-sm text-ink hover:bg-[#F4F4F4] focus-visible:bg-[#F4F4F4]"
+        aria-expanded={layersOpen}
+        aria-controls="editor-layers-tree"
+        onClick={() => setLayersOpen((open) => !open)}
+      >
+        <span>Layers</span>
+        <Icon
+          name={layersOpen ? "chevron-down" : "chevron-right"}
+          size={16}
+          className="text-ink-3"
+        />
+      </button>
+      {layersOpen ? (
+        <ul id="editor-layers-tree" aria-label="Layers" className="pb-2">
+          {orderedSectionsForPage(doc, pageId).map((section) => (
+            <li key={section.id}>
+              <div
+                className="flex h-8 cursor-grab items-center px-2 text-sm font-medium text-ink"
+                onPointerDown={(event) => {
+                  const startY = event.clientY;
+                  const startOrder = section.sortOrder;
+                  const move = (ev: PointerEvent) => {
+                    if (Math.abs(ev.clientY - startY) < 12) return;
+                    const sections = orderedSectionsForPage(
+                      docRef.current,
+                      pageId,
+                    );
+                    const index = sections.findIndex(
+                      (item) => item.id === section.id,
+                    );
+                    const next = ev.clientY > startY ? index + 1 : index - 1;
+                    const swap = sections[next];
+                    if (!swap || swap.sortOrder === startOrder) return;
+                    run({
+                      type: "reorderSection",
+                      sectionId: section.id,
+                      sortOrder: swap.sortOrder,
+                    });
+                    window.removeEventListener("pointermove", move);
+                  };
+                  window.addEventListener("pointermove", move);
+                  window.addEventListener(
+                    "pointerup",
+                    () => window.removeEventListener("pointermove", move),
+                    { once: true },
                   );
-                  const index = sections.findIndex(
-                    (item) => item.id === section.id,
-                  );
-                  const next = ev.clientY > startY ? index + 1 : index - 1;
-                  const swap = sections[next];
-                  if (!swap || swap.sortOrder === startOrder) return;
-                  run({
-                    type: "reorderSection",
-                    sectionId: section.id,
-                    sortOrder: swap.sortOrder,
-                  });
-                  window.removeEventListener("pointermove", move);
-                };
-                window.addEventListener("pointermove", move);
-                window.addEventListener(
-                  "pointerup",
-                  () => window.removeEventListener("pointermove", move),
-                  { once: true },
-                );
-              }}
-            >
-              <Icon name="chevron-down" size={16} className="mr-1 text-ink-2" />
-              {section.name}
-            </div>
-            <ul>
-              {[...elementsIn(doc, section.id)]
-                .sort((a, b) => {
-                  const zOf = (id: string) =>
-                    doc.layouts.find(
-                      (item) =>
-                        item.elementId === id && item.breakpoint === layout,
-                    )?.z ?? 0;
-                  return zOf(b.id) - zOf(a.id);
-                })
-                .map((element) => (
-                  <li key={element.id}>
-                    <button
-                      type="button"
-                      className={cn(
-                        "flex h-8 w-full items-center gap-2 rounded-control py-0 pr-2 pl-6 text-left text-sm text-ink",
-                        element.id === selectedId && "bg-fill-selected",
-                      )}
-                      onClick={() => setSelectedId(element.id)}
-                      onDoubleClick={() => setRenameId(element.id)}
-                    >
-                      <Icon
-                        name={element.type === "image" ? "image" : "text"}
-                        size={16}
-                        className="text-ink-2"
-                      />
-                      {renameId === element.id ? (
-                        <input
-                          autoFocus
-                          aria-label={`Rename ${element.name}`}
-                          defaultValue={element.name}
-                          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                          onClick={(event) => event.stopPropagation()}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") {
-                              run({
-                                type: "renameLayer",
-                                elementId: element.id,
-                                name: event.currentTarget.value,
-                              });
-                              setRenameId(null);
-                            }
-                            if (event.key === "Escape") setRenameId(null);
-                          }}
-                          onBlur={() => setRenameId(null)}
+                }}
+              >
+                <Icon
+                  name="chevron-down"
+                  size={16}
+                  className="mr-1 text-ink-2"
+                />
+                {section.name}
+              </div>
+              <ul>
+                {[...elementsIn(doc, section.id)]
+                  .sort((a, b) => {
+                    const zOf = (id: string) =>
+                      doc.layouts.find(
+                        (item) =>
+                          item.elementId === id && item.breakpoint === layout,
+                      )?.z ?? 0;
+                    return zOf(b.id) - zOf(a.id);
+                  })
+                  .map((element) => (
+                    <li key={element.id}>
+                      <button
+                        type="button"
+                        className={cn(
+                          "flex h-8 w-full items-center gap-2 rounded-control py-0 pr-2 pl-6 text-left text-sm text-ink",
+                          element.id === selectedId && "bg-fill-selected",
+                        )}
+                        onClick={() => setSelectedId(element.id)}
+                        onDoubleClick={() => setRenameId(element.id)}
+                      >
+                        <Icon
+                          name={element.type === "image" ? "image" : "text"}
+                          size={16}
+                          className="text-ink-2"
                         />
-                      ) : (
-                        <span className="truncate">{element.name}</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
+                        {renameId === element.id ? (
+                          <input
+                            autoFocus
+                            aria-label={`Rename ${element.name}`}
+                            defaultValue={element.name}
+                            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") {
+                                run({
+                                  type: "renameLayer",
+                                  elementId: element.id,
+                                  name: event.currentTarget.value,
+                                });
+                                setRenameId(null);
+                              }
+                              if (event.key === "Escape") setRenameId(null);
+                            }}
+                            onBlur={() => setRenameId(null)}
+                          />
+                        ) : (
+                          <span className="truncate">{element.name}</span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+
+  const toolbarRight = (
+    <div data-editor-status="" className="flex items-center gap-2">
+      <IconButton
+        label="Undo"
+        size="desktop"
+        disabled={!undoEnabled}
+        className={cn(
+          "rounded-md border-0 bg-transparent text-ink hover:bg-[#F4F4F4]",
+          !undoEnabled && "text-[#A3A3A3]",
+        )}
+        onClick={() => undo()}
+      >
+        <span className="text-xs font-medium">↶</span>
+      </IconButton>
+      <IconButton
+        label="Redo"
+        size="desktop"
+        disabled={!redoEnabled}
+        className={cn(
+          "rounded-md border-0 bg-transparent text-ink hover:bg-[#F4F4F4]",
+          !redoEnabled && "text-[#A3A3A3]",
+        )}
+        onClick={() => redo()}
+      >
+        <span className="text-xs font-medium">↷</span>
+      </IconButton>
+      <span className="text-xs leading-4 text-ink-3">{statusCopy(status)}</span>
+      {status === "error" ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => void persistRef.current?.flush()}
+        >
+          Retry
+        </Button>
+      ) : null}
+      <div ref={addTriggerRef} data-editor-add="">
+        {addMenu}
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        href={`/sites/${siteId}/preview/${pageId}?layout=${layout}`}
+      >
+        Preview
+      </Button>
     </div>
   );
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className="flex min-h-0 min-w-0 flex-1">
       <input
         ref={fileRef}
         type="file"
@@ -665,54 +785,12 @@ export function EditorDesktop({
         className="sr-only"
         onChange={(event) => void onFile(event.target.files?.[0])}
       />
-      <div className="min-w-0 flex-1 px-6 pt-4 pb-6">
-        <div className="mb-4 flex min-h-[58px] items-center justify-center border-b border-line bg-bg px-6 py-3">
-          <div className="flex h-8 w-fit items-center rounded-control border border-line bg-bg">
-            <Menu
-              align="start"
-              trigger={
-                <button
-                  type="button"
-                  data-page-picker=""
-                  className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
-                >
-                  {page?.title}
-                  <Icon name="chevron-down" size={12} />
-                </button>
-              }
-              items={doc.pages
-                .slice()
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((item) => ({
-                  id: item.id,
-                  label: item.title,
-                  icon:
-                    item.id === pageId ? (
-                      <Icon name="check" size={14} />
-                    ) : undefined,
-                  onSelect: () => {
-                    router.push(
-                      `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
-                    );
-                  },
-                }))}
-            />
-            <span className="h-4 w-px bg-line" />
-            <div className="px-1">
-              <Segmented
-                bare
-                compact
-                label="Layout"
-                value={layout}
-                options={[
-                  { value: "desktop", label: "Desktop" },
-                  { value: "mobile", label: "Mobile" },
-                ]}
-                onChange={switchLayout}
-              />
-            </div>
-          </div>
-        </div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4">
+        {!selected ? (
+          <p className="pointer-events-none mb-3 text-center text-[12.5px] leading-[18px] text-[#666666]">
+            Click any text or image to edit
+          </p>
+        ) : null}
         <EditorStage
           doc={doc}
           pageId={pageId}
@@ -818,45 +896,20 @@ export function EditorDesktop({
           </div>
         ) : null}
       </div>
-      <EditorInspector
-        doc={doc}
-        pageTitle={page?.title ?? "Page"}
-        layout={layout}
-        element={selected}
-        sectionName={selectedSection?.name ?? ""}
-        onRun={run}
-        onReplace={() => startImage(true)}
-        onDelete={() => setConfirmDelete(true)}
-      />
-      {addHost
-        ? createPortal(<div ref={addTriggerRef}>{addMenu}</div>, addHost)
-        : null}
-      {statusHost
-        ? createPortal(
-            <>
-              <span className="text-xs leading-4 text-ink-3">
-                {statusCopy(status)}
-              </span>
-              {status === "error" ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void persistRef.current?.flush()}
-                >
-                  Retry
-                </Button>
-              ) : null}
-              <Button
-                variant="secondary"
-                size="sm"
-                href={`/sites/${siteId}/preview/${pageId}?layout=${layout}`}
-              >
-                Preview
-              </Button>
-            </>,
-            statusHost,
-          )
-        : null}
+      {selected ? (
+        <EditorInspector
+          doc={doc}
+          pageTitle={page?.title ?? "Page"}
+          layout={layout}
+          element={selected}
+          sectionName={selectedSection?.name ?? ""}
+          onRun={run}
+          onReplace={() => startImage(true)}
+          onDelete={() => setConfirmDelete(true)}
+        />
+      ) : null}
+      {toolbarLeftHost ? createPortal(pageToolbar, toolbarLeftHost) : null}
+      {toolbarRightHost ? createPortal(toolbarRight, toolbarRightHost) : null}
       {layersHost ? createPortal(layers, layersHost) : null}
       <Dialog
         open={reAuthOpen}

@@ -720,8 +720,8 @@ test.describe("Recently deleted layout", () => {
       name: "Recently deleted",
     });
     const titleBox = await title.boundingBox();
-    expect(titleBox!.y).toBeGreaterThanOrEqual(68);
-    expect(titleBox!.y).toBeLessThanOrEqual(82);
+    expect(titleBox!.y).toBeGreaterThanOrEqual(90);
+    expect(titleBox!.y).toBeLessThanOrEqual(110);
     const deletedHead = main
       .getByRole("columnheader", { name: "Deleted" })
       .first();
@@ -752,6 +752,9 @@ test.describe("row menu (seeded account)", () => {
     await opened.close();
     await page.getByRole("button", { name: "Actions for Mara Lind" }).click();
     await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText([
+      "Open editor",
+      "Clients",
+      "Settings",
       "Duplicate",
       "Delete",
     ]);

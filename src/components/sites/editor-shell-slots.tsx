@@ -10,12 +10,18 @@ import {
 } from "react";
 
 export type EditorShellSlots = {
-  addHost: HTMLElement | null;
-  statusHost: HTMLElement | null;
+  toolbarLeftHost: HTMLElement | null;
+  toolbarRightHost: HTMLElement | null;
   layersHost: HTMLElement | null;
+  bindToolbarLeftRef: (node: HTMLElement | null) => void;
+  bindToolbarRightRef: (node: HTMLElement | null) => void;
+  bindLayersRef: (node: HTMLElement | null) => void;
+  /** @deprecated use toolbarRightHost */
+  addHost: HTMLElement | null;
+  /** @deprecated use toolbarRightHost */
+  statusHost: HTMLElement | null;
   bindAddRef: (node: HTMLElement | null) => void;
   bindStatusRef: (node: HTMLElement | null) => void;
-  bindLayersRef: (node: HTMLElement | null) => void;
 };
 
 const EditorShellSlotsContext = createContext<EditorShellSlots | null>(null);
@@ -25,15 +31,19 @@ export function EditorShellSlotsProvider({
 }: {
   children: ReactNode;
 }) {
-  const [addHost, setAddHost] = useState<HTMLElement | null>(null);
-  const [statusHost, setStatusHost] = useState<HTMLElement | null>(null);
+  const [toolbarLeftHost, setToolbarLeftHost] = useState<HTMLElement | null>(
+    null,
+  );
+  const [toolbarRightHost, setToolbarRightHost] = useState<HTMLElement | null>(
+    null,
+  );
   const [layersHost, setLayersHost] = useState<HTMLElement | null>(null);
 
-  const bindAddRef = useCallback((node: HTMLElement | null) => {
-    setAddHost(node);
+  const bindToolbarLeftRef = useCallback((node: HTMLElement | null) => {
+    setToolbarLeftHost(node);
   }, []);
-  const bindStatusRef = useCallback((node: HTMLElement | null) => {
-    setStatusHost(node);
+  const bindToolbarRightRef = useCallback((node: HTMLElement | null) => {
+    setToolbarRightHost(node);
   }, []);
   const bindLayersRef = useCallback((node: HTMLElement | null) => {
     setLayersHost(node);
@@ -41,14 +51,25 @@ export function EditorShellSlotsProvider({
 
   const value = useMemo(
     () => ({
-      addHost,
-      statusHost,
+      toolbarLeftHost,
+      toolbarRightHost,
       layersHost,
-      bindAddRef,
-      bindStatusRef,
+      bindToolbarLeftRef,
+      bindToolbarRightRef,
       bindLayersRef,
+      addHost: toolbarRightHost,
+      statusHost: toolbarRightHost,
+      bindAddRef: bindToolbarRightRef,
+      bindStatusRef: bindToolbarRightRef,
     }),
-    [addHost, statusHost, layersHost, bindAddRef, bindStatusRef, bindLayersRef],
+    [
+      toolbarLeftHost,
+      toolbarRightHost,
+      layersHost,
+      bindToolbarLeftRef,
+      bindToolbarRightRef,
+      bindLayersRef,
+    ],
   );
 
   return (
@@ -62,12 +83,16 @@ export function useEditorShellSlots(): EditorShellSlots {
   const ctx = useContext(EditorShellSlotsContext);
   if (!ctx) {
     return {
+      toolbarLeftHost: null,
+      toolbarRightHost: null,
+      layersHost: null,
+      bindToolbarLeftRef: () => undefined,
+      bindToolbarRightRef: () => undefined,
+      bindLayersRef: () => undefined,
       addHost: null,
       statusHost: null,
-      layersHost: null,
       bindAddRef: () => undefined,
       bindStatusRef: () => undefined,
-      bindLayersRef: () => undefined,
     };
   }
   return ctx;

@@ -33,7 +33,7 @@ export function FirstSite({
   return (
     <section
       aria-labelledby="first-site-title"
-      className="mx-auto w-full max-w-[816px] pt-10"
+      className="mx-auto w-full max-w-[816px] px-6 pt-10 min-[900px]:px-0"
     >
       <h1
         id="first-site-title"

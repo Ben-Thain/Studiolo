@@ -113,6 +113,7 @@ export function SitesList({
               <TableRow
                 key={site.id}
                 interactive
+                className="group"
                 highlight={site.id === highlighted}
                 data-highlighted={site.id === highlighted ? "" : undefined}
               >
@@ -140,29 +141,35 @@ export function SitesList({
                   <LocalDate iso={site.lastEditedAt} format="last-edited" />
                 </TableCell>
                 <TableCell className="relative z-10 w-auto py-0 pl-6">
-                  <div className="flex items-center justify-end gap-0.5 whitespace-nowrap">
-                    <RowActionLink href={`/sites/${site.id}`} variant="primary">
-                      Open editor
-                    </RowActionLink>
-                    <RowActionLink
-                      href={`/sites/${site.id}/submissions`}
-                      variant="secondary"
-                    >
-                      Clients
-                    </RowActionLink>
-                    <RowActionLink
-                      href={`/sites/${site.id}/settings`}
-                      variant="secondary"
-                    >
-                      Settings
-                    </RowActionLink>
-                    <SiteRowMenu
-                      siteId={site.id}
-                      name={site.name}
-                      live={site.status === "live"}
-                      url={site.url}
-                      hasDomain={site.hasDomain}
-                    />
+                  <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                    {site.unreadCount > 0 ? (
+                      <span className="text-[12.5px] leading-[18px] text-[#737373] tabular-nums">
+                        {site.unreadCount} unread
+                      </span>
+                    ) : null}
+                    <div className="flex items-center gap-0.5">
+                      <RowActionLink
+                        href={`/sites/${site.id}/submissions`}
+                        variant="secondary"
+                        className="invisible max-[899px]:hidden group-hover:visible group-focus-within:visible"
+                      >
+                        Clients
+                      </RowActionLink>
+                      <RowActionLink
+                        href={`/sites/${site.id}/settings`}
+                        variant="secondary"
+                        className="invisible max-[899px]:hidden group-hover:visible group-focus-within:visible"
+                      >
+                        Settings
+                      </RowActionLink>
+                      <SiteRowMenu
+                        siteId={site.id}
+                        name={site.name}
+                        live={site.status === "live"}
+                        url={site.url}
+                        hasDomain={site.hasDomain}
+                      />
+                    </div>
                   </div>
                 </TableCell>
               </TableRow>

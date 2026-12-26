@@ -3,9 +3,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const rowActionClass = cn(
-  "row-action inline-flex h-8 items-center justify-center rounded-md px-2 text-[13px] font-medium whitespace-nowrap",
-  "text-ink hover:bg-[#F4F4F4] active:bg-[#F4F4F4]",
-  "focus-visible:bg-[#F4F4F4]",
+  "row-action inline-flex h-8 items-center justify-center rounded-md px-2 text-[13px] whitespace-nowrap",
+  "hover:bg-[#F4F4F4] active:bg-[#F4F4F4] focus-visible:bg-[#F4F4F4]",
 );
 
 /** Borderless list row action (prompt 12b). */
@@ -22,6 +21,7 @@ export function RowAction({
       type="button"
       className={cn(
         rowActionClass,
+        variant === "primary" && "font-medium text-ink",
         variant === "secondary" && "font-normal text-[#555555]",
         className,
       )}
@@ -48,6 +48,7 @@ export function RowActionLink({
       href={href}
       className={cn(
         rowActionClass,
+        variant === "primary" && "font-medium text-ink",
         variant === "secondary" && "font-normal text-[#555555]",
         className,
       )}
