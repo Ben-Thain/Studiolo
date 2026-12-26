@@ -21,9 +21,18 @@ export function StatusDot({ status }: { status: "live" | "draft" }) {
   return (
     <span
       className={cn(
-        "inline-block size-2 shrink-0 rounded-full",
-        status === "live" ? "bg-ink" : "border-[1.5px] border-ink-3",
+        "inline-block size-1.5 shrink-0 rounded-full",
+        status === "live" ? "bg-[#111111]" : "bg-[#C7C7CC]",
       )}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function ActivityDot() {
+  return (
+    <span
+      className="inline-block size-1.5 shrink-0 rounded-full bg-[#0A84FF]"
       aria-hidden="true"
     />
   );

@@ -26,7 +26,7 @@ export function PageHead({
   className,
 }: {
   title: string;
-  lead?: string;
+  lead?: ReactNode;
   action?: ReactNode;
   size?: "desktop" | "mobile" | "responsive";
   className?: string;

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { trialLineText } from "@/lib/trial";
 import type { AccountDomainSummary } from "@/lib/home/delete-account-copy";
+import { isTemplateId, type TemplateId } from "@/templates/index";
 import { SITE_OWNER_SELECT } from "@/types/database";
 
 /**
@@ -81,6 +82,9 @@ export type SiteListItem = {
   url: string;
   lastEditedAt: string;
   unreadCount: number;
+  thumbnailSrc: string;
+  /** Recent client-room open, when any link was opened. */
+  clientRoomActivity: string | null;
 };
 
 export type DeletedSiteItem = {
@@ -109,6 +113,7 @@ export async function listSites(): Promise<SiteListItem[]> {
         live_publish_id: string | null;
         password_enabled: boolean;
         draft_updated_at: string;
+        template_id: string | null;
       }[]
     >();
   if (error) throw new Error("Could not load your sites.");
@@ -138,6 +143,26 @@ export async function listSites(): Promise<SiteListItem[]> {
     unreadBySite.set(row.site_id, (unreadBySite.get(row.site_id) ?? 0) + 1);
   }
 
+  const { data: linkRows, error: linkError } = await supabase
+    .from("client_links")
+    .select("site_id, last_opened_at, opens_count")
+    .in("site_id", siteIds);
+  if (linkError) throw new Error("Could not load your sites.");
+  const roomActivityBySite = new Map<string, string>();
+  for (const row of linkRows ?? []) {
+    if (!row.opens_count || !row.last_opened_at) continue;
+    const prev = roomActivityBySite.get(row.site_id);
+    if (!prev || row.last_opened_at > prev) {
+      roomActivityBySite.set(row.site_id, row.last_opened_at);
+    }
+  }
+
+  function thumbFor(templateId: string | null): string {
+    const id: TemplateId =
+      templateId && isTemplateId(templateId) ? templateId : "still";
+    return `/templates/${id}/thumb-desktop.webp`;
+  }
+
   return sites.map((site) => {
     const domain = bySite.get(site.id);
     const address = canonicalAddress(site, domain);
@@ -151,6 +176,8 @@ export async function listSites(): Promise<SiteListItem[]> {
       url: addressUrl(address),
       lastEditedAt: site.draft_updated_at,
       unreadCount: unreadBySite.get(site.id) ?? 0,
+      thumbnailSrc: thumbFor(site.template_id),
+      clientRoomActivity: roomActivityBySite.get(site.id) ?? null,
     };
   });
 }

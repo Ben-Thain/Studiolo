@@ -86,7 +86,7 @@ export function SiteRowMenu({
             id: "clients",
             label: SITES_COPY.nav.clients,
             icon: <Icon name="mail" size={16} />,
-            onSelect: () => router.push(`/sites/${siteId}/submissions`),
+            onSelect: () => router.push(`/sites/${siteId}/clients`),
           },
           {
             id: "settings",

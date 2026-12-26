@@ -20,9 +20,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
 import { Sheet } from "@/components/ui/sheet";
 import {
-  SidebarAccountFooter,
   SidebarBrandHeader,
-  SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
   SidebarSiteRow,
@@ -61,14 +59,11 @@ const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
   { id: "pages", label: SITES_COPY.nav.pages, icon: "document" },
   { id: "stats", label: SITES_COPY.nav.stats, icon: "chart" },
+  { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
 
-const PHONE_MENU_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
-  ...SITE_ITEMS.slice(0, 2),
-  { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
-  ...SITE_ITEMS.slice(2),
-];
+const PHONE_MENU_ITEMS = SITE_ITEMS;
 
 function editorPageOf(pathname: string, siteId: string): string | null {
   const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
@@ -272,13 +267,6 @@ function SiteShellLayout({
                 </div>
               ) : null
             }
-            footer={
-              <SidebarAccountFooter
-                trialText={trialText}
-                initials={initials}
-                name={accountName}
-              />
-            }
           >
             <SidebarSiteRow
               as={Link}
@@ -287,7 +275,6 @@ function SiteShellLayout({
               status={site.status}
               initial={initial}
             />
-            <SidebarGroupLabel>{SITES_COPY.sidebar.site}</SidebarGroupLabel>
             {SITE_ITEMS.map((item) => (
               <SidebarRow
                 key={item.id}
@@ -295,21 +282,8 @@ function SiteShellLayout({
                 href={hrefOf(item.id)}
                 selected={area === item.id}
                 icon={<Icon name={item.icon} size={16} />}
-              >
-                {item.label}
-              </SidebarRow>
-            ))}
-            <div className="mt-6">
-              <SidebarGroupLabel>
-                {SITES_COPY.sidebar.clients}
-              </SidebarGroupLabel>
-              <SidebarRow
-                as={Link}
-                href={hrefOf("clients")}
-                selected={area === "clients"}
-                icon={<Icon name="mail" size={16} />}
                 badge={
-                  unreadEnquiries > 0 ? (
+                  item.id === "clients" && unreadEnquiries > 0 ? (
                     <span
                       className="text-xs text-ink-3 tabular"
                       aria-hidden
@@ -320,9 +294,9 @@ function SiteShellLayout({
                   ) : undefined
                 }
               >
-                {SITES_COPY.nav.clients}
+                {item.label}
               </SidebarRow>
-            </div>
+            ))}
           </SidebarShell>
         </aside>
 

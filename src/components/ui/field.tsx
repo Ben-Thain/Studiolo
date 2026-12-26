@@ -14,6 +14,9 @@ import { Icon } from "./icons";
 const controlClass =
   "w-full rounded-control border border-[#E2E2E2] bg-bg px-3 text-ink placeholder:text-ink-3 focus-visible:border-ink disabled:bg-surface-2 disabled:text-ink-4 aria-invalid:border-error";
 
+const recessedClass =
+  "w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 text-ink placeholder:text-ink-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20 disabled:bg-[#EFEFF1] disabled:text-ink-4 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-error/40";
+
 const responsiveHeight = "h-12 text-base sm:h-9 sm:text-sm";
 
 /**
@@ -45,13 +48,14 @@ function resolveSize(
 export function Input({
   size,
   touch = false,
+  recessed = false,
   className,
   ...props
-}: Omit<ComponentPropsWithRef<"input">, "size"> & Sized) {
+}: Omit<ComponentPropsWithRef<"input">, "size"> & Sized & { recessed?: boolean }) {
   return (
     <input
       className={cn(
-        controlClass,
+        recessed ? recessedClass : controlClass,
         heightClass(resolveSize(size, touch)),
         className,
       )}
@@ -91,7 +95,7 @@ type FieldChildProps = {
 };
 
 type FieldProps = {
-  label: string;
+  label?: string;
   hint?: string;
   error?: string;
   /**
@@ -127,17 +131,19 @@ export function Field({
         layout === "default" ? "gap-1.5" : "gap-2",
       )}
     >
-      <label
-        htmlFor={id}
-        className={cn(
-          layout === "block"
-            ? "text-sm min-[900px]:text-[13px]"
-            : "text-[13px]",
-          "leading-5 font-medium text-ink",
-        )}
-      >
-        {label}
-      </label>
+      {label ? (
+        <label
+          htmlFor={id}
+          className={cn(
+            layout === "block"
+              ? "text-sm min-[900px]:text-[13px]"
+              : "text-[13px]",
+            "leading-5 font-medium text-ink",
+          )}
+        >
+          {label}
+        </label>
+      ) : null}
       {control}
       {error ? (
         <p

@@ -31,7 +31,7 @@ const COPY: Record<AuthMode, { title: string; lead: string; submit: string }> =
     },
     login: {
       title: "Log in",
-      lead: "Use Google, or get a sign-in link by email.",
+      lead: "A personal website in 5 minutes.",
       submit: "Continue",
     },
     expired: {
@@ -176,7 +176,7 @@ export function AuthPanel({
     <Button
       variant="secondary"
       size="block"
-      className="w-full"
+      className="w-full rounded-full border-0 bg-[#F3F3F5] hover:bg-[#EAEAEF]"
       onClick={onGoogle}
       loading={pending === "google"}
       disabled={pending === "email"}
@@ -184,17 +184,7 @@ export function AuthPanel({
     >
       Continue with Google
     </Button>
-  ) : (
-    <Button
-      variant="secondary"
-      size="block"
-      className="w-full"
-      disabled
-      icon={<GoogleMark />}
-    >
-      {AUTH_COPY.googleUnavailable}
-    </Button>
-  );
+  ) : null;
 
   const emailForm = (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -202,6 +192,7 @@ export function AuthPanel({
         <Input
           ref={emailRef}
           size="block"
+          recessed
           type="email"
           name="email"
           autoComplete="email"
@@ -219,7 +210,7 @@ export function AuthPanel({
       <Button
         type="submit"
         size="block"
-        className="w-full"
+        className="w-full rounded-full [box-shadow:inset_0_1px_0_rgba(255,255,255,0.14)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
         loading={pending === "email"}
         disabled={pending === "google"}
       >
@@ -230,20 +221,24 @@ export function AuthPanel({
 
   return (
     <AuthColumn>
-      <AuthHeading title={copy.title} titleRef={titleRef}>
+      <AuthHeading title={copy.title} titleRef={titleRef} hideLead={mode === "login"}>
         {copy.lead}
       </AuthHeading>
       <div className="mt-8 flex flex-col">
         {mode === "expired" ? (
           <>
             {emailForm}
-            <Divider />
-            {googleButton}
+            {googleButton ? (
+              <>
+                <Divider />
+                {googleButton}
+              </>
+            ) : null}
           </>
         ) : (
           <>
             {googleButton}
-            <Divider />
+            {googleButton ? <Divider /> : null}
             {emailForm}
           </>
         )}
@@ -355,7 +350,7 @@ function CheckInbox({
 
 export function AuthColumn({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-[408px] px-6 pt-16 pb-16 min-[900px]:pt-[136px]">
+    <main className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[320px] flex-col justify-center px-0 py-12">
       {children}
     </main>
   );
@@ -365,23 +360,27 @@ function AuthHeading({
   title,
   titleRef,
   children,
+  hideLead = false,
 }: {
   title: string;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   children: ReactNode;
+  hideLead?: boolean;
 }) {
   return (
     <>
       <h1
         ref={titleRef}
         tabIndex={-1}
-        className="text-[28px] leading-9 font-medium tracking-[-0.02em] text-ink outline-none min-[900px]:text-2xl min-[900px]:leading-8"
+        className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-ink outline-none min-[900px]:text-2xl min-[900px]:leading-8"
       >
         {title}
       </h1>
-      <p className="mt-2 text-base leading-6 text-ink-3 min-[900px]:text-sm min-[900px]:leading-5">
-        {children}
-      </p>
+      {hideLead ? null : (
+        <p className="mt-2 text-base leading-6 text-ink-3 min-[900px]:text-sm min-[900px]:leading-5">
+          {children}
+        </p>
+      )}
     </>
   );
 }

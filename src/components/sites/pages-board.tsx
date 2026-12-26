@@ -323,7 +323,7 @@ export function PagesBoard({
   );
 
   return (
-    <PageColumn>
+    <PageColumn className="max-w-[800px]">
       <div ref={boardRef}>
         <PageHead
           size="responsive"
@@ -357,7 +357,7 @@ export function PagesBoard({
             <col className="w-[112px]" />
             <col className="w-12" />
           </colgroup>
-          <TableHeader>
+          <TableHeader className="sr-only">
             <TableRow header>
               <TableHead>
                 <span className="sr-only">Reorder</span>

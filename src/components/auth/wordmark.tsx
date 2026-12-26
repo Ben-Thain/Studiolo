@@ -3,10 +3,16 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils";
 
 /** The `Studiolo` wordmark: 16px 500, links home. */
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({
+  className,
+  href = "/",
+}: {
+  className?: string;
+  href?: string;
+}) {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         // 44px tall hit area; the bar centres it, so the glyphs do not move.
         "inline-flex min-h-11 items-center rounded-control text-base leading-6 font-medium tracking-[-0.02em] text-ink",
@@ -26,8 +32,8 @@ export function Wordmark({ className }: { className?: string }) {
  */
 export function WordmarkBar() {
   return (
-    <header className="flex h-14 items-center px-6 min-[900px]:h-16 min-[900px]:px-12">
-      <Wordmark />
+    <header className="flex h-16 items-center border-b border-black/[0.06] px-6">
+      <Wordmark href="/login" />
     </header>
   );
 }

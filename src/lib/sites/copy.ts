@@ -105,7 +105,7 @@ export const PUBLISH_COPY = {
 /** Site-area placeholders until prompts 07, 08, 11, 12 and 13. */
 export const AREA_COPY = {
   pagesTitle: "Pages",
-  pagesLead: "Drag to reorder. The order here is the order of your site menu.",
+  pagesLead: "Order matches your site menu.",
   pagesNote:
     "Move a page, make it the home page or take it out of the menu from its ⋯ menu.",
   page: "Page",
