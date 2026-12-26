@@ -650,20 +650,8 @@ export function AskBar({
                 </div>
               ) : null}
 
-              <div
-                className={cn(
-                  "flex w-full min-w-0",
-                  shellMode === "compact"
-                    ? "flex-1 items-center gap-3"
-                    : "flex-col",
-                )}
-              >
-                <div
-                  className={cn(
-                    "flex w-full min-w-0 items-center gap-3",
-                    shellMode === "compact" && "flex-1",
-                  )}
-                >
+              <div className="flex w-full min-w-0 flex-col">
+                <div className="flex w-full min-w-0 items-center gap-3">
                   <StudioAperture
                     active={inputFocused || dockFocused}
                     reducedMotion={reducedMotion}
