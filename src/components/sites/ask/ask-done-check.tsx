@@ -11,7 +11,7 @@ export function AskDoneCheck({ reducedMotion, className }: AskDoneCheckProps) {
   return (
     <span
       className={cn(
-        "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] opacity-100",
+        "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#FFFFFF] opacity-100",
         !reducedMotion &&
           "animate-[ask-check-pop_380ms_cubic-bezier(.34,1.2,.5,1)_forwards]",
         className,
@@ -30,7 +30,7 @@ export function AskDoneCheck({ reducedMotion, className }: AskDoneCheckProps) {
         <path
           d="M4 8.2 6.8 11 12 5"
           fill="none"
-          stroke="#FFFFFF"
+          stroke="#111110"
           strokeWidth="2.25"
           strokeLinecap="round"
           strokeLinejoin="round"

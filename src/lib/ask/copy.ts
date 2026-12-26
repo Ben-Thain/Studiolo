@@ -39,6 +39,8 @@ export const ASK_COPY = {
   send: "Send",
   stop: "Stop",
   undo: "Undo",
+  compare: "Compare",
+  original: "Original",
   close: "Close",
   addMenu: "Add",
   attachPhotos: "Attach photos",

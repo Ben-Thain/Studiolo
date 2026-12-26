@@ -15,6 +15,7 @@ export type AskHandTarget = {
 type AskHandProps = {
   targetRect: AskHandTarget;
   reducedMotion: boolean;
+  breathing?: boolean;
   className?: string;
 };
 
@@ -27,10 +28,19 @@ function toBox(rect: NonNullable<AskHandTarget>): SpringBox {
   };
 }
 
+const LEG = 10;
+const OFFSET = 4;
+const STROKE = 1.5;
+
 /**
- * Hairline frame overlay for the element Ask is highlighting (decorative only).
+ * Director's Reticle — decorative precision frame around the element Ask highlights.
  */
-export function AskHand({ targetRect, reducedMotion, className }: AskHandProps) {
+export function AskHand({
+  targetRect,
+  reducedMotion,
+  breathing = false,
+  className,
+}: AskHandProps) {
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -48,7 +58,8 @@ export function AskHand({ targetRect, reducedMotion, className }: AskHandProps) 
     const next = toBox(targetRect);
     if (reducedMotion) {
       spring.cancel();
-      return;
+      const frame = window.requestAnimationFrame(() => setBox(next));
+      return () => window.cancelAnimationFrame(frame);
     }
     spring.setTarget(next);
     spring.tick(setBox);
@@ -56,21 +67,67 @@ export function AskHand({ targetRect, reducedMotion, className }: AskHandProps) 
   }, [targetRect, reducedMotion]);
 
   if (!mounted || !targetRect) return null;
-  const frame = reducedMotion ? toBox(targetRect) : box ?? toBox(targetRect);
+  const frame = reducedMotion ? toBox(targetRect) : (box ?? toBox(targetRect));
   if (frame.w <= 0 || frame.h <= 0) return null;
 
   return createPortal(
     <div
       aria-hidden
-      className={cn("pointer-events-none fixed z-[60]", className)}
+      className={cn(
+        "pointer-events-none fixed z-[60]",
+        breathing && !reducedMotion && "animate-[ask-reticle-breathe_1.4s_ease-in-out_infinite]",
+        className,
+      )}
       style={{
-        left: frame.x,
-        top: frame.y,
-        width: frame.w,
-        height: frame.h,
+        left: frame.x - OFFSET,
+        top: frame.y - OFFSET,
+        width: frame.w + OFFSET * 2,
+        height: frame.h + OFFSET * 2,
       }}
     >
-      <div className="absolute inset-0 rounded-[2px] border border-[#EAEAEA]" />
+      <div
+        className="absolute rounded-[1px]"
+        style={{
+          inset: OFFSET,
+          background: "rgba(10,10,10,0.025)",
+        }}
+      />
+      <span
+        className="absolute left-0 top-0 bg-transparent"
+        style={{
+          width: LEG,
+          height: LEG,
+          borderLeft: `${STROKE}px solid #0A0A0A`,
+          borderTop: `${STROKE}px solid #0A0A0A`,
+        }}
+      />
+      <span
+        className="absolute right-0 top-0 bg-transparent"
+        style={{
+          width: LEG,
+          height: LEG,
+          borderRight: `${STROKE}px solid #0A0A0A`,
+          borderTop: `${STROKE}px solid #0A0A0A`,
+        }}
+      />
+      <span
+        className="absolute bottom-0 left-0 bg-transparent"
+        style={{
+          width: LEG,
+          height: LEG,
+          borderBottom: `${STROKE}px solid #0A0A0A`,
+          borderLeft: `${STROKE}px solid #0A0A0A`,
+        }}
+      />
+      <span
+        className="absolute bottom-0 right-0 bg-transparent"
+        style={{
+          width: LEG,
+          height: LEG,
+          borderRight: `${STROKE}px solid #0A0A0A`,
+          borderBottom: `${STROKE}px solid #0A0A0A`,
+        }}
+      />
     </div>,
     document.body,
   );

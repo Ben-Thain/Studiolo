@@ -15,8 +15,10 @@ import {
 } from "@/lib/ask/composer";
 import { cn } from "@/lib/utils";
 
-const MENTION_CLASS =
+const MENTION_LIGHT =
   "inline-flex items-center gap-0.5 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-1.5 py-0.5 text-[13px] font-medium text-[#0A0A0A] align-baseline mx-0.5";
+const MENTION_OBSIDIAN =
+  "inline-flex items-center gap-0.5 rounded-md bg-white/[0.12] px-1.5 py-0.5 text-[13px] font-medium text-white ring-1 ring-white/[0.14] align-baseline mx-0.5";
 
 type AskComposerFieldProps = {
   segments: ComposerSegment[];
@@ -25,10 +27,15 @@ type AskComposerFieldProps = {
   disabled?: boolean;
   onSubmit?: () => void;
   highlightMentionHint?: boolean;
+  theme?: "light" | "obsidian";
   className?: string;
   onFocus?: () => void;
   onBlur?: () => void;
 };
+
+function mentionClass(theme: "light" | "obsidian") {
+  return theme === "obsidian" ? MENTION_OBSIDIAN : MENTION_LIGHT;
+}
 
 function mergeTextParts(segments: ComposerSegment[]): ComposerSegment[] {
   const out: ComposerSegment[] = [];
@@ -62,11 +69,15 @@ function parseEditorNode(root: HTMLElement): ComposerSegment[] {
   return mergeTextParts(parts);
 }
 
-function segmentsToHtml(segments: ComposerSegment[]): string {
+function segmentsToHtml(
+  segments: ComposerSegment[],
+  theme: "light" | "obsidian",
+): string {
+  const mention = mentionClass(theme);
   return segments
     .map((part) => {
       if (part.type === "mention") {
-        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${MENTION_CLASS}">@${part.label}</span>`;
+        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${mention}">@${part.label}</span>`;
       }
       return part.value
         .replace(/&/g, "&amp;")
@@ -92,6 +103,7 @@ export const AskComposerField = forwardRef<
     disabled,
     onSubmit,
     highlightMentionHint,
+    theme = "light",
     className,
     onFocus,
     onBlur,
@@ -105,13 +117,13 @@ export const AskComposerField = forwardRef<
   const syncFromSegments = useCallback(() => {
     const el = editorRef.current;
     if (!el) return;
-    const html = segmentsToHtml(segments);
+    const html = segmentsToHtml(segments, theme);
     if (html === lastHtml.current) return;
     syncingRef.current = true;
     lastHtml.current = html;
     el.innerHTML = html || "<br>";
     syncingRef.current = false;
-  }, [segments]);
+  }, [segments, theme]);
 
   useEffect(() => {
     syncFromSegments();
@@ -121,9 +133,9 @@ export const AskComposerField = forwardRef<
     const el = editorRef.current;
     if (!el || syncingRef.current) return;
     const parsed = parseEditorNode(el);
-    lastHtml.current = segmentsToHtml(parsed);
+    lastHtml.current = segmentsToHtml(parsed, theme);
     onChange(parsed);
-  }, [onChange]);
+  }, [onChange, theme]);
 
   const insertMention = useCallback(
     (elementId: string, label: string) => {
@@ -149,7 +161,7 @@ export const AskComposerField = forwardRef<
       span.contentEditable = "false";
       span.dataset.mentionId = elementId;
       span.dataset.mentionLabel = label;
-      span.className = MENTION_CLASS;
+      span.className = mentionClass(theme);
       span.textContent = `@${label}`;
       range.insertNode(span);
       const space = document.createTextNode(" ");
@@ -161,7 +173,7 @@ export const AskComposerField = forwardRef<
       selection.addRange(range);
       emitChange();
     },
-    [disabled, emitChange],
+    [disabled, emitChange, theme],
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -194,7 +206,10 @@ export const AskComposerField = forwardRef<
     >
       {empty ? (
         <span
-          className="pointer-events-none absolute left-0 top-0 text-[15px] leading-[1.45] text-[#737373]"
+          className={cn(
+            "pointer-events-none absolute left-0 top-0 text-[15px] leading-[1.45]",
+            theme === "obsidian" ? "text-[#8A8A86]" : "text-[#737373]",
+          )}
           aria-hidden
         >
           {placeholder}
@@ -207,7 +222,8 @@ export const AskComposerField = forwardRef<
         contentEditable={!disabled}
         suppressContentEditableWarning
         className={cn(
-          "min-h-[28px] w-full text-[15px] leading-[1.45] text-[#0A0A0A] outline-none",
+          "min-h-[28px] w-full text-[15px] leading-[1.45] outline-none",
+          theme === "obsidian" ? "text-[#FAF9F7]" : "text-[#0A0A0A]",
           disabled && "opacity-60",
         )}
         onInput={emitChange}
