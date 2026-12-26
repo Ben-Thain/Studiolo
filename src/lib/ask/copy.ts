@@ -27,6 +27,7 @@ export const ASK_CLASSES = {
 export const ASK_COPY = {
   landmark: "Ask Studiolo",
   placeholder: "Ask Studiolo to change anything…",
+  placeholderCompact: "Ask Studiolo…",
   mentionHint: "Shift + click to mention",
   mentionHintKbd: "⇧ + click to mention",
   statusUpdating: "Updating your page…",

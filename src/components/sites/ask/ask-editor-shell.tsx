@@ -147,6 +147,9 @@ export function AskEditorShell({
   const beforeDocRef = useRef<EditorDoc | null>(null);
   const [sendFocusId, setSendFocusId] = useState<string | null>(null);
   const [thinkingRect, setThinkingRect] = useState<AskHandTarget>(null);
+  const doneCapsuleInteractionRef = useRef(false);
+  const [doneDismissScheduleKey, setDoneDismissScheduleKey] = useState(0);
+  const preferShortDoneDismissRef = useRef(false);
 
   const attachments = useAskAttachments(siteId);
 
@@ -231,6 +234,45 @@ export function AskEditorShell({
   const handRect = motionHandRect ?? thinkingRect ?? targetRect;
   const handBreathing =
     controller.state === "sending" && !motionHandRect && Boolean(thinkingRect);
+
+  const dismissDone = useCallback(() => {
+    setHighlightIds([]);
+    setComparing(false);
+    setHasBeforeSnapshot(false);
+    beforeDocRef.current = null;
+    onCompareCanvas?.({ comparing: false, beforeDoc: null });
+    controller.resetTurn();
+  }, [controller, onCompareCanvas]);
+
+  const showDoneCapsule =
+    controller.state === "done" &&
+    controller.lastDoneApplied > 0 &&
+    !controller.error;
+
+  const onDoneCapsuleInteraction = useCallback((active: boolean) => {
+    doneCapsuleInteractionRef.current = active;
+    setDoneDismissScheduleKey((key) => key + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!showDoneCapsule) {
+      preferShortDoneDismissRef.current = false;
+      doneCapsuleInteractionRef.current = false;
+      return;
+    }
+
+    const paused = doneCapsuleInteractionRef.current || comparing;
+    if (paused) {
+      preferShortDoneDismissRef.current = true;
+      return;
+    }
+
+    const delayMs = preferShortDoneDismissRef.current ? 3500 : 5500;
+    const id = window.setTimeout(() => {
+      dismissDone();
+    }, delayMs);
+    return () => window.clearTimeout(id);
+  }, [showDoneCapsule, comparing, doneDismissScheduleKey, dismissDone]);
 
   const setCompareActive = useCallback(
     (active: boolean) => {
@@ -463,14 +505,8 @@ export function AskEditorShell({
         comparing={comparing}
         canCompare={hasBeforeSnapshot}
         onCompareActive={setCompareActive}
-        onDismissDone={() => {
-          setHighlightIds([]);
-          setComparing(false);
-          setHasBeforeSnapshot(false);
-          beforeDocRef.current = null;
-          onCompareCanvas?.({ comparing: false, beforeDoc: null });
-          controller.resetTurn();
-        }}
+        onDismissDone={dismissDone}
+        onDoneCapsuleInteraction={onDoneCapsuleInteraction}
         onUndoHoverChange={setUndoPreview}
       />
       <AskLimitDialog

@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const MENTION_LIGHT =
-  "inline-flex items-center gap-0.5 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-1.5 py-0.5 text-[13px] font-medium text-[#0A0A0A] align-baseline mx-0.5";
+  "inline-flex items-center gap-0.5 rounded-md bg-[#F3F3F1] px-1.5 py-0.5 text-[13px] font-medium text-[#0A0A0A] ring-1 ring-black/[0.08] align-baseline mx-0.5";
 const MENTION_OBSIDIAN =
   "inline-flex items-center gap-0.5 rounded-md bg-white/[0.12] px-1.5 py-0.5 text-[13px] font-medium text-white ring-1 ring-white/[0.14] align-baseline mx-0.5";
 
@@ -29,6 +29,7 @@ type AskComposerFieldProps = {
   highlightMentionHint?: boolean;
   theme?: "light" | "obsidian";
   className?: string;
+  compactTypography?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
 };
@@ -105,6 +106,7 @@ export const AskComposerField = forwardRef<
     highlightMentionHint,
     theme = "light",
     className,
+    compactTypography,
     onFocus,
     onBlur,
   },
@@ -207,7 +209,8 @@ export const AskComposerField = forwardRef<
       {empty ? (
         <span
           className={cn(
-            "pointer-events-none absolute left-0 top-0 text-[15px] leading-[1.45]",
+            "pointer-events-none absolute left-0 top-0 text-[15px]",
+            compactTypography ? "leading-[22px]" : "leading-[1.45]",
             theme === "obsidian" ? "text-[#8A8A86]" : "text-[#737373]",
           )}
           aria-hidden
@@ -222,7 +225,10 @@ export const AskComposerField = forwardRef<
         contentEditable={!disabled}
         suppressContentEditableWarning
         className={cn(
-          "min-h-[28px] w-full text-[15px] leading-[1.45] outline-none",
+          "w-full outline-none",
+          compactTypography
+            ? "min-h-0 py-0 text-[15px] leading-[22px]"
+            : "min-h-[28px] text-[15px] leading-[1.45]",
           theme === "obsidian" ? "text-[#FAF9F7]" : "text-[#0A0A0A]",
           disabled && "opacity-60",
         )}
