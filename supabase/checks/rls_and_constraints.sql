@@ -2717,6 +2717,7 @@ declare
     'public.client_links|client_links_owner_select|SELECT|{authenticated}',
     'public.client_room_deliverables|client_room_deliverables_owner_select|SELECT|{authenticated}',
     'public.client_room_files|client_room_files_owner_select|SELECT|{authenticated}',
+    'public.client_room_messages|client_room_messages_owner_select|SELECT|{authenticated}',
     'public.client_room_testimonials|client_room_testimonials_owner_select|SELECT|{authenticated}',
     'public.client_room_todos|client_room_todos_owner_select|SELECT|{authenticated}',
     'public.domains|domains_select_owner|SELECT|{authenticated}',
@@ -2804,7 +2805,7 @@ begin
     'elements', 'element_layouts', 'submissions', 'page_views_daily',
     'rate_limits', 'domains', 'client_links', 'client_link_opens',
     'client_room_todos', 'client_room_deliverables', 'client_room_files',
-    'client_room_testimonials'
+    'client_room_messages', 'client_room_testimonials'
   ] loop
     if has_table_privilege('anon', 'public.' || t, 'select')
       or has_table_privilege('anon', 'public.' || t, 'insert')
@@ -4343,3 +4344,71 @@ delete from public.sites where id = 'f6000000-0000-4000-8000-000000000011';
 rollback;
 
 \echo ok: client rooms (0016)
+
+-- client room messages (0017) -----------------------------------------------
+
+begin;
+
+insert into auth.users (id, email)
+values ('f7000000-0000-4000-8000-000000000001', 'msgs-a@example.com')
+on conflict (id) do nothing;
+
+insert into public.sites (id, owner_id, name, slug, live_publish_id, first_published_at, last_published_at)
+values (
+  'f7000000-0000-4000-8000-000000000011',
+  'f7000000-0000-4000-8000-000000000001',
+  'Msgs A',
+  'f7-msgs-a',
+  null,
+  now(),
+  now()
+) on conflict do nothing;
+
+set local role service_role;
+
+insert into public.client_links (site_id, token, name, stage, reply_code, client_email)
+values (
+  'f7000000-0000-4000-8000-000000000011',
+  'f7msgsabcdefghjk',
+  'Msggy',
+  'active',
+  'f7msgabc',
+  'client@example.com'
+);
+
+do $$
+declare
+  link uuid;
+begin
+  select id into link from public.client_links where token = 'f7msgsabcdefghjk';
+  insert into public.client_room_messages (link_id, author, source, body, delivery_status)
+  values (link, 'client', 'email', 'Hello from email', 'received');
+end
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'f7000000-0000-4000-8000-000000000001', true);
+
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.client_room_messages;
+  if n < 1 then raise exception 'owner should read messages via join'; end if;
+end
+$$;
+
+do $$
+begin
+  perform pg_temp.expect_denied(
+    'insert into public.client_room_messages (link_id, author, source, body) select id, ''pro'', ''app'', ''x'' from public.client_links limit 1'
+  );
+end
+$$;
+
+set local role service_role;
+delete from public.sites where id = 'f7000000-0000-4000-8000-000000000011';
+
+rollback;
+
+\echo ok: client room messages (0017)
