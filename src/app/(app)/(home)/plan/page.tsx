@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LocalDate } from "@/components/home/local-date";
 import { Icon } from "@/components/ui/icons";
+import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { PLAN_COPY } from "@/content/plan";
 import { getHomeContext } from "@/lib/home/data";
@@ -24,7 +25,7 @@ export default async function PlanPage() {
   const ends = trialEndsAt(profile).toISOString();
 
   return (
-    <>
+    <PageColumn>
       <PageHead
         size="responsive"
         title={PLAN_COPY.title}
@@ -100,6 +101,6 @@ export default async function PlanPage() {
           <p className="mt-4 text-xs leading-4 text-ink-3">{PLAN_COPY.foot}</p>
         </section>
       </div>
-    </>
+    </PageColumn>
   );
 }

@@ -1,8 +1,40 @@
+import Link from "next/link";
 import type { ElementType, ReactNode } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils";
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
   return <div className="shrink-0 border-t border-line pt-2">{children}</div>;
+}
+
+/** Shared sidebar brand lockup (11b2 / site shell). Link keeps /sites reachable from Main. */
+export function SidebarBrandHeader({ href = "/sites" }: { href?: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-10 items-center rounded-control"
+    >
+      <BrandMark size={17} />
+    </Link>
+  );
+}
+
+/** Shared trial + account footer (home and site shells). */
+export function SidebarAccountFooter({
+  trialText,
+  initials,
+  name,
+}: {
+  trialText: string;
+  initials: string;
+  name: string;
+}) {
+  return (
+    <div data-sidebar-footer="">
+      <TrialLine>{trialText}</TrialLine>
+      <AccountRow initials={initials} name={name} />
+    </div>
+  );
 }
 
 export function SidebarShell({

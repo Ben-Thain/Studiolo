@@ -7,14 +7,17 @@ import { Wordmark } from "@/components/auth/wordmark";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar, MobileTabBar } from "@/components/ui/mobile";
 import { ToastRegion } from "@/components/ui/toast";
-import { BrandMark } from "@/components/brand/brand-mark";
 import {
-  AccountRow,
+  SidebarAccountFooter,
+  SidebarBrandHeader,
+  SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
-  TrialLine,
 } from "@/components/ui/sidebar";
+import { TopBreadcrumb } from "@/components/ui/breadcrumb";
+import { TopBar } from "@/components/ui/top-bar";
 import { HOME_COPY } from "@/lib/home/copy";
+import { SITES_COPY } from "@/lib/sites/copy";
 
 const NAV: { id: string; label: string; href: string; icon: IconName }[] = [
   { id: "sites", label: "Sites", href: "/sites", icon: "globe" },
@@ -46,7 +49,15 @@ export function HomeShell({
   name: string;
   children: ReactNode;
 }) {
-  const selected = current(usePathname());
+  const pathname = usePathname();
+  const selected = current(pathname);
+  const crumbs =
+    pathname === "/sites/deleted"
+      ? [
+          { label: HOME_COPY.sitesTitle, href: "/sites" },
+          { label: SITES_COPY.recentlyDeletedTitle },
+        ]
+      : [];
 
   return (
     <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
@@ -56,23 +67,16 @@ export function HomeShell({
       >
         <SidebarShell
           navLabel="Home"
-          header={
-            <Link
-              href="/sites"
-              className="inline-flex min-h-10 items-center rounded-control"
-            >
-              <BrandMark size={18} />
-            </Link>
-          }
+          header={<SidebarBrandHeader />}
           footer={
-            <div className="pt-1 pb-1">
-              <div className="pb-1">
-                <TrialLine>{trialText}</TrialLine>
-              </div>
-              <AccountRow initials={initials} name={name} />
-            </div>
+            <SidebarAccountFooter
+              trialText={trialText}
+              initials={initials}
+              name={name}
+            />
           }
         >
+          <SidebarGroupLabel>{HOME_COPY.workspace}</SidebarGroupLabel>
           {NAV.map((item) => (
             <SidebarRow
               key={item.id}
@@ -105,11 +109,18 @@ export function HomeShell({
         />
       </div>
 
-      <ToastRegion id="home" offset={56} className="flex min-w-0 flex-1">
-        <main className="min-w-0 flex-1 px-6 pb-10 min-[900px]:px-12 min-[900px]:pt-10">
-          {children}
-        </main>
-      </ToastRegion>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="sticky top-0 z-20 hidden min-[900px]:block">
+          <TopBar
+            left={crumbs.length ? <TopBreadcrumb segments={crumbs} /> : null}
+          />
+        </div>
+        <ToastRegion id="home" offset={56} className="flex min-w-0 flex-1">
+          <main className="min-w-0 flex-1 pb-10">
+            {children}
+          </main>
+        </ToastRegion>
+      </div>
 
       <div className="sticky bottom-0 z-20 min-[900px]:hidden">
         <MobileTabBar

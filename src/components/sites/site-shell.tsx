@@ -11,7 +11,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { BrandMark } from "@/components/brand/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
   TopBreadcrumb,
@@ -21,12 +20,12 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
 import { Sheet } from "@/components/ui/sheet";
 import {
-  AccountRow,
+  SidebarAccountFooter,
+  SidebarBrandHeader,
   SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
   SidebarSiteRow,
-  TrialLine,
 } from "@/components/ui/sidebar";
 import { ToastRegion } from "@/components/ui/toast";
 import {
@@ -35,7 +34,7 @@ import {
 } from "@/components/sites/publish-control";
 import { StatusDot } from "@/components/ui/top-bar";
 import { TopBar } from "@/components/ui/top-bar";
-import { FORM_COPY, SITES_COPY } from "@/lib/sites/copy";
+import { CLIENT_COPY, FORM_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 import {
   EditorShellSlotsProvider,
@@ -69,7 +68,8 @@ function navArea(pathname: string, siteId: string): NavId {
   const base = pathname.slice(`/sites/${siteId}/`.length);
   if (
     base.startsWith("submissions") ||
-    base.startsWith("settings/client-links")
+    base.startsWith("settings/client-links") ||
+    base.startsWith("settings/contact-form")
   ) {
     return "clients";
   }
@@ -88,14 +88,20 @@ function breadcrumbSegments(
   const rest = pathname.slice(`/sites/${siteId}/`.length);
   if (rest.startsWith("settings/contact-form")) {
     return [
-      { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/submissions`,
+      },
       { label: FORM_COPY.title },
     ];
   }
   if (rest.startsWith("settings/client-links")) {
     return [
-      { label: SITES_COPY.nav.settings, href: `/sites/${siteId}/settings` },
-      { label: "Client links" },
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/submissions`,
+      },
+      { label: CLIENT_COPY.clientLinks },
     ];
   }
   if (rest.startsWith("settings/domain")) {
@@ -185,14 +191,14 @@ function SiteShellLayout({
 
   return (
     <BreadcrumbTailContext.Provider value={breadcrumbApi}>
-      <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
+      <div className="flex min-h-dvh flex-col min-[900px]:h-dvh min-[900px]:max-h-dvh min-[900px]:flex-row min-[900px]:overflow-hidden">
         <aside
           aria-label="Site"
           className="sticky top-0 hidden h-dvh shrink-0 min-[900px]:block"
         >
           <SidebarShell
             navLabel="Site"
-            header={<BrandMark size={17} />}
+            header={<SidebarBrandHeader />}
             extra={
               area === "editor" ? (
                 <div
@@ -202,21 +208,24 @@ function SiteShellLayout({
                 >
                   <div
                     data-layers-fallback=""
-                    className="flex h-8 items-center gap-2 px-2 text-xs leading-4 text-ink-3"
+                    className="flex h-[34px] items-center justify-between px-2 text-[13px] leading-4 text-ink-2"
                   >
                     <span>Layers</span>
-                    {pageTitle ? (
-                      <span className="truncate text-ink-2">{pageTitle}</span>
-                    ) : null}
+                    <Icon
+                      name="chevron-right"
+                      size={14}
+                      className="text-ink-3"
+                    />
                   </div>
                 </div>
               ) : null
             }
             footer={
-              <div>
-                <TrialLine>{trialText}</TrialLine>
-                <AccountRow initials={initials} name={accountName} />
-              </div>
+              <SidebarAccountFooter
+                trialText={trialText}
+                initials={initials}
+                name={accountName}
+              />
             }
           >
             <SidebarSiteRow
@@ -265,15 +274,15 @@ function SiteShellLayout({
           </SidebarShell>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="sticky top-0 z-20 hidden min-[900px]:block">
             <TopBar
               left={
                 area === "editor" ? (
                   <div
-                    ref={(node) => slots.bindAddRef(node)}
-                    data-editor-add=""
-                    className="flex items-center gap-2"
+                    ref={(node) => slots.bindToolbarLeftRef(node)}
+                    data-editor-toolbar-left=""
+                    className="flex min-w-0 items-center gap-2"
                   />
                 ) : crumbs.length > 0 ? (
                   <TopBreadcrumb segments={crumbs} />
@@ -283,8 +292,8 @@ function SiteShellLayout({
                 <>
                   {area === "editor" ? (
                     <div
-                      ref={(node) => slots.bindStatusRef(node)}
-                      data-editor-status=""
+                      ref={(node) => slots.bindToolbarRightRef(node)}
+                      data-editor-toolbar-right=""
                       className="flex items-center gap-2"
                     />
                   ) : (
@@ -338,11 +347,11 @@ function SiteShellLayout({
             />
           </div>
 
-          <ToastRegion id="site" className="flex min-w-0 flex-1">
+          <ToastRegion id="site" className="flex min-h-0 min-w-0 flex-1">
             <main
               className={cn(
                 "min-w-0 flex-1",
-                area === "editor" ? "flex bg-canvas p-0" : "",
+                area === "editor" ? "flex min-h-0 min-w-0 flex-1 bg-canvas p-0" : "",
               )}
             >
               {children}
