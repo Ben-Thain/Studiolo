@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -25,6 +26,10 @@ import {
 import { viaLinkLabel } from "@/lib/forms/waiting";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
+import {
+  siteClientRoomPath,
+  siteClientsPath,
+} from "@/lib/sites/client-routes";
 import { PageColumn } from "@/components/ui/page-column";
 import { ROOM_COPY, SUBMISSIONS_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { LocalDate } from "@/components/home/local-date";
@@ -58,7 +63,7 @@ export function SubmissionDetail({
   const { toast } = useToast();
   const [repliedAt, setRepliedAt] = useState(submission.replied_at);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
   const [sendLinkOpen, setSendLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -91,7 +96,7 @@ export function SubmissionDetail({
       toast({ message: ROOM_COPY.failed, region: "site" });
       return;
     }
-    router.push(`/sites/${siteId}/rooms/${result.data.linkId}`);
+    router.push(siteClientRoomPath(siteId, result.data.linkId));
   }
 
   async function toggleReplied(next: boolean) {
@@ -122,8 +127,9 @@ export function SubmissionDetail({
     setBusy(false);
     if (!result.ok) return;
     setDeleteOpen(false);
+    setDeleteSheetOpen(false);
     toast({ message: SUBMISSIONS_COPY.submissionDeleted, region: "site" });
-    router.push(`/sites/${siteId}/submissions`);
+    router.push(siteClientsPath(siteId));
     router.refresh();
   }
 
@@ -202,70 +208,59 @@ export function SubmissionDetail({
     </div>
   );
 
-  const actionsPhone = (
+  const mobileStickyActions = (
     <>
-      <div className="flex flex-col gap-2 min-[900px]:hidden">
-        <Button
-          type="button"
-          variant="secondary"
-          size="touch"
-          className="w-full"
-          disabled={!siteLive}
-          onClick={() => setSendLinkOpen(true)}
-        >
-          {SUBMISSIONS_COPY.sendClientLink}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="touch"
-          className="w-full"
-          disabled={!siteLive}
-          onClick={() => void onTurnIntoRoom()}
-        >
-          {ROOM_COPY.turnIntoRoom}
-        </Button>
-        <Button
-          type="button"
-          size="touch"
-          className="w-full"
-          href={mailtoHref()}
-          onClick={onReplyEmail}
-        >
-          {SUBMISSIONS_COPY.replyByEmail}
-        </Button>
-        <button
-          type="button"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-control border border-line bg-bg text-base font-medium text-ink"
-          onClick={() => setMenuOpen(true)}
-        >
-          <Icon name="ellipsis" size={16} className="mr-2" />
-          More
-        </button>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg px-6 py-4 min-[900px]:hidden">
+        <div className="mx-auto flex max-w-[880px] flex-col gap-2">
+          <Button
+            type="button"
+            size="touch"
+            className="w-full"
+            href={mailtoHref()}
+            icon={<Icon name="mail" size={16} aria-hidden />}
+            onClick={onReplyEmail}
+          >
+            {SUBMISSIONS_COPY.replyByEmail}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="touch"
+            className="w-full border-destructive/30 text-destructive"
+            icon={<Icon name="trash" size={16} aria-hidden />}
+            onClick={() => setDeleteSheetOpen(true)}
+          >
+            {SUBMISSIONS_COPY.delete}
+          </Button>
+        </div>
       </div>
       <Sheet
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        title={submission.name}
+        open={deleteSheetOpen}
+        onClose={() => setDeleteSheetOpen(false)}
+        title={SUBMISSIONS_COPY.deleteTitle}
+        meta={SUBMISSIONS_COPY.deleteBody}
       >
-        <ul className="mt-2 -mx-2">
-          {menuItems.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`flex min-h-11 w-full items-center px-2 text-left text-base leading-6 ${
-                  item.destructive ? "text-destructive" : "text-ink"
-                }`}
-                onClick={() => {
-                  setMenuOpen(false);
-                  item.onSelect();
-                }}
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 flex flex-col gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="touch"
+            className="w-full"
+            onClick={() => setDeleteSheetOpen(false)}
+          >
+            {SITES_COPY.cancel}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="touch"
+            className="w-full"
+            loading={busy}
+            onClick={() => void confirmDelete()}
+          >
+            {SUBMISSIONS_COPY.delete}
+          </Button>
+        </div>
       </Sheet>
     </>
   );
@@ -273,10 +268,17 @@ export function SubmissionDetail({
   return (
     <PageColumn className="max-w-[880px]">
       <SiteBreadcrumbTail label={submission.name} />
-      <article className="max-w-[640px]">
+      <Link
+        href={siteClientsPath(siteId)}
+        className="mb-2 inline-flex min-h-11 items-center gap-0.5 text-base leading-6 text-ink min-[900px]:hidden"
+      >
+        <Icon name="chevron-left" size={20} aria-hidden />
+        {SUBMISSIONS_COPY.backToSubmissions}
+      </Link>
+      <article className={cn("max-w-[640px] pb-28 min-[900px]:pb-0")}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.015em] text-ink">
+            <h1 className="text-2xl leading-8 font-medium tracking-[-0.015em] text-ink min-[900px]:font-semibold">
               {submission.name}
             </h1>
             <p className="mt-1 text-sm leading-5 text-ink-3">
@@ -291,7 +293,7 @@ export function SubmissionDetail({
                       {index > 0 ? " · " : null}
                       {viaLinkId && viaText && part === viaText ? (
                         <Link
-                          href={`/sites/${siteId}/rooms/${viaLinkId}`}
+                          href={siteClientRoomPath(siteId, viaLinkId)}
                           className="text-ink-2 underline underline-offset-[3px] decoration-ink-3"
                         >
                           {part}
@@ -314,15 +316,13 @@ export function SubmissionDetail({
           </p>
         ) : null}
 
-        <div className="mt-6 min-[900px]:hidden">{actionsPhone}</div>
-
-        <div className="my-8 border-t border-line" />
+        <div className="my-6 border-t border-line min-[900px]:my-8" />
 
         <section aria-labelledby="submission-message">
           <h2 id="submission-message" className="sr-only">
             {SUBMISSIONS_COPY.message}
           </h2>
-          <p className="text-base leading-6 whitespace-pre-line text-ink">
+          <p className="text-base leading-[26px] whitespace-pre-line text-ink min-[900px]:leading-6">
             {submission.message}
           </p>
         </section>
@@ -386,6 +386,7 @@ export function SubmissionDetail({
         />
 
       </article>
+      {mobileStickyActions}
       <ClientLinkFormDialog
         open={sendLinkOpen}
         onClose={() => setSendLinkOpen(false)}

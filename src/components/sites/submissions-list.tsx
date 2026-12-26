@@ -7,6 +7,7 @@ import { LocalDate } from "@/components/home/local-date";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { submissionMetaLine } from "@/lib/forms/submission-meta";
+import { siteClientEnquiryPath, siteClientFormPath } from "@/lib/sites/client-routes";
 import { SUBMISSIONS_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export function SubmissionsList({
   }
 
   function rowHref(id: string) {
-    return `/sites/${siteId}/submissions/${id}`;
+    return siteClientEnquiryPath(siteId, id);
   }
 
   return (
@@ -150,41 +151,29 @@ export function SubmissionsList({
 
       <ul className="max-w-[944px] border-t border-line min-[900px]:hidden">
         {rows.map((row) => {
-          const meta = metaFor(row, linkNames);
           const unread = !row.read_at;
           return (
             <li key={row.id}>
               <Link
                 href={rowHref(row.id)}
-                className="flex min-h-16 items-start gap-3 border-b border-line py-3 pr-1 hover:bg-fill-hover"
+                className="flex min-h-11 items-start gap-2 border-b border-line py-3 hover:bg-fill-hover"
               >
                 <span className="mt-2">
                   <UnreadDot unread={unread} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base leading-6 font-medium text-ink">
-                    {row.name}
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-base leading-6 font-medium text-ink">
+                      {row.name}
+                    </span>
+                    <span className="shrink-0 text-sm leading-5 text-ink-3 tabular-nums">
+                      <LocalDate iso={row.created_at} format="day-month" />
+                    </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs leading-4 text-ink-3">
-                    {row.email}
-                  </span>
-                  <span className="mt-0.5 block truncate text-sm leading-5 text-ink-3">
+                  <span className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-3">
                     {previewMessage(row.message)}
                   </span>
-                  {meta ? (
-                    <span className="mt-0.5 block truncate text-[13px] leading-5 text-ink-3">
-                      {meta}
-                    </span>
-                  ) : null}
                 </span>
-                <span className="mt-1 shrink-0 text-sm leading-5 text-ink-3 tabular-nums">
-                  <LocalDate iso={row.created_at} format="day-month" />
-                </span>
-                <Icon
-                  name="chevron-right"
-                  size={16}
-                  className="mt-2 shrink-0 text-ink-3"
-                />
               </Link>
             </li>
           );
@@ -215,7 +204,7 @@ export function SubmissionsList({
           variant="secondary"
           size="touch"
           className="w-full"
-          href={`/sites/${siteId}/settings/contact-form`}
+          href={siteClientFormPath(siteId)}
         >
           {SUBMISSIONS_COPY.formSettings}
         </Button>

@@ -20,9 +20,11 @@ import { CopyField } from "@/components/ui/copy-field";
 import { useToast } from "@/components/ui/toast";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import type { ClientRoomWorkspace } from "@/lib/client-rooms/types";
-import { ROOM_COPY } from "@/lib/sites/copy";
+import { ROOM_COPY, SUBMISSIONS_COPY } from "@/lib/sites/copy";
 import { ProRoomMessages } from "@/components/sites/pro-room-messages";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
+import { siteClientsPath } from "@/lib/sites/client-routes";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export function ProRoomWorkspace({
@@ -87,7 +89,14 @@ export function ProRoomWorkspace({
   return (
     <>
       <SiteBreadcrumbTail label={link.name} />
-      <div className="grid max-w-[1200px] gap-10 min-[1100px]:grid-cols-[minmax(0,1fr)_280px]">
+      <Link
+        href={siteClientsPath(siteId)}
+        className="mb-2 inline-flex min-h-11 items-center gap-0.5 text-base leading-6 text-ink min-[900px]:hidden"
+      >
+        <Icon name="chevron-left" size={20} aria-hidden />
+        {SUBMISSIONS_COPY.backToSubmissions}
+      </Link>
+      <div className="grid max-w-[1200px] gap-10 min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-10">
           <header className="space-y-2">
             <h1 className="text-xl font-medium leading-7 text-ink">

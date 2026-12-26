@@ -23,7 +23,7 @@ export function StatsPanel({
 
   return (
     <div className="space-y-10">
-      <div className="flex flex-wrap gap-16">
+      <div className="flex flex-wrap gap-12 min-[900px]:gap-16">
         <Kpi label={AREA_COPY.statsVisits} value={visitTotal} />
         <Kpi label={AREA_COPY.statsSubmissions} value={submissionTotal} />
       </div>
@@ -49,13 +49,20 @@ function Card({
   return (
     <div>
       <div
-        className="flex items-end gap-3 border-b border-line pb-2 pt-4 min-[600px]:gap-4"
+        className="flex items-end gap-2 border-b border-line pb-2 pt-4 min-[600px]:gap-3 min-[900px]:gap-4"
         role="img"
         aria-label={ariaSummary}
       >
         {days.map((day) => {
           const heightPct = day.views === 0 ? 0 : (day.views / max) * 100;
-          const barHeight = Math.max(4, Math.round((heightPct / 100) * 160));
+          const barHeightMobile = Math.max(
+            4,
+            Math.round((heightPct / 100) * 200),
+          );
+          const barHeightDesktop = Math.max(
+            4,
+            Math.round((heightPct / 100) * 160),
+          );
           return (
             <div
               key={day.key}
@@ -64,20 +71,27 @@ function Card({
               <span className="mb-2 text-xs leading-4 text-ink-3 tabular">
                 {day.views > 0 ? day.views.toLocaleString("en-GB") : ""}
               </span>
-              <div
-                className="flex w-full max-w-[72px] flex-col justify-end"
-                style={{ height: 160 }}
-              >
+              <div className="flex h-[200px] w-full max-w-6 flex-col justify-end min-[900px]:h-[160px] min-[900px]:max-w-[72px]">
                 <div
-                  className="w-full rounded-t-[2px]"
+                  className="w-full rounded-t-[2px] min-[900px]:hidden"
                   style={{
-                    height: barHeight,
+                    height: barHeightMobile,
+                    backgroundColor: day.isToday ? "#A3A3A3" : "#0A0A0A",
+                  }}
+                />
+                <div
+                  className="hidden w-full rounded-t-[2px] min-[900px]:block"
+                  style={{
+                    height: barHeightDesktop,
                     backgroundColor: day.isToday ? "#A3A3A3" : "#0A0A0A",
                   }}
                 />
               </div>
               <span className="mt-2 text-xs leading-4 text-ink-3">
-                {day.label}
+                <span className="min-[900px]:hidden">
+                  {day.label.split(" ")[0]}
+                </span>
+                <span className="hidden min-[900px]:inline">{day.label}</span>
               </span>
             </div>
           );

@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 
 const titleClass = (size: "desktop" | "mobile" | "responsive") =>
   cn(
-    "font-semibold tracking-[-0.015em] text-ink",
-    size === "mobile" && "text-[32px] leading-10",
-    size === "desktop" && "text-2xl leading-8",
+    "tracking-[-0.015em] text-ink",
+    size === "mobile" && "text-[32px] leading-10 font-medium",
+    size === "desktop" && "text-2xl leading-8 font-semibold",
     size === "responsive" &&
-      "mt-2 text-[32px] leading-10 min-[900px]:mt-0 min-[900px]:text-2xl min-[900px]:leading-8",
+      "text-[32px] leading-10 font-medium min-[900px]:mt-0 min-[900px]:text-2xl min-[900px]:leading-8 min-[900px]:font-semibold",
   );
 
 const leadClass = (responsive: boolean) =>
@@ -37,28 +37,30 @@ export function PageHead({
     return (
       <div
         className={cn(
-          "mb-4 flex flex-col gap-4 min-[900px]:mb-8 min-[900px]:grid min-[900px]:grid-cols-[1fr_auto] min-[900px]:gap-x-4 min-[900px]:gap-y-1",
+          "mb-6 flex flex-col gap-4 min-[900px]:mb-8 min-[900px]:grid min-[900px]:grid-cols-[1fr_auto] min-[900px]:gap-x-4 min-[900px]:gap-y-1",
           className,
         )}
       >
-        <h1
-          className={cn(
-            titleClass("responsive"),
-            "min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1",
-          )}
-        >
-          {title}
-        </h1>
-        {action ? (
-          <div
+        <div className="flex min-w-0 items-start justify-between gap-3 min-[900px]:contents">
+          <h1
             className={cn(
-              actionWrapClass,
-              "w-full min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:w-auto min-[900px]:justify-self-end",
+              titleClass("responsive"),
+              "min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1",
             )}
           >
-            {action}
-          </div>
-        ) : null}
+            {title}
+          </h1>
+          {action ? (
+            <div
+              className={cn(
+                actionWrapClass,
+                "shrink-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:w-auto min-[900px]:justify-self-end",
+              )}
+            >
+              {action}
+            </div>
+          ) : null}
+        </div>
         {lead ? (
           <p
             className={cn(
