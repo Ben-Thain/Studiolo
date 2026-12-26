@@ -40,7 +40,6 @@ export function PitchView({
 
   const hasIncluded = Boolean(link.proposal_summary?.trim());
   const hasFee = Boolean(link.price_text?.trim());
-  const hasReference = Boolean(link.reference_notes?.trim());
 
   return (
     <div className="space-y-8">
@@ -72,17 +71,6 @@ export function PitchView({
               </p>
             </div>
           ) : null}
-        </section>
-      ) : null}
-
-      {hasReference ? (
-        <section className="space-y-2">
-          <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
-            {ROOM_COPY.referenceNotes}
-          </h2>
-          <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#525252]">
-            {link.reference_notes}
-          </p>
         </section>
       ) : null}
 

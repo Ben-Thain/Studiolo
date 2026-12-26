@@ -56,3 +56,16 @@ export function shouldFocusCanvasItemOnPointerDown(activeElement: Element | null
   if (activeElement.closest("[contenteditable='true']")) return false;
   return true;
 }
+
+/** Prevent default pointerdown so focus stays in Ask when selecting a block. */
+export function shouldPreventCanvasFocusSteal(
+  activeElement: Element | null,
+  eventTarget: EventTarget | null,
+): boolean {
+  if (shouldFocusCanvasItemOnPointerDown(activeElement)) return false;
+  const el = eventTarget instanceof HTMLElement ? eventTarget : null;
+  if (el?.closest("textarea, input, button, [contenteditable='true']")) {
+    return false;
+  }
+  return true;
+}

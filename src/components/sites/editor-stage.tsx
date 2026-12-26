@@ -32,7 +32,10 @@ import { Icon } from "@/components/ui/icons";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { lineHeightForSizeStep } from "@/lib/editor/typography";
 import type { EditorDoc, EditorElement } from "@/editor/types";
-import { shouldFocusCanvasItemOnPointerDown } from "@/lib/editor/ask-selection";
+import {
+  shouldFocusCanvasItemOnPointerDown,
+  shouldPreventCanvasFocusSteal,
+} from "@/lib/editor/ask-selection";
 import { cn } from "@/lib/utils";
 
 const MOBILE_WIDTH = 393;
@@ -1051,6 +1054,14 @@ function CanvasItem({
       event.stopPropagation();
       onShiftMentionPick(element.id);
       return;
+    }
+    if (
+      shouldPreventCanvasFocusSteal(
+        typeof document !== "undefined" ? document.activeElement : null,
+        event.target,
+      )
+    ) {
+      event.preventDefault();
     }
     onSelect();
     moveOrigin.current = {

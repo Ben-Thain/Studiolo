@@ -14,7 +14,7 @@ beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = () => undefined;
   HTMLElement.prototype.releasePointerCapture = () => undefined;
 });
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { EditorStage } from "@/components/sites/editor-stage";
 import { AskBar } from "@/components/sites/ask/ask-bar";
@@ -169,16 +169,26 @@ describe("editor canvas click while Ask dock is open", () => {
     expect(firstNode).toBeTruthy();
     expect(secondNode).toBeTruthy();
 
+    const firstPointerDown = createEvent.pointerDown(firstNode, {
+      button: 0,
+      pointerId: 1,
+    });
     await act(async () => {
-      fireEvent.pointerDown(firstNode, { button: 0, pointerId: 1 });
+      fireEvent(firstNode, firstPointerDown);
       fireEvent.pointerUp(firstNode, { button: 0, pointerId: 1 });
     });
+    expect(firstPointerDown.defaultPrevented).toBe(true);
     expect(screen.getByTestId("selected").textContent).toBe(first);
 
+    const secondPointerDown = createEvent.pointerDown(secondNode, {
+      button: 0,
+      pointerId: 2,
+    });
     await act(async () => {
-      fireEvent.pointerDown(secondNode, { button: 0, pointerId: 2 });
+      fireEvent(secondNode, secondPointerDown);
       fireEvent.pointerUp(secondNode, { button: 0, pointerId: 2 });
     });
+    expect(secondPointerDown.defaultPrevented).toBe(true);
     expect(screen.getByTestId("selected").textContent).toBe(second);
     expect(screen.getByTestId("scope").textContent).toBe(second);
     expect(screen.getByTestId("reticle").textContent).toBe("");

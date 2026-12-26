@@ -17,7 +17,12 @@ export function ClientRoomShell({
   slug: string;
   link: Pick<
     ClientRoomLinkRow,
-    "name" | "note" | "hold_text" | "hold_until" | "stage"
+    | "name"
+    | "note"
+    | "hold_text"
+    | "hold_until"
+    | "stage"
+    | "reference_notes"
   >;
   children: ReactNode;
   /** Pitch + live site stack: no full-page height or mid-page credit. */
@@ -38,6 +43,16 @@ export function ClientRoomShell({
       />
       <main className="mx-auto w-full max-w-[680px] px-5 py-8 sm:px-6">
         <ClientRoomStepper stage={link.stage} />
+        {link.reference_notes?.trim() ? (
+          <section className="mt-8 space-y-2 border-b border-black/[0.06] pb-8">
+            <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
+              {ROOM_COPY.referenceNotes}
+            </h2>
+            <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#525252]">
+              {link.reference_notes.trim()}
+            </p>
+          </section>
+        ) : null}
         <div className="mt-8">{children}</div>
       </main>
       {hasContentBelow ? (
