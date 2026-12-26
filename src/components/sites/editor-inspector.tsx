@@ -105,7 +105,7 @@ export function EditorInspector({
   return (
     <aside
       key={element.id}
-      className="hidden w-[288px] shrink-0 flex-col border-l border-line bg-bg motion-reduce:transition-none transition-[width] min-[900px]:flex"
+      className="studio-popover-enter hidden w-[288px] shrink-0 flex-col border-l border-line bg-bg motion-reduce:transition-none transition-[width] min-[900px]:flex"
     >
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <>

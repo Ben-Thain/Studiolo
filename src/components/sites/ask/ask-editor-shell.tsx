@@ -63,6 +63,8 @@ export type AskEditorShellProps = {
     beforeDoc: EditorDoc | null;
   }) => void;
   getDoc: () => EditorDoc;
+  onAskActivityChange?: (active: boolean) => void;
+  onComposerMentionHover?: (elementId: string | null) => void;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -127,6 +129,8 @@ export function AskEditorShell({
   shiftMentionHintActive,
   onCompareCanvas,
   getDoc,
+  onAskActivityChange,
+  onComposerMentionHover,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -151,6 +155,9 @@ export function AskEditorShell({
   const [thinkingRect, setThinkingRect] = useState<AskHandTarget>(null);
   const doneCapsuleInteractionRef = useRef(false);
   const [doneDismissScheduleKey, setDoneDismissScheduleKey] = useState(0);
+  const [doneDismissMs, setDoneDismissMs] = useState(5500);
+  const [doneInteractionActive, setDoneInteractionActive] = useState(false);
+  const [reverseUndoIds, setReverseUndoIds] = useState<string[]>([]);
   const preferShortDoneDismissRef = useRef(false);
 
   const attachments = useAskAttachments(siteId);
@@ -254,6 +261,7 @@ export function AskEditorShell({
 
   const onDoneCapsuleInteraction = useCallback((active: boolean) => {
     doneCapsuleInteractionRef.current = active;
+    setDoneInteractionActive(active);
     setDoneDismissScheduleKey((key) => key + 1);
   }, []);
 
@@ -271,6 +279,7 @@ export function AskEditorShell({
     }
 
     const delayMs = preferShortDoneDismissRef.current ? 3500 : 5500;
+    setDoneDismissMs(delayMs);
     const id = window.setTimeout(() => {
       dismissDone();
     }, delayMs);
@@ -320,9 +329,12 @@ export function AskEditorShell({
   }, [setCompareActive]);
 
   const stopRef = useRef(controller.stop);
-  stopRef.current = controller.stop;
   const endUndoGroupRef = useRef(endUndoGroup);
-  endUndoGroupRef.current = endUndoGroup;
+
+  useEffect(() => {
+    stopRef.current = controller.stop;
+    endUndoGroupRef.current = endUndoGroup;
+  }, [controller.stop, endUndoGroup]);
 
   useEffect(() => {
     return () => {
@@ -459,17 +471,26 @@ export function AskEditorShell({
 
   const handleDoneUndo = useCallback(() => {
     if (!canUndoLastGroup) return;
+    const flashIds = highlightIds.length ? [...highlightIds] : [];
+    if (flashIds.length) setReverseUndoIds(flashIds);
     setComparing(false);
     onCompareCanvas?.({ comparing: false, beforeDoc: null });
     setHighlightIds([]);
     undoLastGroup?.();
     dismissDone();
   }, [
+    highlightIds,
     canUndoLastGroup,
     dismissDone,
     onCompareCanvas,
     undoLastGroup,
   ]);
+
+  useEffect(() => {
+    onAskActivityChange?.(
+      controller.state === "sending" || controller.state === "streaming",
+    );
+  }, [controller.state, onAskActivityChange]);
 
   const handleSelectOption = useCallback(
     (option: string) => {
@@ -501,6 +522,7 @@ export function AskEditorShell({
       <AskCompletionHighlights
         elementIds={highlightIds}
         previewUndoIds={undoPreview ? highlightIds : []}
+        reverseUndoIds={reverseUndoIds}
         reducedMotion={reducedMotion}
       />
       <AskMotionPlayer
@@ -549,6 +571,10 @@ export function AskEditorShell({
         onDismissDone={dismissDone}
         onDoneCapsuleInteraction={onDoneCapsuleInteraction}
         onUndoHoverChange={setUndoPreview}
+        doneDismissMs={doneDismissMs}
+        doneDismissPaused={comparing || doneInteractionActive}
+        doneDismissKey={doneDismissScheduleKey}
+        onComposerMentionHover={onComposerMentionHover}
       />
       <AskLimitDialog
         open={

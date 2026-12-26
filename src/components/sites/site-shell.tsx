@@ -327,7 +327,13 @@ function SiteShellLayout({
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="sticky top-0 z-20 hidden min-[900px]:block">
+          <div
+            className={cn(
+              "sticky top-0 z-20 hidden min-[900px]:block",
+              area === "editor" &&
+                "border-b border-black/[0.06] bg-white/90 backdrop-blur-md supports-[backdrop-filter]:bg-white/80",
+            )}
+          >
             <TopBar
               left={
                 area === "editor" ? (

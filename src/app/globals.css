@@ -360,3 +360,186 @@
     animation: none !important;
   }
 }
+
+/* Studio editor backdrop dot grid */
+.studio-dot-backdrop {
+  background-color: #f7f7f5;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(0, 0, 0, 0.045) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  transition: background-image 200ms ease;
+}
+
+.studio-dot-backdrop--intense {
+  background-image: radial-gradient(
+    circle at center,
+    rgba(0, 0, 0, 0.085) 1px,
+    transparent 1px
+  );
+}
+
+.studio-stage-frame {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 12px 32px -12px rgba(0, 0, 0, 0.06);
+}
+
+.studio-stage-shell {
+  transition:
+    max-width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-canvas-compare {
+  transition: opacity 180ms ease;
+}
+
+.studio-canvas-compare[data-compare-active] {
+  animation: studio-compare-in 180ms ease;
+}
+
+@keyframes studio-compare-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.studio-popover-enter {
+  animation: studio-popover-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.studio-save-arc {
+  animation: studio-save-spin 700ms linear infinite;
+}
+
+.studio-save-check path {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  animation: studio-check-draw 280ms ease-out forwards;
+}
+
+@keyframes studio-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes studio-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes studio-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes studio-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes studio-done-dismiss {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.studio-suggestion-enter {
+  animation: studio-suggestion-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.studio-mention-chip-enter {
+  animation: studio-mention-in 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes studio-suggestion-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes studio-mention-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.studio-paper-sheen-bar {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: translateX(-120%);
+  animation: studio-paper-sheen 450ms ease-out forwards;
+}
+
+@keyframes studio-paper-sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes studio-perimeter-reverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: var(--studio-perimeter, 120);
+  }
+}
+
+.studio-perimeter-reverse {
+  animation: studio-perimeter-reverse 400ms cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-stage-shell,
+  .studio-canvas-compare,
+  .studio-dot-backdrop {
+    transition: none !important;
+  }
+
+  .studio-popover-enter,
+  .studio-save-arc,
+  .studio-save-check path {
+    animation: none !important;
+  }
+}

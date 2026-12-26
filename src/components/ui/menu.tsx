@@ -268,6 +268,7 @@ export function Menu({
       className={cn(
         "z-40 min-w-[180px] rounded-pop border border-line bg-bg p-1 shadow-pop",
         inline && "w-max",
+        open && !inline && "studio-popover-enter",
         panelClassName,
       )}
     >

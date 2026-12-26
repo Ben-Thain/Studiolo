@@ -13,7 +13,12 @@ import {
   createEmptyComposer,
   isComposerEmpty,
 } from "@/lib/ask/composer";
+import type { EditorDoc } from "@/editor/types";
 import { cn } from "@/lib/utils";
+import {
+  mentionIconKind,
+  mentionIconMarkup,
+} from "./ask-mention-icon";
 
 const MENTION_LIGHT =
   "inline-flex items-center gap-0.5 rounded-md bg-[#F3F3F1] px-1.5 py-0.5 text-[13px] font-medium text-[#0A0A0A] ring-1 ring-black/[0.08] align-baseline mx-0.5";
@@ -32,6 +37,8 @@ type AskComposerFieldProps = {
   compactTypography?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  doc?: EditorDoc;
+  onComposerMentionHover?: (elementId: string | null) => void;
 };
 
 function mentionClass(theme: "light" | "obsidian") {
@@ -73,12 +80,19 @@ function parseEditorNode(root: HTMLElement): ComposerSegment[] {
 function segmentsToHtml(
   segments: ComposerSegment[],
   theme: "light" | "obsidian",
+  doc?: EditorDoc,
 ): string {
   const mention = mentionClass(theme);
+  const chipEnter =
+    theme === "light" ? " studio-mention-chip-enter" : "";
   return segments
     .map((part) => {
       if (part.type === "mention") {
-        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${mention}">@${part.label}</span>`;
+        const icon =
+          doc && theme === "light"
+            ? mentionIconMarkup(mentionIconKind(doc, part.elementId))
+            : "";
+        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${mention}${chipEnter}">${icon}<span>@${part.label}</span></span>`;
       }
       return part.value
         .replace(/&/g, "&amp;")
@@ -109,6 +123,8 @@ export const AskComposerField = forwardRef<
     compactTypography,
     onFocus,
     onBlur,
+    doc,
+    onComposerMentionHover,
   },
   forwardRef,
 ) {
@@ -119,13 +135,13 @@ export const AskComposerField = forwardRef<
   const syncFromSegments = useCallback(() => {
     const el = editorRef.current;
     if (!el) return;
-    const html = segmentsToHtml(segments, theme);
+    const html = segmentsToHtml(segments, theme, doc);
     if (html === lastHtml.current) return;
     syncingRef.current = true;
     lastHtml.current = html;
     el.innerHTML = html || "<br>";
     syncingRef.current = false;
-  }, [segments, theme]);
+  }, [segments, theme, doc]);
 
   useEffect(() => {
     syncFromSegments();
@@ -135,9 +151,9 @@ export const AskComposerField = forwardRef<
     const el = editorRef.current;
     if (!el || syncingRef.current) return;
     const parsed = parseEditorNode(el);
-    lastHtml.current = segmentsToHtml(parsed, theme);
+    lastHtml.current = segmentsToHtml(parsed, theme, doc);
     onChange(parsed);
-  }, [onChange, theme]);
+  }, [onChange, theme, doc]);
 
   const insertMention = useCallback(
     (elementId: string, label: string) => {
@@ -163,8 +179,12 @@ export const AskComposerField = forwardRef<
       span.contentEditable = "false";
       span.dataset.mentionId = elementId;
       span.dataset.mentionLabel = label;
-      span.className = mentionClass(theme);
-      span.textContent = `@${label}`;
+      span.className = `${mentionClass(theme)} studio-mention-chip-enter`;
+      if (doc && theme === "light") {
+        span.innerHTML = `${mentionIconMarkup(mentionIconKind(doc, elementId))}<span>@${label}</span>`;
+      } else {
+        span.textContent = `@${label}`;
+      }
       range.insertNode(span);
       const space = document.createTextNode(" ");
       range.setStartAfter(span);
@@ -175,7 +195,7 @@ export const AskComposerField = forwardRef<
       selection.addRange(range);
       emitChange();
     },
-    [disabled, emitChange, theme],
+    [disabled, doc, emitChange, theme],
   );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -236,6 +256,21 @@ export const AskComposerField = forwardRef<
         onKeyDown={handleKeyDown}
         onFocus={onFocus}
         onBlur={onBlur}
+        onMouseOver={(event) => {
+          const chip = (event.target as HTMLElement).closest(
+            "[data-mention-id]",
+          );
+          onComposerMentionHover?.(
+            chip instanceof HTMLElement
+              ? (chip.dataset.mentionId ?? null)
+              : null,
+          );
+        }}
+        onMouseLeave={(event) => {
+          const related = event.relatedTarget as Node | null;
+          if (related && event.currentTarget.contains(related)) return;
+          onComposerMentionHover?.(null);
+        }}
       />
     </div>
   );

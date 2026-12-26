@@ -27,6 +27,7 @@ import {
   type AskComposerFieldHandle,
 } from "./ask-composer-field";
 import { AskDoneCheck } from "./ask-done-check";
+import { StudioAperture } from "../studio-aperture";
 
 const AskAssetPicker = dynamic(
   () =>
@@ -80,21 +81,27 @@ export type AskBarProps = {
   onDismissDone?: () => void;
   onUndoHoverChange?: (hovering: boolean) => void;
   onDoneCapsuleInteraction?: (active: boolean) => void;
+  doneDismissMs?: number;
+  doneDismissPaused?: boolean;
+  doneDismissKey?: number;
+  onComposerMentionHover?: (elementId: string | null) => void;
 };
 
-function StudioSparkle() {
+function SuggestionIntentIcon({ suggestion }: { suggestion: string }) {
+  const warm = suggestion.toLowerCase().includes("tone");
+  const photo = suggestion.toLowerCase().includes("photo");
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 14 14"
-      aria-hidden
-      className="size-4 shrink-0 text-[#525252] transition-colors group-hover:text-[#0A0A0A] group-focus-within:text-[#0A0A0A]"
-    >
-      <path
-        d="M7 0.75 7.65 5.35 12.25 7 7.65 8.65 7 13.25 6.35 8.65 1.75 7 6.35 5.35Z"
-        fill="currentColor"
-      />
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="text-[#737373]">
+      {photo ? (
+        <>
+          <rect x="1.5" y="2.5" width="9" height="7" rx="1" fill="none" stroke="currentColor" strokeWidth="1.25" />
+          <path d="M2 7.5 4.5 5.5l1.5 1.5L8 4.5l2 2.5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+        </>
+      ) : warm ? (
+        <path d="M6 2v8M3.5 4.5h5M3.5 7.5h5" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+      ) : (
+        <path d="M3 6h6M6 3v6" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+      )}
     </svg>
   );
 }
@@ -155,6 +162,10 @@ export function AskBar({
   onDismissDone,
   onUndoHoverChange,
   onDoneCapsuleInteraction,
+  doneDismissMs = 5500,
+  doneDismissPaused = false,
+  doneDismissKey = 0,
+  onComposerMentionHover,
 }: AskBarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -239,7 +250,9 @@ export function AskBar({
         : "expanded";
 
   const morphTransition =
-    "transition-[max-width,border-radius,padding,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]";
+    "transition-[max-width,border-radius,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]";
+  const innerMorph =
+    "transition-[transform,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
 
   const composerPlaceholder =
     shellMode === "compact" ? ASK_COPY.placeholderCompact : placeholderFull;
@@ -267,6 +280,8 @@ export function AskBar({
       className={cn(shellMode === "compact" && "flex-1 min-w-0")}
       onFocus={() => setInputFocused(true)}
       onBlur={() => setInputFocused(false)}
+      onComposerMentionHover={onComposerMentionHover}
+      doc={doc}
     />
   );
 
@@ -303,15 +318,24 @@ export function AskBar({
               : "pointer-events-none max-h-0 overflow-hidden opacity-0",
           )}
         >
-          {ASK_COPY.suggestions.map((suggestion) => (
+          {ASK_COPY.suggestions.map((suggestion, index) => (
             <button
               key={suggestion}
               type="button"
-              className="shrink-0 rounded-full border border-black/[0.08] bg-white/92 px-3 py-1.5 text-[12.5px] font-normal text-[#404040] shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-all hover:border-black/[0.16] hover:text-[#0A0A0A]"
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/92 px-3 py-1.5 text-[12.5px] font-normal text-[#404040] shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-[transform,border-color,color] duration-150 hover:-translate-y-px hover:border-black/[0.16] hover:text-[#0A0A0A]",
+                !reducedMotion && "studio-suggestion-enter",
+              )}
+              style={
+                reducedMotion
+                  ? undefined
+                  : { animationDelay: `${index * 40}ms` }
+              }
               onClick={() =>
                 onSegmentsChange(applySuggestionText(segments, suggestion))
               }
             >
+              <SuggestionIntentIcon suggestion={suggestion} />
               {suggestion}
             </button>
           ))}
@@ -321,7 +345,7 @@ export function AskBar({
           aria-label={ASK_COPY.landmark}
           onSubmit={onSubmit}
           className={cn(
-            "w-full font-[family-name:var(--font-inter)] text-[#0A0A0A]",
+            "relative w-full overflow-hidden font-[family-name:var(--font-inter)] text-[#0A0A0A]",
             LIGHT_SURFACE,
             morphTransition,
             shellSizeClass,
@@ -329,8 +353,22 @@ export function AskBar({
           )}
         >
           {shellMode === "done" ? (
+            <>
+            <span
+              key={doneDismissKey}
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[1.5px] origin-left bg-[#0A0A0A]/25"
+              style={
+                reducedMotion
+                  ? { transform: "scaleX(0)" }
+                  : {
+                      animation: `studio-done-dismiss ${doneDismissMs}ms linear forwards`,
+                      animationPlayState: doneDismissPaused ? "paused" : "running",
+                    }
+              }
+            />
             <div
-              className="flex w-full flex-wrap items-center gap-2"
+              className={cn("flex w-full flex-wrap items-center gap-2", innerMorph)}
               role="status"
               onPointerEnter={() => onDoneCapsuleInteraction?.(true)}
               onPointerLeave={() => onDoneCapsuleInteraction?.(false)}
@@ -395,15 +433,10 @@ export function AskBar({
                 </button>
               ) : null}
             </div>
+            </>
           ) : shellMode === "working" ? (
-            <div className="flex items-center gap-2.5" role="status">
-              <span
-                className={cn(
-                  "size-2 shrink-0 rounded-full bg-[#0A0A0A]",
-                  !reducedMotion && "animate-pulse",
-                )}
-                aria-hidden
-              />
+            <div className={cn("flex items-center gap-2.5", innerMorph)} role="status">
+              <StudioAperture working reducedMotion={reducedMotion} />
               <span className="min-w-0 flex-1 truncate text-[13px] text-[#0A0A0A]">
                 {statusLine ?? ASK_COPY.statusUpdating}
               </span>
@@ -421,13 +454,16 @@ export function AskBar({
               ) : null}
             </div>
           ) : shellMode === "compact" ? (
-            <div className="group flex items-center gap-3">
-              <StudioSparkle />
+            <div className={cn("group flex translate-y-0 items-center gap-3", innerMorph)}>
+              <StudioAperture
+                active={inputFocused}
+                reducedMotion={reducedMotion}
+              />
               {composerField}
               {sendButton}
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className={cn("flex flex-col gap-2.5", innerMorph, "translate-y-0")}>
               {(showSelectionChip || attachments.length > 0) && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {showSelectionChip ? (

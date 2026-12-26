@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { cn } from "@/lib/utils";
 
 type SegmentedOption = {
@@ -34,6 +41,22 @@ export function Segmented({
 }: SegmentedProps) {
   const baseId = useId();
   const pending = useRef<string | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    if (!quiet) return;
+    const track = trackRef.current;
+    if (!track) return;
+    const selected = track.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!selected) return;
+    const trackRect = track.getBoundingClientRect();
+    const buttonRect = selected.getBoundingClientRect();
+    setThumb({
+      left: buttonRect.left - trackRect.left,
+      width: buttonRect.width,
+    });
+  }, [value, quiet, options]);
 
   useEffect(() => {
     if (!pending.current) return;
@@ -78,13 +101,14 @@ export function Segmented({
 
   return (
     <div
+      ref={quiet ? trackRef : undefined}
       role="radiogroup"
       aria-label={label}
       aria-disabled={isDisabled || undefined}
       data-force-state={forceState}
       onKeyDown={isDisabled ? undefined : onKey}
       className={cn(
-        "inline-flex items-center",
+        "relative inline-flex items-center",
         compact ? "h-[26px]" : "h-8",
         quiet
           ? "rounded-[8px] bg-black/[0.04] p-0.5"
@@ -93,6 +117,16 @@ export function Segmented({
             : "rounded-control border border-line bg-bg p-0.5",
       )}
     >
+      {quiet && thumb.width > 0 ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-0.5 top-0.5 rounded-[6px] bg-white shadow-[0_1px_2px_rgba(10,10,10,0.06)] transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          style={{
+            width: thumb.width,
+            transform: `translateX(${thumb.left}px)`,
+          }}
+        />
+      ) : null}
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -119,12 +153,13 @@ export function Segmented({
                     compact ? "h-[26px]" : bare ? "h-8" : "h-7",
                   ),
               isDisabled
-                ? "bg-transparent font-normal text-ink-4"
+                ? "relative z-[1] bg-transparent font-normal text-ink-4"
                 : selected
                   ? quiet
-                    ? "bg-white font-medium text-[#0A0A0A] shadow-[0_1px_2px_rgba(10,10,10,0.06)]"
+                    ? "relative z-[1] bg-transparent font-medium text-[#0A0A0A]"
                     : "bg-fill-selected font-medium text-ink"
                   : cn(
+                      quiet && "relative z-[1]",
                       quiet
                         ? "font-normal text-[#525252] hover:text-[#0A0A0A]"
                         : "font-normal text-ink-2 hover:bg-fill-hover",

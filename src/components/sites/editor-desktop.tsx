@@ -132,6 +132,62 @@ function statusCopy(status: SaveStatus): string {
   return "Saved";
 }
 
+function SaveStatusGlyph({
+  status,
+  reducedMotion,
+}: {
+  status: SaveStatus;
+  reducedMotion: boolean;
+}) {
+  if (status === "offline" || status === "error") return null;
+  if (status === "saving") {
+    return (
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 12 12"
+        aria-hidden
+        className={cn(
+          "shrink-0 text-[#737373]",
+          !reducedMotion && "studio-save-arc",
+        )}
+      >
+        <circle
+          cx="6"
+          cy="6"
+          r="4.25"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeDasharray="12 18"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      aria-hidden
+      className={cn(
+        "shrink-0 text-[#737373]",
+        !reducedMotion && "studio-save-check",
+      )}
+    >
+      <path
+        d="M2.75 6.25 5.1 8.5 9.25 3.75"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function elementsIn(doc: EditorDoc, sectionId: string): EditorElement[] {
   return doc.elements
     .filter((element) => element.sectionId === sectionId)
@@ -253,10 +309,16 @@ export function EditorDesktop({
     askCompareCanvas.comparing && askCompareCanvas.beforeDoc
       ? askCompareCanvas.beforeDoc
       : doc;
+
   const desktopStageRef = useRef<HTMLDivElement>(null);
   const askComposerRef = useRef<AskComposerFieldHandle>(null);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [mentionHoverId, setMentionHoverId] = useState<string | null>(null);
+  const [composerMentionHoverId, setComposerMentionHoverId] = useState<
+    string | null
+  >(null);
+  const [canvasDragActive, setCanvasDragActive] = useState(false);
+  const [askActivity, setAskActivity] = useState(false);
   const phone = usePhoneViewport();
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
@@ -988,7 +1050,8 @@ export function EditorDesktop({
       >
         <span className="text-[13px] font-medium leading-none">↷</span>
       </IconButton>
-      <span className="px-1 text-[12px] tabular-nums leading-4 text-[#737373]">
+      <span className="inline-flex items-center gap-1.5 px-1 text-[12px] tabular-nums leading-4 text-[#737373]">
+        <SaveStatusGlyph status={status} reducedMotion={reducedMotion} />
         {statusCopy(status)}
       </span>
       {status === "error" ? (
@@ -1074,6 +1137,8 @@ export function EditorDesktop({
               undoLastGroup={undoLastGroup}
               canUndoLastGroup={undoEnabled}
               onCompareCanvas={setAskCompareCanvas}
+              onAskActivityChange={setAskActivity}
+              onComposerMentionHover={setComposerMentionHoverId}
             />
           </div>
         ) : (
@@ -1324,11 +1389,17 @@ export function EditorDesktop({
       <div
         ref={desktopStageRef}
         className={cn(
-          "min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F6F6F5] px-8 py-6 pb-36",
+          "studio-dot-backdrop min-h-0 min-w-0 flex-1 overflow-y-auto px-8 py-6 pb-36",
+          (canvasDragActive || askActivity) && "studio-dot-backdrop--intense",
           askCompareCanvas.comparing && "pointer-events-none select-none",
         )}
         data-editor-canvas-scroll=""
       >
+        <div
+          key={askCompareCanvas.comparing ? "compare" : "live"}
+          data-compare-active={askCompareCanvas.comparing ? "" : undefined}
+          className="studio-canvas-compare mx-auto w-full"
+        >
         <EditorStage
           doc={canvasDoc}
           pageId={pageId}
@@ -1338,6 +1409,8 @@ export function EditorDesktop({
           selectedId={selectedId}
           editingId={editingId}
           focusedId={focusedId}
+          showCompareOriginalPill={askCompareCanvas.comparing}
+          onDragActiveChange={setCanvasDragActive}
           onSelect={setSelectedId}
           onFocus={setFocusedId}
           onEdit={setEditingId}
@@ -1403,9 +1476,11 @@ export function EditorDesktop({
           }
           shiftMentionMode={!phone && shiftHeld}
           mentionHoverId={mentionHoverId}
+          composerMentionHoverId={composerMentionHoverId}
           onMentionHover={setMentionHoverId}
           onShiftMentionPick={handleShiftMentionPick}
         />
+        </div>
         {uploadError ? (
           <p className="mt-3 text-sm text-error">
             {uploadError}{" "}
@@ -1471,6 +1546,8 @@ export function EditorDesktop({
               composerRef={askComposerRef}
               shiftMentionHintActive={shiftHeld}
               onCompareCanvas={setAskCompareCanvas}
+              onAskActivityChange={setAskActivity}
+              onComposerMentionHover={setComposerMentionHoverId}
             />
           </div>
         </div>

@@ -25,8 +25,8 @@ export function createSpringBox(
   cancel: () => void;
   read: () => SpringBox;
 } {
-  const k = options?.k ?? 300;
-  const c = options?.c ?? 32;
+  const k = options?.k ?? 280;
+  const c = options?.c ?? 34;
   const settle = options?.settle ?? 0.5;
 
   const value: SpringBox = { ...initial };
