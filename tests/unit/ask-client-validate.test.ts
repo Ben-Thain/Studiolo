@@ -9,7 +9,7 @@ import {
 
 describe("ask client validate (riverton)", () => {
   it("accepts the stub shorter line on the first text element", () => {
-    const page = toAskPage(rivertonHomeDoc, RIVERTON_HOME, "desktop", null);
+    const page = toAskPage(rivertonHomeDoc, RIVERTON_HOME, "desktop", []);
     const text = page.elements.find((e) => e.type === "text" && !e.locked);
     expect(text).toBeTruthy();
     const action = {

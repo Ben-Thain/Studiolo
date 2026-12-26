@@ -18,6 +18,7 @@ import { buildDocAssetAliases } from "@/lib/ask/assets";
 import { AskJsonlParser } from "@/lib/ask/parse";
 import { buildAskSystemPrompt } from "@/lib/ask/system-prompt";
 import { selectAskProvider } from "@/lib/ask/stub";
+import { prepareAskPhoto } from "@/lib/ask/photos";
 import { toAskPage } from "@/lib/ask/page-view";
 import {
   sseAction,
@@ -169,8 +170,7 @@ export async function POST(request: Request) {
     return errorResponse(404, "badRequest", leftBefore);
   }
 
-  const selection =
-    body.selection.length > 0 ? { elementId: body.selection[0]! } : null;
+  const selectionIds = body.selection.slice(0, 3);
 
   // TODO(pre-launch): remove testingOverride before public launch
   const skipDailyLimit = skipAskDailyLimitForTesting(body.testingOverride);
@@ -186,7 +186,12 @@ export async function POST(request: Request) {
       reserved = true;
     }
 
-    const page = toAskPage(doc, body.pageId, body.view as AskView, selection);
+    const page = toAskPage(
+      doc,
+      body.pageId,
+      body.view as AskView,
+      selectionIds,
+    );
     const aliases = buildDocAssetAliases(doc, body.pageId);
     const attachmentAssetIds = new Map(
       body.attachments.map((row) => [row.ref, row.assetId]),
@@ -194,12 +199,51 @@ export async function POST(request: Request) {
 
     const attachments: AskAttachment[] = [];
     for (const row of body.attachments) {
-      attachments.push({
-        alias: row.ref,
-        assetId: row.assetId,
-        mime: "image/jpeg",
-        base64: "",
-      });
+      const asset = doc.assets?.[row.assetId];
+      if (!asset?.path) {
+        if (reserved) {
+          try {
+            await askUsageRefund(user.id);
+          } catch {
+            // ignore
+          }
+        }
+        return errorResponse(400, "badRequest", leftBefore);
+      }
+      if (process.env.E2E_STACK === "1") {
+        attachments.push({
+          alias: row.ref,
+          assetId: row.assetId,
+          mime: "image/jpeg",
+          base64: "",
+        });
+        continue;
+      }
+      try {
+        const downloaded = await admin.storage
+          .from("site-assets")
+          .download(asset.path);
+        if (downloaded.error || !downloaded.data) {
+          throw downloaded.error ?? new Error("download_failed");
+        }
+        const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
+        const prepared = await prepareAskPhoto(bytes, asset.mime ?? null);
+        attachments.push({
+          alias: row.ref,
+          assetId: row.assetId,
+          mime: prepared.mime,
+          base64: prepared.base64,
+        });
+      } catch {
+        if (reserved) {
+          try {
+            await askUsageRefund(user.id);
+          } catch {
+            // ignore
+          }
+        }
+        return errorResponse(400, "badRequest", leftBefore);
+      }
     }
 
     const validateCtx = {
@@ -212,8 +256,15 @@ export async function POST(request: Request) {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        const send = (chunk: string) =>
-          controller.enqueue(encoder.encode(chunk));
+        let streamClosed = false;
+        const send = (chunk: string) => {
+          if (streamClosed) return;
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            streamClosed = true;
+          }
+        };
         let applied = 0;
         let skipped = 0;
         let shouldRefund = false;
@@ -232,7 +283,12 @@ export async function POST(request: Request) {
           console.info(
             `ask ok ${ms}ms applied=${applied} skipped=${skipped} model=${ASK_MODEL}`,
           );
-          controller.close();
+          streamClosed = true;
+          try {
+            controller.close();
+          } catch {
+            // ignore
+          }
         };
 
         try {
@@ -322,7 +378,6 @@ export async function POST(request: Request) {
           console.info(
             `ask provider ${ms}ms applied=${applied} skipped=${skipped} model=${ASK_MODEL}`,
           );
-          send(sseError("provider", await leftFor(user.id)));
           if (applied === 0 && reserved) {
             try {
               await askUsageRefund(user.id);
@@ -330,14 +385,21 @@ export async function POST(request: Request) {
               // ignore
             }
           }
+          const left = await leftFor(user.id);
+          send(sseError("provider", left));
           send(
             sseDone({
               applied,
               skipped,
-              left: await leftFor(user.id),
+              left,
             }),
           );
-          controller.close();
+          streamClosed = true;
+          try {
+            controller.close();
+          } catch {
+            // ignore
+          }
         }
       },
     });
@@ -351,6 +413,7 @@ export async function POST(request: Request) {
         // ignore
       }
     }
-    return errorResponse(500, "provider", await leftFor(user.id));
+    const leftAfterRefund = await leftFor(user.id);
+    return errorResponse(500, "provider", leftAfterRefund);
   }
 }

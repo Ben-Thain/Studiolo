@@ -255,7 +255,6 @@ export function AskEditorShell({
     setMotionQueue([]);
     restoreDraftRef.current = segments;
     setSegments(createEmptyComposer());
-    attachments.clear();
     const selectionIds =
       mentionIds.length > 0
         ? mentionIds
@@ -264,7 +263,6 @@ export function AskEditorShell({
           : [];
     runSend(text, selectionIds);
   }, [
-    attachments,
     controller.limit,
     controller.used,
     runSend,
@@ -369,7 +367,16 @@ export function AskEditorShell({
           setMotionQueue([]);
           restoreDraftRef.current = payload;
           setSegments(createEmptyComposer());
-          runSend(retryText, ids.length ? ids : selection ? [selection] : []);
+          void controller.send({
+            siteId,
+            pageId,
+            view,
+            selection: ids.length ? ids : selection ? [selection] : [],
+            request: retryText,
+            attachments: attachments.attachmentPayload,
+            previous: controller.buildPrevious(),
+            testingOverride: true,
+          });
         }}
       />
     </>

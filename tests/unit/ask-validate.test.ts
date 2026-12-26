@@ -7,7 +7,7 @@ import { validateParsedAction } from "@/lib/ask/validate";
 describe("validateParsedAction", () => {
   it("drops edits that target locked header items", () => {
     const pageId = rivertonHomeDoc.pages[0]!.id;
-    const page = toAskPage(rivertonHomeDoc, pageId, "desktop", null);
+    const page = toAskPage(rivertonHomeDoc, pageId, "desktop", []);
     const headerEl = page.elements.find((e) => e.locked);
     expect(headerEl).toBeTruthy();
     const ctx = {

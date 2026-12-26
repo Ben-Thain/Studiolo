@@ -88,20 +88,39 @@ function crashDraftKey(siteId: string): string {
 /** Synchronous copy of the pending draft. IndexedDB can lose a write if the tab closes first. */
 function writeCrashDraft(siteId: string, row: DraftRow): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(crashDraftKey(siteId), JSON.stringify(row));
+  try {
+    window.localStorage.setItem(crashDraftKey(siteId), JSON.stringify(row));
+  } catch {
+    // QuotaExceeded or private mode — non-fatal
+  }
 }
 
 function clearCrashDraft(siteId: string): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(crashDraftKey(siteId));
+  try {
+    window.localStorage.removeItem(crashDraftKey(siteId));
+  } catch {
+    // ignore
+  }
 }
 
 /** Copy a crash draft into IndexedDB so hydrateDraft can replay it. */
 export async function restoreCrashDraft(siteId: string): Promise<void> {
   if (typeof window === "undefined") return;
-  const raw = window.localStorage.getItem(crashDraftKey(siteId));
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(crashDraftKey(siteId));
+  } catch {
+    return;
+  }
   if (!raw) return;
-  const row = JSON.parse(raw) as DraftRow;
+  let row: DraftRow;
+  try {
+    row = JSON.parse(raw) as DraftRow;
+  } catch {
+    clearCrashDraft(siteId);
+    return;
+  }
   await writeDraftRow({ ...row, key: draftKey(siteId), siteId });
 }
 
@@ -109,6 +128,7 @@ export async function restoreCrashDraft(siteId: string): Promise<void> {
 export function createEditorPersist(args: {
   siteId: string;
   doc: EditorDoc;
+  onDocRebased?: (doc: EditorDoc) => void;
   onSessionExpired?: () => void;
   saveDraft?: (input: {
     siteId: string;
@@ -191,6 +211,7 @@ export function createEditorPersist(args: {
           if (staleRetries === 0) {
             doc = await fetchDoc(siteId);
             persister.setDoc(doc);
+            args.onDocRebased?.(doc);
             revision = doc.revision;
             persister.setRevision(revision);
             staleRetries += 1;

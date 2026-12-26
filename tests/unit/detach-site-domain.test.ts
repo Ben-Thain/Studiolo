@@ -10,10 +10,7 @@ describe("detachSiteDomain", () => {
   it("delegates to detachDomain", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { detachSiteDomain } = await import("@/lib/sites/hooks");
-    await detachSiteDomain("site-1", {
-      hostname: "example.com",
-      alias_hostname: "www.example.com",
-    });
+    await detachSiteDomain("site-1");
     expect(detachDomain).toHaveBeenCalledWith("site-1", "removed");
     expect(errorSpy).not.toHaveBeenCalled();
     errorSpy.mockRestore();

@@ -231,10 +231,17 @@ function rewriteToProtected(
 }
 
 /** App screens and APIs are not served on a tenant or custom host. */
+function tenantPublicApi(pathname: string): boolean {
+  if (pathname === "/api/forms/submit") return true;
+  if (pathname.startsWith("/api/client-room/")) return true;
+  return false;
+}
+
 export function blockedOnTenantHost(pathname: string): boolean {
   if (pathname.startsWith("/api/assets/")) return false;
   if (pathname.startsWith("/api/gate")) return false;
   if (pathname.startsWith("/api/views")) return false;
+  if (tenantPublicApi(pathname)) return false;
   if (pathname.startsWith("/api/")) return true;
   if (pathname === "/") return false;
   return isAppRoute(pathname);
@@ -289,7 +296,12 @@ export async function middleware(request: NextRequest) {
     return nextWithoutClientPath(request);
   }
 
-  if (pathname === "/api/gate" || pathname === "/api/views") {
+  if (
+    pathname === "/api/gate" ||
+    pathname === "/api/views" ||
+    pathname === "/api/forms/submit" ||
+    pathname.startsWith("/api/client-room/")
+  ) {
     return nextWithoutClientPath(request);
   }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -154,6 +153,10 @@ export function EditorDesktop({
     const handle = createEditorPersist({
       siteId,
       doc: initialDoc,
+      onDocRebased: (next) => {
+        docRef.current = next;
+        setDoc(next);
+      },
       onSessionExpired: () => setReAuthOpen(true),
     });
     persistRef.current = handle;
@@ -913,12 +916,20 @@ export function EditorDesktop({
       <div ref={addTriggerRef} data-editor-add="">
         {addMenu}
       </div>
-      <Link
-        href={`/sites/${siteId}/preview/${pageId}?layout=${layout}`}
+      <button
+        type="button"
         className={ghostControl}
+        onClick={() => {
+          void (async () => {
+            await persistRef.current?.flush();
+            router.push(
+              `/sites/${siteId}/preview/${pageId}?layout=${layout}`,
+            );
+          })();
+        }}
       >
         Preview
-      </Link>
+      </button>
     </div>
   );
 
@@ -1284,7 +1295,7 @@ export function EditorDesktop({
           onMoveToSection={(elementId, sectionId, col, row) =>
             run({ type: "moveToSection", elementId, sectionId, col, row })
           }
-          shiftMentionMode={layout === "desktop" && shiftHeld}
+          shiftMentionMode={!phone && shiftHeld}
           mentionHoverId={mentionHoverId}
           onMentionHover={setMentionHoverId}
           onShiftMentionPick={handleShiftMentionPick}

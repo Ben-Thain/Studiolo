@@ -125,12 +125,12 @@ export async function invalidateSiteCaches(
 
 export async function detachSiteDomain(
   siteId: string,
-  _hosts?: { hostname: string; alias_hostname: string | null } | null,
+  options?: { rethrow?: boolean },
 ): Promise<void> {
-  void _hosts;
   try {
     await detachDomain(siteId, "removed");
   } catch (error) {
     console.error(`[sites] detachSiteDomain failed for ${siteId}`, error);
+    if (options?.rethrow) throw error;
   }
 }
