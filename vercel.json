@@ -2,5 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "outputDirectory": null,
-  "crons": [{ "path": "/api/cron/domains", "schedule": "0 6 * * *" }]
+  "crons": [
+    { "path": "/api/cron/domains", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/purge-sites", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/cleanup", "schedule": "30 3 * * *" }
+  ]
 }

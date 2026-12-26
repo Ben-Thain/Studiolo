@@ -380,18 +380,27 @@ test.describe("account", () => {
     expect(delta("HEAD /rest/v1/sites")).toBe(1);
   });
 
-  test("delete account is shown but not available yet", async ({ page }) => {
+  test("delete account opens the confirmation dialog", async ({ page }) => {
     await signInAs(page, SAM, "/account");
     await expect(
       page.getByText(
         "Removes all three sites, their images, submissions and domains. This can't be undone.",
       ),
     ).toBeVisible();
-    const button = page.getByRole("button", { name: "Delete account" });
-    await expect(button).toHaveAttribute("aria-disabled", "true");
-    await expect(button).toHaveAttribute("title", "Available soon");
-    await button.click({ force: true });
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Delete your account?",
+    });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Delete account" }),
+    ).toBeDisabled();
+    await dialog.getByRole("textbox").fill("wrong@example.com");
+    await expect(
+      dialog.getByRole("button", { name: "Delete account" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 
   test("sign out lands on / and guards apply again", async ({ page }) => {

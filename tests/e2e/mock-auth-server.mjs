@@ -831,6 +831,29 @@ createServer(async (req, res) => {
   if (path === "/auth/v1/logout" && req.method === "POST")
     return send(res, 204);
 
+  const adminUser = path.match(/^\/auth\/v1\/admin\/users\/([^/]+)$/);
+  if (adminUser && (req.method === "GET" || req.method === "DELETE")) {
+    const claims = bearer(req);
+    if (claims?.role !== "service_role") {
+      return authError(res, 403, "not_admin", "service role required");
+    }
+    const userId = adminUser[1];
+    const row = await pool.query(
+      "select id::text, email from auth.users where id = $1",
+      [userId],
+    );
+    if (!row.rows[0]) {
+      return authError(res, 404, "user_not_found", "user not found");
+    }
+    if (req.method === "GET") {
+      return send(res, 200, {
+        user: userJson(row.rows[0].id, row.rows[0].email),
+      });
+    }
+    await pool.query("delete from auth.users where id = $1", [userId]);
+    return send(res, 200, { user: { id: userId } });
+  }
+
   return authError(res, 404, "not_found", `mock has no ${req.method} ${path}`);
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`mock auth listening on http://127.0.0.1:${PORT}`);

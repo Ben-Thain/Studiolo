@@ -1,3 +1,3 @@
 # Uploads
 
-TODO(15): an object uploaded but never confirmed (for example the tab closed mid-upload) stays in storage forever. Prompt 15 owns the cleanup. Do not add a cron before then.
+Unconfirmed draft objects (for example when the browser tab closes mid-upload) are removed by the daily `/api/cron/cleanup` job once they are older than one hour and have no matching `assets` row.
