@@ -3,6 +3,7 @@
  */
 
 import type { DraftChanges } from "./schema";
+import { normalizeLegacyGridLayout } from "./normalize-layout";
 import type {
   EditorDoc,
   EditorElement,
@@ -78,7 +79,7 @@ type LayoutRow = NonNullable<
 >[number];
 
 export function layoutFromRow(row: LayoutRow): ElementLayout {
-  return {
+  return normalizeLegacyGridLayout({
     id: row.id,
     elementId: row.element_id,
     breakpoint: row.breakpoint,
@@ -89,7 +90,7 @@ export function layoutFromRow(row: LayoutRow): ElementLayout {
     hidden: row.hidden,
     placementSource: row.placement_source,
     z: row.z_index ?? 0,
-  };
+  });
 }
 
 /** Apply a changes payload onto a doc (create, update and delete). */

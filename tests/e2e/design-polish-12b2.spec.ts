@@ -45,6 +45,54 @@ test.describe("12b2 shell and editor flow", () => {
     );
   });
 
+  test("desktop page blocks span the artboard, not a 12-col strip", async ({
+    page,
+  }) => {
+    await signInAs(page, SAM);
+    await page.goto(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
+    await expect(page.locator("[data-editor-canvas]")).toBeVisible({
+      timeout: 30_000,
+    });
+    const blocks = await page.evaluate(() => {
+      const canvas = document.querySelector("[data-editor-canvas]");
+      const canvasRect = canvas?.getBoundingClientRect();
+      const heading = document.querySelector("[data-element='Heading']");
+      const hero = document.querySelector("[data-element='Hero image']");
+      const headingRect = heading?.getBoundingClientRect();
+      const heroRect = hero?.getBoundingClientRect();
+      return {
+        canvasWidth: canvasRect?.width ?? 0,
+        headingWidth: headingRect?.width ?? 0,
+        heroWidth: heroRect?.width ?? 0,
+        headingLeft: headingRect
+          ? headingRect.left - (canvasRect?.left ?? 0)
+          : 0,
+      };
+    });
+    expect(blocks.headingWidth).toBeGreaterThan(350);
+    expect(blocks.heroWidth).toBeGreaterThan(350);
+    expect(blocks.headingWidth / blocks.canvasWidth).toBeGreaterThan(0.35);
+    expect(blocks.headingLeft).toBeGreaterThan(8);
+  });
+
+  test("unified top bar is visible before anything is selected", async ({
+    page,
+  }) => {
+    await signInAs(page, SAM);
+    await page.goto(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
+    const bar = page.locator("[data-editor-toolbar-left]");
+    await expect(bar.getByRole("button", { name: "Home" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(bar.getByRole("radio", { name: "Desktop" })).toBeVisible();
+    const status = page.locator("[data-editor-status]");
+    await expect(status.getByText("Saved")).toBeVisible();
+    await expect(
+      status.getByRole("button", { name: "Add" }),
+    ).toBeVisible();
+    await expect(status.getByRole("link", { name: "Preview" })).toBeVisible();
+  });
+
   test("main and site titles share origin; logo and footer align", async ({
     page,
   }) => {

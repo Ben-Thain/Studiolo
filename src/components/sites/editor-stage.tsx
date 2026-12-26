@@ -168,7 +168,7 @@ export function EditorStage({
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(0.75);
   const [drag, setDrag] = useState<DragMode | null>(null);
   const dragRef = useRef<DragMode | null>(null);
   const liveRef = useRef<GridBox | null>(null);
@@ -199,13 +199,17 @@ export function EditorStage({
     }
     const measure = () => {
       const w = node.clientWidth;
-      if (w < 8) return;
+      if (w < 8) return false;
       setScale(Math.min(1, w / DESIGN_WIDTH));
+      return true;
     };
     const schedule = () => {
       requestAnimationFrame(() => {
-        measure();
-        requestAnimationFrame(measure);
+        if (!measure()) {
+          requestAnimationFrame(() => {
+            measure();
+          });
+        }
       });
     };
     schedule();

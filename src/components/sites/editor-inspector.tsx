@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -102,7 +103,10 @@ export function EditorInspector({
         : elementTypeLabel(element.type);
 
   return (
-    <aside className="hidden w-[288px] shrink-0 flex-col border-l border-line bg-bg motion-reduce:transition-none transition-[width] min-[900px]:flex">
+    <aside
+      key={element.id}
+      className="hidden w-[288px] shrink-0 flex-col border-l border-line bg-bg motion-reduce:transition-none transition-[width] min-[900px]:flex"
+    >
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <>
           <div className="flex items-baseline justify-between gap-2">
@@ -113,12 +117,15 @@ export function EditorInspector({
           </div>
           {element.type === "image" ? (
             <div className="mt-4">
-              <div className="mb-3 flex h-24 items-center justify-center overflow-hidden rounded-control bg-surface-2">
+              <div className="relative mb-3 flex h-24 items-center justify-center overflow-hidden rounded-control bg-surface-2">
                 {thumb ? (
-                  <img
+                  <Image
                     src={thumb}
                     alt=""
-                    className="h-full w-full object-cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                    sizes="288px"
                   />
                 ) : (
                   <span className="text-xs text-ink-2">{element.name}</span>
