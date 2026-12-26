@@ -272,7 +272,7 @@ function SiteShellLayout({
                     <span
                       className="text-xs text-ink-3 tabular"
                       aria-hidden
-                      title={`${unreadEnquiries} enquiries without a room`}
+                      title={`${unreadEnquiries} on Clients (enquiries or unread rooms)`}
                     >
                       {unreadEnquiries}
                     </span>
@@ -415,7 +415,7 @@ function SiteShellLayout({
                     <span
                       className="text-sm text-ink-3 tabular"
                       aria-hidden
-                      title={`${unreadEnquiries} enquiries without a room`}
+                      title={`${unreadEnquiries} on Clients (enquiries or unread rooms)`}
                     >
                       {unreadEnquiries}
                     </span>

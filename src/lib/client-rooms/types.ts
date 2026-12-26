@@ -1,11 +1,24 @@
 export type ClientRoomStage = "pitch" | "active" | "done";
 
 export type ClientRoomDeliverableStatus =
-  | "waiting"
-  | "approved"
-  | "changes_requested";
+  "waiting" | "approved" | "changes_requested";
 
 export type ClientRoomFileKind = "deliverable" | "shared" | "handover";
+
+export type ClientRoomMessageRow = {
+  id: string;
+  link_id: string;
+  author: "pro" | "client";
+  source: "app" | "email" | "page";
+  body: string;
+  sender_email: string | null;
+  email_message_id: string | null;
+  in_reply_to: string | null;
+  verified: boolean;
+  delivery_status: "sent" | "failed" | "received" | "not_sent";
+  created_at: string;
+  read_by_pro_at: string | null;
+};
 
 export type ClientRoomListRow = {
   id: string;
@@ -21,6 +34,8 @@ export type ClientRoomListRow = {
   done_at: string | null;
   created_at: string;
   updated_at: string;
+  unread_count?: number;
+  last_email_reply_at?: string | null;
 };
 
 export type ClientRoomTodoRow = {
@@ -92,6 +107,7 @@ export type ClientRoomLinkRow = {
   show_prices: boolean;
   services: { name: string; line?: string; price: number }[];
   pinned_label: string | null;
+  reply_code: string;
 };
 
 export type ClientRoomWorkspace = {
@@ -100,5 +116,6 @@ export type ClientRoomWorkspace = {
   deliverables: ClientRoomDeliverableRow[];
   files: ClientRoomFileRow[];
   testimonial: ClientRoomTestimonialRow | null;
+  messages: ClientRoomMessageRow[];
   url: string;
 };

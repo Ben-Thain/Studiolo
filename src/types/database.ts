@@ -589,12 +589,15 @@ export type Database = {
           submission_id: string | null;
           done_at: string | null;
           handover_downloaded_at: string | null;
+          reply_code: string;
+          messages_seen_at: string | null;
         };
         Insert: {
           id?: string;
           site_id: string;
           token: string;
           name: string;
+          reply_code?: string;
           note?: string | null;
           pinned_element_id?: string | null;
           pinned_label?: string | null;
@@ -622,6 +625,7 @@ export type Database = {
           submission_id?: string | null;
           done_at?: string | null;
           handover_downloaded_at?: string | null;
+          messages_seen_at?: string | null;
         };
         Update: {
           id?: string;
@@ -655,6 +659,8 @@ export type Database = {
           submission_id?: string | null;
           done_at?: string | null;
           handover_downloaded_at?: string | null;
+          reply_code?: string;
+          messages_seen_at?: string | null;
         };
         Relationships: [
           {
@@ -794,6 +800,59 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      client_room_messages: {
+        Row: {
+          id: string;
+          link_id: string;
+          author: string;
+          source: string;
+          body: string;
+          sender_email: string | null;
+          email_message_id: string | null;
+          in_reply_to: string | null;
+          verified: boolean;
+          delivery_status: string;
+          created_at: string;
+          read_by_pro_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          author: string;
+          source: string;
+          body: string;
+          sender_email?: string | null;
+          email_message_id?: string | null;
+          in_reply_to?: string | null;
+          verified?: boolean;
+          delivery_status?: string;
+          created_at?: string;
+          read_by_pro_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          author?: string;
+          source?: string;
+          body?: string;
+          sender_email?: string | null;
+          email_message_id?: string | null;
+          in_reply_to?: string | null;
+          verified?: boolean;
+          delivery_status?: string;
+          created_at?: string;
+          read_by_pro_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_room_messages_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: false;
+            referencedRelation: "client_links";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       client_link_opens: {
         Row: {

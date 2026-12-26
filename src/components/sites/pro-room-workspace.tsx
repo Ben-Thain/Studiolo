@@ -21,17 +21,20 @@ import { useToast } from "@/components/ui/toast";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import type { ClientRoomWorkspace } from "@/lib/client-rooms/types";
 import { ROOM_COPY } from "@/lib/sites/copy";
+import { ProRoomMessages } from "@/components/sites/pro-room-messages";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
 import { cn } from "@/lib/utils";
 
 export function ProRoomWorkspace({
   siteId,
   workspace,
+  emailConfigured,
 }: {
   siteId: string;
   workspace: ClientRoomWorkspace;
+  emailConfigured: boolean;
 }) {
-  const { link, todos, deliverables, files, url } = workspace;
+  const { link, todos, deliverables, files, messages, url } = workspace;
   const router = useRouter();
   const { toast } = useToast();
   const pill = roomStatusPill(link.stage, link.active);
@@ -82,222 +85,273 @@ export function ProRoomWorkspace({
   const current = deliverables.find((d) => d.is_current);
 
   return (
-  <>
-    <SiteBreadcrumbTail label={link.name} />
-    <div className="grid max-w-[1200px] gap-10 min-[1100px]:grid-cols-[minmax(0,1fr)_280px]">
-      <div className="min-w-0 space-y-10">
-        <header className="space-y-2">
-          <h1 className="text-xl font-medium leading-7 text-ink">{link.name}</h1>
-          <p className="inline-flex items-center gap-2 text-[13px] text-ink-2">
-            <span className={cn("size-2 rounded-full", pill.dotClass)} />
-            {pill.label}
-          </p>
-          <div
-            className="inline-flex max-w-full rounded-control border border-line bg-fill p-0.5"
-            role="group"
-            aria-label="Room stage"
-          >
-            {(["pitch", "active", "done"] as const).map((stage) => {
-              const label =
-                stage === "pitch"
-                  ? ROOM_COPY.stagePitch
-                  : stage === "active"
-                    ? ROOM_COPY.stageActive
-                    : ROOM_COPY.stageDone;
-              const selected = link.stage === stage;
-              return (
-                <button
-                  key={stage}
-                  type="button"
-                  disabled={busy}
-                  aria-current={selected ? "step" : undefined}
-                  className={cn(
-                    "min-h-8 rounded-control px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                    selected
-                      ? "bg-ink text-white shadow-sm"
-                      : "text-ink-2 hover:text-ink",
-                  )}
-                  onClick={() => void changeStage(stage)}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <CopyField label="Client link" value={url} />
-        </header>
-
-        <section className="space-y-4">
-          <SectionTitle title={ROOM_COPY.proposal} />
-          <Field label={ROOM_COPY.proposalSummary}>
-            <Textarea
-              value={proposal}
-              onChange={(e) => setProposal(e.target.value)}
-              rows={4}
-            />
-          </Field>
-          <Field label={ROOM_COPY.price}>
-            <Input value={priceText} onChange={(e) => setPriceText(e.target.value)} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={ROOM_COPY.paymentLink}>
-              <Input value={paymentUrl} onChange={(e) => setPaymentUrl(e.target.value)} />
-            </Field>
-            <Field label={ROOM_COPY.booking}>
-              <Input value={bookingUrl} onChange={(e) => setBookingUrl(e.target.value)} />
-            </Field>
-            <Field label={ROOM_COPY.phone}>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="tel:+44…" />
-            </Field>
-            <Field label={ROOM_COPY.whatsapp}>
-              <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="https://wa.me/…" />
-            </Field>
-          </div>
-          <Field label={ROOM_COPY.referenceNotes} hint={ROOM_COPY.referenceNotesHint}>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
-          </Field>
-          <Button type="button" size="sm" loading={busy} onClick={() => void savePitch()}>
-            Save changes
-          </Button>
-        </section>
-
-        {link.stage !== "pitch" ? (
-          <section className="space-y-3">
-            <SectionTitle title={ROOM_COPY.todos} />
-            <ul className="space-y-2">
-              {todos.map((todo) => (
-                <li key={todo.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={todo.done}
-                    onChange={(e) =>
-                      void toggleRoomTodo(siteId, link.id, todo.id, e.target.checked).then(
-                        () => router.refresh(),
-                      )
-                    }
-                  />
-                  <span className={cn(todo.done && "text-ink-3 line-through")}>
-                    {todo.label}
-                  </span>
+    <>
+      <SiteBreadcrumbTail label={link.name} />
+      <div className="grid max-w-[1200px] gap-10 min-[1100px]:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 space-y-10">
+          <header className="space-y-2">
+            <h1 className="text-xl font-medium leading-7 text-ink">
+              {link.name}
+            </h1>
+            <p className="inline-flex items-center gap-2 text-[13px] text-ink-2">
+              <span className={cn("size-2 rounded-full", pill.dotClass)} />
+              {pill.label}
+            </p>
+            <div
+              className="inline-flex max-w-full rounded-control border border-line bg-fill p-0.5"
+              role="group"
+              aria-label="Room stage"
+            >
+              {(["pitch", "active", "done"] as const).map((stage) => {
+                const label =
+                  stage === "pitch"
+                    ? ROOM_COPY.stagePitch
+                    : stage === "active"
+                      ? ROOM_COPY.stageActive
+                      : ROOM_COPY.stageDone;
+                const selected = link.stage === stage;
+                return (
                   <button
+                    key={stage}
                     type="button"
-                    className="ml-auto text-ink-3 hover:text-ink"
-                    onClick={() =>
-                      void deleteRoomTodo(siteId, link.id, todo.id).then(() =>
-                        router.refresh(),
-                      )
-                    }
+                    disabled={busy}
+                    aria-current={selected ? "step" : undefined}
+                    className={cn(
+                      "min-h-8 rounded-control px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                      selected
+                        ? "bg-ink text-white shadow-sm"
+                        : "text-ink-2 hover:text-ink",
+                    )}
+                    onClick={() => void changeStage(stage)}
                   >
-                    <Icon name="trash" size={14} />
+                    {label}
                   </button>
-                </li>
-              ))}
-            </ul>
-            <DraftAddRow
-              draft={todoDraft}
-              onDraft={setTodoDraft}
-              onAdd={async () => {
-                if (!todoDraft.trim()) return;
-                await addRoomTodo(siteId, link.id, todoDraft);
-                setTodoDraft("");
-                router.refresh();
-              }}
-            />
-          </section>
-        ) : null}
+                );
+              })}
+            </div>
+            <CopyField label="Client link" value={url} />
+          </header>
 
-        {link.stage === "active" || link.stage === "done" ? (
-          <section className="space-y-3">
-            <SectionTitle title={ROOM_COPY.deliverables} />
-            {deliverables.map((d) => (
-              <div
-                key={d.id}
-                className={cn(
-                  "rounded-control border border-line px-3 py-2 text-sm",
-                  d.is_current && "border-ink bg-fill",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{d.title}</span>
-                  {!d.is_current ? (
-                    <Button
+          <section className="space-y-4">
+            <SectionTitle title={ROOM_COPY.proposal} />
+            <Field label={ROOM_COPY.proposalSummary}>
+              <Textarea
+                value={proposal}
+                onChange={(e) => setProposal(e.target.value)}
+                rows={4}
+              />
+            </Field>
+            <Field label={ROOM_COPY.price}>
+              <Input
+                value={priceText}
+                onChange={(e) => setPriceText(e.target.value)}
+              />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={ROOM_COPY.paymentLink}>
+                <Input
+                  value={paymentUrl}
+                  onChange={(e) => setPaymentUrl(e.target.value)}
+                />
+              </Field>
+              <Field label={ROOM_COPY.booking}>
+                <Input
+                  value={bookingUrl}
+                  onChange={(e) => setBookingUrl(e.target.value)}
+                />
+              </Field>
+              <Field label={ROOM_COPY.phone}>
+                <Input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="tel:+44…"
+                />
+              </Field>
+              <Field label={ROOM_COPY.whatsapp}>
+                <Input
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="https://wa.me/…"
+                />
+              </Field>
+            </div>
+            <Field
+              label={ROOM_COPY.referenceNotes}
+              hint={ROOM_COPY.referenceNotesHint}
+            >
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+              />
+            </Field>
+            <Button
+              type="button"
+              size="sm"
+              loading={busy}
+              onClick={() => void savePitch()}
+            >
+              Save changes
+            </Button>
+          </section>
+
+          {link.stage !== "pitch" ? (
+            <section className="space-y-3">
+              <SectionTitle title={ROOM_COPY.todos} />
+              <ul className="space-y-2">
+                {todos.map((todo) => (
+                  <li key={todo.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={todo.done}
+                      onChange={(e) =>
+                        void toggleRoomTodo(
+                          siteId,
+                          link.id,
+                          todo.id,
+                          e.target.checked,
+                        ).then(() => router.refresh())
+                      }
+                    />
+                    <span
+                      className={cn(todo.done && "text-ink-3 line-through")}
+                    >
+                      {todo.label}
+                    </span>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
+                      className="ml-auto text-ink-3 hover:text-ink"
                       onClick={() =>
-                        void setCurrentDeliverable(siteId, link.id, d.id).then(() =>
+                        void deleteRoomTodo(siteId, link.id, todo.id).then(() =>
                           router.refresh(),
                         )
                       }
                     >
-                      {ROOM_COPY.setCurrent}
-                    </Button>
-                  ) : (
-                    <span className="text-xs text-ink-3">{d.status}</span>
-                  )}
-                </div>
-              </div>
-            ))}
-            <DraftAddRow
-              draft={deliverableDraft}
-              onDraft={setDeliverableDraft}
-              onAdd={async () => {
-                if (!deliverableDraft.trim()) return;
-                await addRoomDeliverable(siteId, link.id, deliverableDraft);
-                setDeliverableDraft("");
-                router.refresh();
-              }}
-              placeholder={ROOM_COPY.addDeliverable}
-            />
-            {current ? (
-              <FileUploadRow
-                siteId={siteId}
-                linkId={link.id}
-                kind="deliverable"
-                deliverableId={current.id}
-                onDone={() => router.refresh()}
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <DraftAddRow
+                draft={todoDraft}
+                onDraft={setTodoDraft}
+                onAdd={async () => {
+                  if (!todoDraft.trim()) return;
+                  await addRoomTodo(siteId, link.id, todoDraft);
+                  setTodoDraft("");
+                  router.refresh();
+                }}
               />
-            ) : null}
-          </section>
-        ) : null}
+            </section>
+          ) : null}
 
-        <section className="space-y-2">
-          <SectionTitle title={ROOM_COPY.sharedFiles} />
-          <FileList
-            files={files.filter((f) => f.kind === "shared")}
-            onDelete={(id) =>
-              void deleteRoomFile(siteId, link.id, id).then(() => router.refresh())
-            }
-          />
-          <FileUploadRow
-            siteId={siteId}
-            linkId={link.id}
-            kind="shared"
-            onDone={() => router.refresh()}
-          />
-        </section>
+          {link.stage === "active" || link.stage === "done" ? (
+            <section className="space-y-3">
+              <SectionTitle title={ROOM_COPY.deliverables} />
+              {deliverables.map((d) => (
+                <div
+                  key={d.id}
+                  className={cn(
+                    "rounded-control border border-line px-3 py-2 text-sm",
+                    d.is_current && "border-ink bg-fill",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{d.title}</span>
+                    {!d.is_current ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          void setCurrentDeliverable(
+                            siteId,
+                            link.id,
+                            d.id,
+                          ).then(() => router.refresh())
+                        }
+                      >
+                        {ROOM_COPY.setCurrent}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-ink-3">{d.status}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <DraftAddRow
+                draft={deliverableDraft}
+                onDraft={setDeliverableDraft}
+                onAdd={async () => {
+                  if (!deliverableDraft.trim()) return;
+                  await addRoomDeliverable(siteId, link.id, deliverableDraft);
+                  setDeliverableDraft("");
+                  router.refresh();
+                }}
+                placeholder={ROOM_COPY.addDeliverable}
+              />
+              {current ? (
+                <FileUploadRow
+                  siteId={siteId}
+                  linkId={link.id}
+                  kind="deliverable"
+                  deliverableId={current.id}
+                  onDone={() => router.refresh()}
+                />
+              ) : null}
+            </section>
+          ) : null}
 
-        {link.stage === "done" ? (
           <section className="space-y-2">
-            <SectionTitle title={ROOM_COPY.handoverFiles} />
+            <SectionTitle title={ROOM_COPY.sharedFiles} />
             <FileList
-              files={files.filter((f) => f.kind === "handover")}
+              files={files.filter((f) => f.kind === "shared")}
               onDelete={(id) =>
-                void deleteRoomFile(siteId, link.id, id).then(() => router.refresh())
+                void deleteRoomFile(siteId, link.id, id).then(() =>
+                  router.refresh(),
+                )
               }
             />
             <FileUploadRow
               siteId={siteId}
               linkId={link.id}
-              kind="handover"
+              kind="shared"
               onDone={() => router.refresh()}
             />
           </section>
-        ) : null}
+
+          {link.stage === "done" ? (
+            <section className="space-y-2">
+              <SectionTitle title={ROOM_COPY.handoverFiles} />
+              <FileList
+                files={files.filter((f) => f.kind === "handover")}
+                onDelete={(id) =>
+                  void deleteRoomFile(siteId, link.id, id).then(() =>
+                    router.refresh(),
+                  )
+                }
+              />
+              <FileUploadRow
+                siteId={siteId}
+                linkId={link.id}
+                kind="handover"
+                onDone={() => router.refresh()}
+              />
+            </section>
+          ) : null}
+        </div>
+        <ProRoomMessages
+          siteId={siteId}
+          linkId={link.id}
+          clientName={link.name}
+          projectLabel={link.project_label}
+          clientEmail={link.client_email}
+          replyCode={link.reply_code}
+          messages={messages}
+          emailConfigured={emailConfigured}
+        />
       </div>
-      <div className="hidden min-[1100px]:block" aria-hidden />
-    </div>
-  </>
+    </>
   );
 }
 
@@ -318,7 +372,11 @@ function DraftAddRow({
 }) {
   return (
     <div className="flex gap-2">
-      <Input value={draft} onChange={(e) => onDraft(e.target.value)} placeholder={placeholder} />
+      <Input
+        value={draft}
+        onChange={(e) => onDraft(e.target.value)}
+        placeholder={placeholder}
+      />
       <Button type="button" size="sm" onClick={() => void onAdd()}>
         Add
       </Button>
@@ -339,7 +397,11 @@ function FileList({
       {files.map((f) => (
         <li key={f.id} className="flex items-center justify-between gap-2">
           <span>{f.file_name}</span>
-          <button type="button" className="text-ink-3 hover:text-ink" onClick={() => onDelete(f.id)}>
+          <button
+            type="button"
+            className="text-ink-3 hover:text-ink"
+            onClick={() => onDelete(f.id)}
+          >
             <Icon name="trash" size={14} />
           </button>
         </li>

@@ -16,6 +16,7 @@ export function ClientRoomHome({
   todos,
   deliverables,
   files,
+  ownerName,
   hasContentBelow = false,
 }: {
   slug: string;
@@ -24,6 +25,7 @@ export function ClientRoomHome({
   todos: ClientRoomTodoRow[];
   deliverables: ClientRoomDeliverableRow[];
   files: ClientRoomFileRow[];
+  ownerName: string;
   hasContentBelow?: boolean;
 }) {
   const current = deliverables.find((d) => d.is_current) ?? null;
@@ -40,6 +42,7 @@ export function ClientRoomHome({
           todos={todos}
           current={current}
           files={files}
+          ownerName={ownerName}
         />
       ) : (
         <DoneView
@@ -47,6 +50,7 @@ export function ClientRoomHome({
           token={token}
           slug={slug}
           handover={files.filter((f) => f.kind === "handover")}
+          ownerName={ownerName}
         />
       )}
     </ClientRoomShell>

@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { requireUser } from "@/lib/auth/session";
 import { getServerEnv } from "@/lib/env.server";
 import { newClientLinkToken } from "@/lib/client-links/token";
+import { newReplyCode } from "@/lib/client-rooms/reply-code";
 import {
   validateClientLinkInput,
   validateClientLinkUpdate,
@@ -110,11 +111,13 @@ export async function createClientLink(
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const token = newClientLinkToken();
+    const reply_code = newReplyCode();
     const { data: row, error } = await admin
       .from("client_links")
       .insert({
         site_id: siteId,
         token,
+        reply_code,
         name: data.name,
         note: data.note,
         pinned_element_id: data.pinnedElementId ?? null,

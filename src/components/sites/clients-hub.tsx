@@ -12,6 +12,7 @@ import { Menu } from "@/components/ui/menu";
 import { RowAction, RowActionLink } from "@/components/ui/row-action";
 import { useToast } from "@/components/ui/toast";
 import { extrasLine, openedLine } from "@/lib/client-links/copy-lines";
+import { formatLastEdited } from "@/lib/dates";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import { CLIENT_COPY } from "@/lib/sites/copy";
 import type { ClientRoomStage } from "@/lib/client-rooms/types";
@@ -50,6 +51,8 @@ type RoomRow = {
   show_prices: boolean;
   hold_text: string | null;
   hold_until: string | null;
+  unread_count?: number;
+  last_email_reply_at?: string | null;
 };
 
 export function ClientsHub({
@@ -105,6 +108,9 @@ export function ClientsHub({
           <>
             <RoomsTable siteId={siteId} rooms={rooms} />
             <RoomsMobile siteId={siteId} rooms={rooms} />
+            <p className="mt-6 max-w-[944px] text-xs leading-4 text-ink-3">
+              {ROOM_COPY.clientsSidebarFootnote}
+            </p>
           </>
         )}
       </div>
@@ -125,13 +131,7 @@ export function ClientsHub({
   );
 }
 
-function SectionHeader({
-  title,
-  lead,
-}: {
-  title: string;
-  lead: string;
-}) {
+function SectionHeader({ title, lead }: { title: string; lead: string }) {
   return (
     <div className="mb-4">
       <h2 className="text-sm font-medium leading-5 text-ink">{title}</h2>
@@ -258,14 +258,26 @@ function RoomRow({
   return (
     <tr className="border-b border-line text-sm leading-5 text-ink">
       <td className="py-3 pr-4 align-top">
-        <Link
-          href={`/sites/${siteId}/rooms/${room.id}`}
-          className={cn("font-medium hover:text-ink-hover", !room.active && "text-ink-3")}
-        >
-          {room.name}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/sites/${siteId}/rooms/${room.id}`}
+            className={cn(
+              "font-medium hover:text-ink-hover",
+              !room.active && "text-ink-3",
+            )}
+          >
+            {room.name}
+          </Link>
+          {(room.unread_count ?? 0) > 0 ? (
+            <span className="rounded-full bg-[#F4F4F4] px-2 py-0.5 text-[11.5px] font-medium tabular text-ink">
+              {ROOM_COPY.unreadPill(room.unread_count!)}
+            </span>
+          ) : null}
+        </div>
         <p className="mt-1 text-xs leading-4 text-ink-3">
-          {extrasLine(room, today)}
+          {room.last_email_reply_at
+            ? `${ROOM_COPY.repliedViaEmail} ${formatLastEdited(new Date(room.last_email_reply_at))}`
+            : extrasLine(room, today)}
         </p>
       </td>
       <td
