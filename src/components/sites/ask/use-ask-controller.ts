@@ -69,16 +69,34 @@ function whyLine(action: AskAction): string | null {
   return null;
 }
 
-async function waitForSavedStatus(
+export async function waitForSavedStatus(
   getSaveStatus: () => SaveStatus,
+  signal?: AbortSignal,
   timeoutMs = 12_000,
 ): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (signal?.aborted) return;
     const status = getSaveStatus();
     if (status === "saved") return;
     if (status === "error" || status === "offline") return;
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    await new Promise<void>((resolve) => {
+      const timer = window.setTimeout(resolve, 80);
+      if (!signal) return;
+      if (signal.aborted) {
+        window.clearTimeout(timer);
+        resolve();
+        return;
+      }
+      signal.addEventListener(
+        "abort",
+        () => {
+          window.clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+    });
   }
 }
 
@@ -202,7 +220,10 @@ export function useAskController(options: UseAskControllerOptions) {
         await flushEditorSave();
         if (controller.signal.aborted) return;
 
-        await waitForSavedStatus(optionsRef.current.getSaveStatus);
+        await waitForSavedStatus(
+          optionsRef.current.getSaveStatus,
+          controller.signal,
+        );
         if (controller.signal.aborted) return;
 
         const response = await fetch("/api/ask", {
@@ -330,20 +351,30 @@ export function useAskController(options: UseAskControllerOptions) {
                 setLimit(lim);
                 setUsed(lim - left);
               }
-              const applied =
-                typeof msg.applied === "number"
-                  ? (msg.applied as number)
-                  : streamApplied;
-              setLastDoneApplied(applied);
+              setLastDoneApplied(streamApplied);
               if (!streamErrored && !sawAsk) {
-                setState("done");
+                setState(streamApplied > 0 ? "done" : "idle");
               }
               optionsRef.current.onAppliedSummary?.([...didRef.current]);
             }
           }
         }
 
-        if (!streamDone && streamApplied > 0 && !streamErrored) {
+        if (
+          !controller.signal.aborted &&
+          !streamDone &&
+          !streamErrored &&
+          !sawAsk
+        ) {
+          if (streamApplied === 0) {
+            setState("error");
+            setError(ASK_COPY.partialConnection);
+          } else {
+            setPartialMessage(ASK_COPY.partialConnection);
+            setLastDoneApplied(0);
+            setState("idle");
+          }
+        } else if (!streamDone && streamApplied > 0 && !streamErrored) {
           setPartialMessage(ASK_COPY.partialConnection);
         }
       } catch (err) {
