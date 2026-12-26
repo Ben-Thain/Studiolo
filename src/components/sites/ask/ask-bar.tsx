@@ -38,7 +38,10 @@ const AskAssetPicker = dynamic(
 );
 
 const LIGHT_SURFACE =
-  "bg-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_16px_40px_-10px_rgba(10,10,10,0.12),0_2px_6px_rgba(10,10,10,0.04)] ring-1 ring-black/[0.08] backdrop-blur-xl focus-within:ring-black/[0.15] focus-within:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_48px_-10px_rgba(10,10,10,0.16),0_4px_10px_rgba(10,10,10,0.05)]";
+  "border border-black/[0.08] bg-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_-8px_rgba(0,0,0,0.10)] backdrop-blur-xl";
+
+const ICON_BTN =
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-white text-[#525252] transition-colors hover:border-black/[0.14] hover:text-[#0A0A0A]";
 
 export type AskBarProps = {
   variant?: "desktop" | "mobile";
@@ -155,7 +158,7 @@ export function AskBar({
   disabled,
   shiftMentionHintActive,
   reducedMotion = false,
-  testingOverride = false,
+  testingOverride: _testingOverride = false,
   comparing = false,
   canCompare = false,
   onCompareActive,
@@ -181,9 +184,6 @@ export function AskBar({
     isComposerEmpty(segments) &&
     askOptions.length === 0 &&
     attachments.length === 0;
-  const showSuggestionPills =
-    suggestionsEligible && !inputFocused;
-
   const canSend =
     available &&
     !disabled &&
@@ -218,13 +218,7 @@ export function AskBar({
   const isMobile = variant === "mobile";
   const showDone =
     state === "done" && lastDoneApplied > 0 && !error;
-  const showUsageCount =
-    left !== null &&
-    (inputFocused ||
-      showDone ||
-      busy ||
-      testingOverride ||
-      left <= 5);
+  const showToolbarUsage = left !== null && left <= 5;
 
   const hasBlockingChrome =
     Boolean(error || partialMessage || attachmentError) ||
@@ -250,6 +244,9 @@ export function AskBar({
         ? "compact"
         : "expanded";
 
+  const showSuggestionShelf =
+    suggestionsEligible && inputFocused && shellMode === "expanded";
+
   const morphTransition =
     "transition-[max-width,border-radius,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]";
   const innerMorph =
@@ -260,12 +257,12 @@ export function AskBar({
 
   const shellSizeClass =
     shellMode === "compact"
-      ? "max-w-[400px] min-h-[48px] rounded-full px-4 py-2"
+      ? "h-11 max-w-[400px] rounded-full px-4"
       : shellMode === "working"
-        ? "max-w-[320px] rounded-full px-3.5 py-2"
+        ? "h-11 max-w-[320px] rounded-full px-4"
         : shellMode === "done"
-          ? "max-w-[460px] rounded-full px-3.5 py-2"
-          : "max-w-[580px] rounded-[20px] px-4 pb-2.5 pt-3.5";
+          ? "h-11 w-fit max-w-[min(100%,580px)] rounded-full px-4"
+          : "max-w-[580px] rounded-[20px] p-2";
 
   const composerField = (
     <AskComposerField
@@ -286,21 +283,18 @@ export function AskBar({
     />
   );
 
-  const sendButton = (
+  const sendButton = canSend ? (
     <button
       type="submit"
       aria-label={ASK_COPY.send}
-      disabled={!canSend}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-200",
-        "size-8",
-        canSend ? "bg-[#0A0A0A] hover:opacity-90" : "bg-[#F3F3F1]",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] transition-opacity duration-200 hover:opacity-90",
         isMobile && "min-h-11 min-w-11",
       )}
     >
-      <SendArrow active={canSend} />
+      <SendArrow active />
     </button>
-  );
+  ) : null;
 
   return (
     <>
@@ -310,38 +304,6 @@ export function AskBar({
           isMobile ? "max-w-none" : "max-w-[580px]",
         )}
       >
-        <div
-          className={cn(
-            "mb-3 flex w-full justify-center gap-2 px-1 transition-all duration-200",
-            isMobile ? "max-w-none flex-wrap" : "max-w-[580px] flex-nowrap",
-            showSuggestionPills
-              ? cn("opacity-100", isMobile ? "max-h-28" : "max-h-12")
-              : "pointer-events-none max-h-0 overflow-hidden opacity-0",
-          )}
-        >
-          {ASK_COPY.suggestions.map((suggestion, index) => (
-            <button
-              key={suggestion}
-              type="button"
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/92 px-3 py-1.5 text-[12.5px] font-normal text-[#404040] shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-[transform,border-color,color] duration-150 hover:-translate-y-px hover:border-black/[0.16] hover:text-[#0A0A0A]",
-                !reducedMotion && "studio-suggestion-enter",
-              )}
-              style={
-                reducedMotion
-                  ? undefined
-                  : { animationDelay: `${index * 40}ms` }
-              }
-              onClick={() =>
-                onSegmentsChange(applySuggestionText(segments, suggestion))
-              }
-            >
-              <SuggestionIntentIcon suggestion={suggestion} />
-              {suggestion}
-            </button>
-          ))}
-        </div>
-
         <form
           aria-label={ASK_COPY.landmark}
           onSubmit={onSubmit}
@@ -350,7 +312,7 @@ export function AskBar({
             LIGHT_SURFACE,
             morphTransition,
             shellSizeClass,
-            isMobile && "max-w-none rounded-[20px] px-4 pb-2.5 pt-3.5",
+            isMobile && "max-w-none rounded-[20px] p-2",
           )}
         >
           {shellMode === "done" ? (
@@ -358,7 +320,7 @@ export function AskBar({
             <span
               key={doneDismissKey}
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[1.5px] origin-left bg-[#0A0A0A]/25"
+              className="pointer-events-none absolute bottom-0 left-4 right-4 z-10 h-[1.5px] origin-left bg-[#0A0A0A]/25"
               style={
                 reducedMotion
                   ? { transform: "scaleX(0)" }
@@ -369,7 +331,7 @@ export function AskBar({
               }
             />
             <div
-              className={cn("flex w-full flex-wrap items-center gap-2", innerMorph)}
+              className={cn("flex w-fit max-w-full items-center gap-2", innerMorph)}
               role="status"
               onPointerEnter={() => onDoneCapsuleInteraction?.(true)}
               onPointerLeave={() => onDoneCapsuleInteraction?.(false)}
@@ -382,64 +344,74 @@ export function AskBar({
               }}
             >
               <AskDoneCheck reducedMotion={reducedMotion} />
-              <span className="text-[15px] font-medium leading-[22px] text-[#0A0A0A]">
+              <span className="whitespace-nowrap text-[13px] font-medium leading-[22px] tracking-[-0.01em] text-[#0A0A0A]">
                 {ASK_COPY.changedThings(lastDoneApplied)}
               </span>
-              {comparing ? (
-                <span className="rounded-full bg-[#0A0A0A] px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-white">
-                  {ASK_COPY.original}
-                </span>
-              ) : null}
               {canCompare && onCompareActive ? (
-                <button
-                  type="button"
-                  className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[12.5px] font-medium text-[#0A0A0A] transition-colors hover:bg-black/[0.10]"
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    onCompareActive(true);
-                  }}
-                  onPointerUp={() => onCompareActive(false)}
-                  onPointerLeave={() => onCompareActive(false)}
-                  onPointerCancel={() => onCompareActive(false)}
-                >
-                  {ASK_COPY.compare}
-                </button>
+                <>
+                  <span
+                    className="h-3.5 w-px shrink-0 bg-black/10"
+                    aria-hidden
+                  />
+                  <button
+                    type="button"
+                    className={cn(
+                      "rounded-md px-2 py-1 text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A] transition-colors hover:bg-black/[0.05]",
+                      comparing && "bg-black/[0.05]",
+                    )}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      onCompareActive(true);
+                    }}
+                    onPointerUp={() => onCompareActive(false)}
+                    onPointerLeave={() => onCompareActive(false)}
+                    onPointerCancel={() => onCompareActive(false)}
+                  >
+                    {ASK_COPY.compare}
+                  </button>
+                </>
               ) : null}
               {onUndo && canUndo ? (
-                <button
-                  type="button"
-                  className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[12.5px] font-medium text-[#0A0A0A] transition-colors hover:bg-black/[0.10] disabled:opacity-40"
-                  disabled={!canUndo}
-                  onClick={onUndo}
-                  onPointerEnter={() => onUndoHoverChange?.(true)}
-                  onPointerLeave={() => onUndoHoverChange?.(false)}
-                  onFocus={() => onUndoHoverChange?.(true)}
-                  onBlur={() => onUndoHoverChange?.(false)}
-                >
-                  {ASK_COPY.undo}
-                </button>
-              ) : null}
-              {left !== null ? (
-                <span className="text-[12px] tabular-nums text-[#737373]">
-                  {ASK_COPY.usageLeft(left)}
-                </span>
+                <>
+                  <span
+                    className="h-3.5 w-px shrink-0 bg-black/10"
+                    aria-hidden
+                  />
+                  <button
+                    type="button"
+                    className="rounded-md px-2 py-1 text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A] transition-colors hover:bg-black/[0.05]"
+                    onClick={onUndo}
+                    onPointerEnter={() => onUndoHoverChange?.(true)}
+                    onPointerLeave={() => onUndoHoverChange?.(false)}
+                    onFocus={() => onUndoHoverChange?.(true)}
+                    onBlur={() => onUndoHoverChange?.(false)}
+                  >
+                    {ASK_COPY.undo}
+                  </button>
+                </>
               ) : null}
               {onDismissDone ? (
-                <button
-                  type="button"
-                  className="ml-auto inline-flex size-8 items-center justify-center rounded-full text-[#737373] hover:bg-black/[0.05] hover:text-[#0A0A0A]"
-                  aria-label={ASK_COPY.close}
-                  onClick={onDismissDone}
-                >
-                  <Icon name="plus" size={14} className="rotate-45" />
-                </button>
+                <>
+                  <span
+                    className="h-3.5 w-px shrink-0 bg-black/10"
+                    aria-hidden
+                  />
+                  <button
+                    type="button"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[#737373] hover:bg-black/[0.05] hover:text-[#0A0A0A]"
+                    aria-label={ASK_COPY.close}
+                    onClick={onDismissDone}
+                  >
+                    <Icon name="plus" size={14} className="rotate-45" />
+                  </button>
+                </>
               ) : null}
             </div>
             </>
           ) : shellMode === "working" ? (
             <div className={cn("flex items-center gap-2.5", innerMorph)} role="status">
               <StudioAperture working reducedMotion={reducedMotion} />
-              <span className="min-w-0 flex-1 truncate text-[13px] text-[#0A0A0A]">
+              <span className="min-w-0 flex-1 truncate text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A]">
                 {statusLine ?? ASK_COPY.statusUpdating}
               </span>
               {showStop ? (
@@ -456,16 +428,50 @@ export function AskBar({
               ) : null}
             </div>
           ) : shellMode === "compact" ? (
-            <div className={cn("group flex translate-y-0 items-center gap-3", innerMorph)}>
+            <div
+              className={cn(
+                "group flex h-11 translate-y-0 items-center gap-3",
+                innerMorph,
+              )}
+            >
               <StudioAperture
                 active={inputFocused}
                 reducedMotion={reducedMotion}
               />
               {composerField}
-              {sendButton}
+              <span className="ml-auto shrink-0 text-[12px] text-black/[0.32] tabular-nums">
+                ⌘K
+              </span>
             </div>
           ) : (
-            <div className={cn("flex flex-col gap-2.5", innerMorph, "translate-y-0")}>
+            <div className={cn("flex flex-col gap-2", innerMorph, "translate-y-0")}>
+              {showSuggestionShelf ? (
+                <div className="flex gap-1.5 overflow-x-auto border-b border-black/[0.06] pb-2">
+                  {ASK_COPY.suggestions.map((suggestion, index) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] bg-[#FAFAF9] px-2.5 py-1 text-[12px] font-normal text-[#404040] transition-colors hover:border-black/[0.12] hover:text-[#0A0A0A]",
+                        !reducedMotion && "studio-suggestion-enter",
+                      )}
+                      style={
+                        reducedMotion
+                          ? undefined
+                          : { animationDelay: `${index * 40}ms` }
+                      }
+                      onClick={() =>
+                        onSegmentsChange(
+                          applySuggestionText(segments, suggestion),
+                        )
+                      }
+                    >
+                      <SuggestionIntentIcon suggestion={suggestion} />
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {(showSelectionChip || attachments.length > 0) && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {showSelectionChip ? (
@@ -564,10 +570,7 @@ export function AskBar({
                         type="button"
                         aria-label={ASK_COPY.addMenu}
                         disabled={!canAddAttachments || !available || busy}
-                        className={cn(
-                          "inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-black/[0.10] bg-white text-[#525252] transition-colors hover:border-black/[0.20] hover:text-[#0A0A0A]",
-                          isMobile && "min-h-11 min-w-11",
-                        )}
+                        className={cn(ICON_BTN, isMobile && "min-h-11 min-w-11")}
                       >
                         <Icon name="plus" size={16} />
                       </button>
@@ -590,21 +593,23 @@ export function AskBar({
                     ]}
                   />
                   {!isMobile ? (
-                    <span
+                    <button
+                      type="button"
+                      aria-label="Shift and click an element to mention"
+                      title="Shift and click an element to mention"
                       className={cn(
-                        "hidden items-center gap-1 text-[12px] text-[#737373] transition-colors md:inline-flex",
-                        shiftMentionHintActive && "text-[#0A0A0A]",
+                        ICON_BTN,
+                        shiftMentionHintActive && "border-black/[0.18] text-[#0A0A0A]",
                       )}
                     >
-                      <kbd className="rounded border border-black/[0.08] bg-black/[0.04] px-1 text-[11px] text-[#525252]">
-                        ⇧
-                      </kbd>
-                      <span>+ click to mention</span>
-                    </span>
+                      <span className="text-[13px] font-medium leading-none">
+                        @
+                      </span>
+                    </button>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {showUsageCount && state === "idle" ? (
+                  {showToolbarUsage && state === "idle" ? (
                     <span className="text-[12px] tabular-nums text-[#737373]">
                       {ASK_COPY.usageLeft(left!)}
                     </span>

@@ -233,14 +233,18 @@ export const AskComposerField = forwardRef<
 
   return (
     <div
-      className={cn("relative min-h-[28px] w-full", className)}
+      className={cn(
+        "relative w-full",
+        compactTypography ? "min-h-0" : "min-h-[22px]",
+        className,
+      )}
       data-mention-hint={highlightMentionHint ? "active" : undefined}
     >
       {empty ? (
         <span
           className={cn(
-            "pointer-events-none absolute left-0 top-0 text-[15px]",
-            compactTypography ? "leading-[22px]" : "leading-[1.45]",
+            "pointer-events-none absolute left-0 top-0 text-[14px]",
+            compactTypography ? "leading-[22px]" : "leading-[22px]",
             theme === "obsidian" ? "text-[#8A8A86]" : "text-[#737373]",
           )}
           aria-hidden
@@ -257,8 +261,8 @@ export const AskComposerField = forwardRef<
         className={cn(
           "w-full outline-none",
           compactTypography
-            ? "min-h-0 py-0 text-[15px] leading-[22px]"
-            : "min-h-[28px] text-[15px] leading-[1.45]",
+            ? "min-h-0 py-0 text-[14px] leading-[22px]"
+            : "min-h-[22px] max-h-[160px] overflow-y-auto py-0 text-[14px] leading-[22px]",
           theme === "obsidian" ? "text-[#FAF9F7]" : "text-[#0A0A0A]",
           disabled && "opacity-60",
         )}

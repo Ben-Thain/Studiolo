@@ -1521,7 +1521,13 @@ export function EditorDesktop({
           </div>
         ) : null}
       </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6">
+        {layout === "mobile" ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[35] h-32 bg-gradient-to-t from-[#F7F7F5]/95 via-[#F7F7F5]/60 to-transparent"
+          />
+        ) : null}
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6 pb-[env(safe-area-inset-bottom,0px)]">
           <div className="pointer-events-auto w-full max-w-[580px]">
             <AskEditorShell
               getDoc={() => docRef.current}
