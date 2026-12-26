@@ -187,10 +187,13 @@ export function AskBar({
       <div className="flex w-full max-w-[580px] flex-col items-center">
         <div
           className={cn(
-            "mb-2.5 flex w-full max-w-[580px] justify-center gap-2 px-1 transition-all duration-200",
+            "mb-3 flex w-full max-w-[580px] justify-center gap-2 px-1 transition-all duration-200",
             isMobile ? "flex-wrap" : "flex-nowrap",
             showSuggestionPills
-              ? "max-h-12 opacity-100"
+              ? cn(
+                  "opacity-100",
+                  isMobile ? "max-h-28" : "max-h-12",
+                )
               : "pointer-events-none max-h-0 overflow-hidden opacity-0",
           )}
         >
