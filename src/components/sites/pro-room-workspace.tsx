@@ -52,7 +52,7 @@ export function ProRoomWorkspace({
     const result = await updateRoomPitchFields(siteId, link.id, {
       proposalSummary: proposal,
       priceText,
-      stripeUrl: paymentUrl,
+      paymentUrl,
       bookingUrl,
       phone,
       whatsapp,
