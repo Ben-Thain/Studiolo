@@ -118,6 +118,7 @@ function EditableRow({
               placeholder={placeholder}
               spellCheck={false}
               autoFocus
+              recessed
               className="sm:max-w-[360px]"
             />
             {error ? (
@@ -198,6 +199,37 @@ function EditableRow({
   );
 }
 
+export function AccountSignOut() {
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [signingOut, startSignOut] = useTransition();
+
+  return (
+  <div className="flex flex-col items-end">
+      <Button
+        variant="secondary"
+        size="sm"
+        className="rounded-full border-0 bg-[#F3F3F5] hover:bg-[#EAEAEF]"
+        icon={<Icon name="sign-out" size={16} />}
+        loading={signingOut}
+        onClick={() =>
+          startSignOut(async () => {
+            setSignOutError(null);
+            const result = await signOut();
+            if (result && !result.ok) setSignOutError(result.message);
+          })
+        }
+      >
+        {ACCOUNT_COPY.signOut}
+      </Button>
+      {signOutError ? (
+        <p role="alert" className="mt-2 text-xs leading-4 text-error">
+          {signOutError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function AccountSettings({
   name,
   loginEmail,
@@ -218,11 +250,8 @@ export function AccountSettings({
   const [emailNotice, setEmailNotice] = useState<string | null>(
     pendingEmail ? ACCOUNT_COPY.pendingEmail(pendingEmail) : null,
   );
-  const [signOutError, setSignOutError] = useState<string | null>(null);
-  const [signingOut, startSignOut] = useTransition();
-
   return (
-    <div className="max-w-[640px]">
+    <div>
       <div className="border-t border-line">
         <EditableRow
           label={ACCOUNT_COPY.name}
@@ -258,29 +287,6 @@ export function AccountSettings({
           onSave={(value) => updateNotificationEmail({ email: value })}
           onSaved={() => router.refresh()}
         />
-      </div>
-
-      <div className="mt-6">
-        <Button
-          variant="secondary"
-          size="touch-sm"
-          icon={<Icon name="sign-out" size={16} />}
-          loading={signingOut}
-          onClick={() =>
-            startSignOut(async () => {
-              setSignOutError(null);
-              const result = await signOut();
-              if (result && !result.ok) setSignOutError(result.message);
-            })
-          }
-        >
-          {ACCOUNT_COPY.signOut}
-        </Button>
-        {signOutError ? (
-          <p role="alert" className="mt-2 text-xs leading-4 text-error">
-            {signOutError}
-          </p>
-        ) : null}
       </div>
 
       <section

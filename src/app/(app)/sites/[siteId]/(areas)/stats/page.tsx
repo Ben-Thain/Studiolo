@@ -67,11 +67,18 @@ export default async function StatsPage({
   const submissionTotal = submissionsResult.count ?? 0;
 
   return (
-    <PageColumn>
+    <PageColumn className="max-w-[740px]">
       <PageHead
         size="responsive"
         title={AREA_COPY.statsTitle}
-        lead={AREA_COPY.statsLead}
+        lead={
+          <>
+            {AREA_COPY.statsLead}{" "}
+            <span className="text-ink-3">
+              Today, in grey, is still counting.
+            </span>
+          </>
+        }
       />
       <StatsPanel
         visitTotal={visitTotal}

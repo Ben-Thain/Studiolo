@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -108,6 +109,9 @@ export type AskBarProps = {
   doneDismissPaused?: boolean;
   doneDismissKey?: number;
   onComposerMentionHover?: (elementId: string | null) => void;
+  /** Keep expanded resting dock while canvas selection is active (avoids compact thrash). */
+  pinExpanded?: boolean;
+  onShellModeChange?: (mode: string) => void;
 };
 
 function SuggestionIntentIcon({ suggestion }: { suggestion: string }) {
@@ -192,6 +196,8 @@ export function AskBar({
   doneDismissPaused = false,
   doneDismissKey = 0,
   onComposerMentionHover,
+  pinExpanded = false,
+  onShellModeChange,
 }: AskBarProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -261,6 +267,7 @@ export function AskBar({
 
   const compactResting =
     !isMobile &&
+    !pinExpanded &&
     state === "idle" &&
     !dockExpanded &&
     !inputFocused &&
@@ -275,6 +282,10 @@ export function AskBar({
       : compactResting
         ? "compact"
         : "expanded";
+
+  useEffect(() => {
+    onShellModeChange?.(shellMode);
+  }, [onShellModeChange, shellMode]);
 
   const showSuggestionShelf =
     suggestionsEligible &&
@@ -303,7 +314,7 @@ export function AskBar({
           ? "flex h-11 w-fit max-w-[min(100%,580px)] items-center rounded-full px-4"
           : cn(
               "flex max-w-full flex-col rounded-[20px] p-2",
-              isMobile ? "w-full" : "w-[540px]",
+              isMobile ? "w-full" : "w-full max-w-[520px]",
             );
 
   const mentionMenuItems = useMemo(() => {

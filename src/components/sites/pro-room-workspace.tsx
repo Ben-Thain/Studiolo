@@ -27,14 +27,18 @@ import { siteClientsPath } from "@/lib/sites/client-routes";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+export type ProRoomWorkspaceLayout = "page" | "shell-details" | "shell-messages";
+
 export function ProRoomWorkspace({
   siteId,
   workspace,
   emailConfigured,
+  layout = "page",
 }: {
   siteId: string;
   workspace: ClientRoomWorkspace;
   emailConfigured: boolean;
+  layout?: ProRoomWorkspaceLayout;
 }) {
   const { link, todos, deliverables, files, messages, url } = workspace;
   const router = useRouter();
@@ -86,58 +90,45 @@ export function ProRoomWorkspace({
 
   const current = deliverables.find((d) => d.is_current);
 
-  return (
-    <>
-      <SiteBreadcrumbTail label={link.name} />
-      <Link
-        href={siteClientsPath(siteId)}
-        className="mb-2 inline-flex min-h-11 items-center gap-0.5 text-base leading-6 text-ink min-[900px]:hidden"
-      >
-        <Icon name="chevron-left" size={20} aria-hidden />
-        {SUBMISSIONS_COPY.backToSubmissions}
-      </Link>
-      <div className="grid max-w-[1200px] gap-10 min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0 space-y-10">
-          <header className="space-y-2">
-            <h1 className="text-xl font-medium leading-7 text-ink">
-              {link.name}
-            </h1>
-            <p className="inline-flex items-center gap-2 text-[13px] text-ink-2">
-              <span className={cn("size-2 rounded-full", pill.dotClass)} />
-              {pill.label}
-            </p>
-            <div
-              className="inline-flex max-w-full rounded-control border border-line bg-fill p-0.5"
-              role="group"
-              aria-label="Room stage"
-            >
-              {(["pitch", "active", "done"] as const).map((stage) => {
-                const label =
-                  stage === "pitch"
-                    ? ROOM_COPY.stagePitch
-                    : stage === "active"
-                      ? ROOM_COPY.stageActive
-                      : ROOM_COPY.stageDone;
-                const selected = link.stage === stage;
-                return (
-                  <button
-                    key={stage}
-                    type="button"
-                    disabled={busy}
-                    aria-current={selected ? "step" : undefined}
-                    className={cn(
-                      "min-h-8 rounded-control px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                      selected
-                        ? "bg-ink text-white shadow-sm"
-                        : "text-ink-2 hover:text-ink",
-                    )}
-                    onClick={() => void changeStage(stage)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+  if (layout === "shell-messages") {
+    return (
+      <ProRoomMessages
+        siteId={siteId}
+        linkId={link.id}
+        clientName={link.name}
+        projectLabel={link.project_label}
+        clientEmail={link.client_email}
+        replyCode={link.reply_code}
+        messages={messages}
+        emailConfigured={emailConfigured}
+        embedded
+      />
+    );
+  }
+
+  const detailsBody = (
+    <div className="min-w-0 space-y-8">
+          <header className="space-y-3">
+            {layout === "page" ? (
+              <h1 className="text-xl font-medium leading-7 text-ink">
+                {link.name}
+              </h1>
+            ) : (
+              <h1 className="text-[15px] font-medium leading-6 text-ink">
+                {link.name}
+              </h1>
+            )}
+            {layout === "page" ? (
+              <p className="inline-flex items-center gap-2 text-[13px] text-ink-2">
+                <span className={cn("size-2 rounded-full", pill.dotClass)} />
+                {pill.label}
+              </p>
+            ) : null}
+            <StageSwitcher
+              stage={link.stage}
+              busy={busy}
+              onChange={(stage) => void changeStage(stage)}
+            />
             <CopyField label="Client link" value={url} />
           </header>
 
@@ -197,10 +188,11 @@ export function ProRoomWorkspace({
             <Button
               type="button"
               size="sm"
+              className="rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]"
               loading={busy}
               onClick={() => void savePitch()}
             >
-              Save changes
+              {ROOM_COPY.saveChanges}
             </Button>
           </section>
 
@@ -348,7 +340,25 @@ export function ProRoomWorkspace({
               />
             </section>
           ) : null}
-        </div>
+    </div>
+  );
+
+  if (layout === "shell-details") {
+    return detailsBody;
+  }
+
+  return (
+    <>
+      <SiteBreadcrumbTail label={link.name} />
+      <Link
+        href={siteClientsPath(siteId)}
+        className="mb-2 inline-flex min-h-11 items-center gap-0.5 text-base leading-6 text-ink min-[900px]:hidden"
+      >
+        <Icon name="chevron-left" size={20} aria-hidden />
+        {SUBMISSIONS_COPY.backToSubmissions}
+      </Link>
+      <div className="grid max-w-[1200px] gap-10 min-[900px]:grid-cols-[minmax(0,1fr)_280px]">
+        {detailsBody}
         <ProRoomMessages
           siteId={siteId}
           linkId={link.id}
@@ -361,6 +371,51 @@ export function ProRoomWorkspace({
         />
       </div>
     </>
+  );
+}
+
+function StageSwitcher({
+  stage,
+  busy,
+  onChange,
+}: {
+  stage: "pitch" | "active" | "done";
+  busy: boolean;
+  onChange: (stage: "pitch" | "active" | "done") => void;
+}) {
+  return (
+    <div
+      className="inline-flex max-w-full items-center rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]"
+      role="group"
+      aria-label="Room stage"
+    >
+      {(["pitch", "active", "done"] as const).map((item) => {
+        const label =
+          item === "pitch"
+            ? ROOM_COPY.stagePitch
+            : item === "active"
+              ? ROOM_COPY.stageActive
+              : ROOM_COPY.stageDone;
+        const selected = stage === item;
+        return (
+          <button
+            key={item}
+            type="button"
+            disabled={busy}
+            aria-current={selected ? "step" : undefined}
+            className={cn(
+              "min-h-8 rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              selected
+                ? "bg-[#111111] text-white shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                : "text-[#525252] hover:text-[#0A0A0A]",
+            )}
+            onClick={() => onChange(item)}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -380,15 +435,20 @@ function DraftAddRow({
   placeholder?: string;
 }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex items-center gap-2 border-t border-black/[0.06] pt-3">
       <Input
         value={draft}
         onChange={(e) => onDraft(e.target.value)}
         placeholder={placeholder}
+        className="min-w-0 flex-1"
       />
-      <Button type="button" size="sm" onClick={() => void onAdd()}>
-        Add
-      </Button>
+      <button
+        type="button"
+        className="shrink-0 text-[13px] font-medium text-ink-2 hover:text-ink"
+        onClick={() => void onAdd()}
+      >
+        + Add
+      </button>
     </div>
   );
 }

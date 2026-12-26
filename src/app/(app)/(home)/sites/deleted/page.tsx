@@ -15,7 +15,7 @@ export default async function RecentlyDeletedPage() {
   if (sites.length === 0) redirect("/sites");
 
   return (
-    <PageColumn className="px-4 py-6 min-[900px]:px-6 min-[900px]:py-8">
+    <PageColumn className="max-w-[820px] py-8 min-[900px]:py-12">
       <PageHead
         size="desktop"
         className="hidden min-[900px]:block"

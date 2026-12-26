@@ -51,9 +51,11 @@ export function NewSiteForm({
   focusName = false,
   nameValue,
   onNameChange,
+  layout,
 }: {
   variant: Variant;
   parts: AddressParts;
+  layout?: "compact";
   /** Dialog only: rendered before Create site (Cancel). */
   actions?: ReactNode;
   onCancel?: () => void;
@@ -176,26 +178,31 @@ export function NewSiteForm({
   }
 
   const first = variant === "first";
+  const compact = layout === "compact" && first;
   const suggestion = current?.status === "taken" ? current.suggestion : null;
 
   return (
     <form onSubmit={submit} noValidate>
       <div
         className={
-          first
-            ? "mt-8 flex flex-col min-[900px]:flex-row min-[900px]:items-end min-[900px]:gap-3"
-            : "mt-6"
+          compact
+            ? "flex flex-col gap-3 min-[900px]:flex-row min-[900px]:items-center min-[900px]:gap-3"
+            : first
+              ? "mt-8 flex flex-col min-[900px]:flex-row min-[900px]:items-end min-[900px]:gap-3"
+              : "mt-6"
         }
       >
-        <div className={first ? "min-w-0 flex-1" : undefined}>
+        <div className={first || compact ? "min-w-0 flex-1" : undefined}>
           <Field
-            label={SITES_COPY.siteName}
-            layout="stacked"
+            label={compact ? undefined : SITES_COPY.siteName}
+            layout={compact ? "block" : "stacked"}
             error={nameError ?? undefined}
           >
             <Input
               ref={nameRef}
               size={variant === "mobile" ? "touch" : "block"}
+              recessed={compact}
+              placeholder={compact ? SITES_COPY.siteName : undefined}
               value={name}
               maxLength={60}
               autoComplete="off"
@@ -209,12 +216,21 @@ export function NewSiteForm({
             />
           </Field>
         </div>
-        {first ? (
+        {first && !compact ? (
           <Button
             type="submit"
             size="lg"
             loading={pending}
             className="hidden w-[200px] shrink-0 min-[900px]:inline-flex"
+          >
+            {SITES_COPY.create}
+          </Button>
+        ) : null}
+        {compact ? (
+          <Button
+            type="submit"
+            loading={pending}
+            className="hidden h-10 shrink-0 rounded-full px-5 shadow-[0_1px_2px_rgba(0,0,0,0.08)] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.14)] min-[900px]:inline-flex"
           >
             {SITES_COPY.create}
           </Button>
@@ -259,7 +275,14 @@ export function NewSiteForm({
           </div>
         </div>
       ) : (
-        <div className="mt-2 flex min-h-6 items-center gap-2 text-[13px] leading-5 max-[899px]:min-h-11">
+        <div
+          className={cn(
+            "flex min-h-6 items-center gap-2 text-[13px] leading-5 max-[899px]:min-h-11",
+            compact
+              ? "min-[900px]:mt-0 min-[900px]:min-w-0 min-[900px]:flex-1 min-[900px]:rounded-[10px] min-[900px]:bg-[#F3F3F5] min-[900px]:px-3 min-[900px]:py-2"
+              : "mt-2",
+          )}
+        >
           <Icon name="globe" size={14} className="shrink-0 text-ink-2" />
           <span
             className="min-w-0 flex-1 truncate text-ink-2"
@@ -317,7 +340,9 @@ export function NewSiteForm({
         </p>
       ) : null}
 
-      <p className="mt-2 text-xs leading-4 text-ink-3">{SITES_COPY.lockHint}</p>
+      {compact ? null : (
+        <p className="mt-2 text-xs leading-4 text-ink-3">{SITES_COPY.lockHint}</p>
+      )}
 
       {formError ? (
         <p role="alert" className="mt-4 text-xs leading-4 text-error">
@@ -336,6 +361,21 @@ export function NewSiteForm({
             {SITES_COPY.create}
           </Button>
         </div>
+      ) : first && !compact ? (
+        <div className="mt-6 min-[900px]:hidden">
+          <Button type="submit" size="block" loading={pending} className="w-full rounded-full">
+            {SITES_COPY.create}
+          </Button>
+        </div>
+      ) : compact ? (
+        <Button
+          type="submit"
+          size="block"
+          loading={pending}
+          className="mt-3 w-full rounded-full min-[900px]:hidden"
+        >
+          {SITES_COPY.create}
+        </Button>
       ) : first ? null : (
         <div className="mt-6 flex justify-end gap-2 max-[479px]:flex-col-reverse max-[479px]:items-stretch">
           {actions ?? (

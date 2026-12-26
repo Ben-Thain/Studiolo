@@ -19,6 +19,9 @@ export function templatePreviewHref(
   return `/sites/templates/${id}?${params.toString()}`;
 }
 
+const V4_TEMPLATES = listTemplates().filter((t) => t.id !== "blank");
+const BLANK_TEMPLATE = listTemplates().find((t) => t.id === "blank")!;
+
 export function TemplatePicker({
   value,
   onChange,
@@ -26,6 +29,7 @@ export function TemplatePicker({
   backTo,
   mobileNavigate = false,
   hideStartFrom = false,
+  v4 = false,
 }: {
   value: TemplateId;
   onChange: (id: TemplateId) => void;
@@ -36,6 +40,8 @@ export function TemplatePicker({
   mobileNavigate?: boolean;
   /** Mobile new-site flow shows its own step line. */
   hideStartFrom?: boolean;
+  /** v4 tactile grid: 3×2, 16:10, blank as recessed tile. */
+  v4?: boolean;
 }) {
   const router = useRouter();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -81,11 +87,14 @@ export function TemplatePicker({
           : 0;
     if (!delta) return;
     event.preventDefault();
-    const next = (index + delta + TEMPLATES.length) % TEMPLATES.length;
-    const id = TEMPLATES[next]!.id;
+    const list = v4 ? [...V4_TEMPLATES, BLANK_TEMPLATE] : TEMPLATES;
+    const next = (index + delta + list.length) % list.length;
+    const id = list[next]!.id;
     onChange(id);
     refs.current[next]?.focus();
   }
+
+  const tiles = v4 ? [...V4_TEMPLATES, BLANK_TEMPLATE] : TEMPLATES;
 
   return (
     <div>
@@ -105,12 +114,16 @@ export function TemplatePicker({
         role="radiogroup"
         aria-labelledby="start-from"
         className={cn(
-          "grid grid-cols-2 gap-x-3 gap-y-4 min-[900px]:mt-3 min-[900px]:grid-cols-3 min-[900px]:gap-6",
-          hideStartFrom ? "" : "mt-3",
+          v4
+            ? "grid grid-cols-2 gap-3 min-[600px]:grid-cols-3"
+            : "grid grid-cols-2 gap-x-3 gap-y-4 min-[900px]:mt-3 min-[900px]:grid-cols-3 min-[900px]:gap-6",
+          hideStartFrom && !v4 ? "" : v4 ? "" : "mt-3",
+          !hideStartFrom && !v4 ? "" : v4 ? "mt-0" : "",
         )}
       >
-        {TEMPLATES.map((template, index) => {
+        {tiles.map((template, index) => {
           const selected = template.id === value;
+          const isBlank = template.id === "blank";
           return (
             <div key={template.id} className="group min-w-0">
               <div className="relative">
@@ -129,39 +142,68 @@ export function TemplatePicker({
                 >
                   <span
                     className={cn(
-                      "relative block overflow-hidden rounded-lg border border-line",
-                      selected &&
-                        "outline outline-2 outline-offset-2 outline-ink",
+                      "relative block overflow-hidden rounded-xl",
+                      v4 && isBlank
+                        ? cn(
+                            "flex aspect-[16/10] w-full items-center justify-center bg-[#F3F3F5] text-[13px] font-medium text-ink-2",
+                            selected && "ring-2 ring-ink ring-offset-2",
+                          )
+                        : cn(
+                            v4 ? "border-0" : "rounded-lg border border-line",
+                            !v4 &&
+                              selected &&
+                              "outline outline-2 outline-offset-2 outline-ink",
+                            v4 &&
+                              selected &&
+                              "ring-2 ring-ink ring-offset-2",
+                          ),
                     )}
                   >
-                    <img
-                      src={`/templates/${template.id}/thumb-desktop.webp`}
-                      alt=""
-                      className="aspect-[4/3] w-full object-cover object-top"
-                    />
-                    {selected ? (
+                    {v4 && isBlank ? (
+                      "Start blank"
+                    ) : (
+                      <img
+                        src={`/templates/${template.id}/thumb-desktop.webp`}
+                        alt=""
+                        className={cn(
+                          "w-full object-cover object-top",
+                          v4 ? "aspect-[16/10]" : "aspect-[4/3]",
+                        )}
+                      />
+                    )}
+                    {!isBlank && selected ? (
                       <span className="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-ink text-bg">
                         <Icon name="check" size={12} />
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-2 block text-[15px] leading-5 text-ink max-[899px]:font-medium min-[900px]:text-[13px] min-[900px]:font-normal min-[900px]:leading-5">
-                    {template.name}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] leading-[18px] text-ink-3 min-[900px]:text-xs min-[900px]:leading-4">
-                    {template.audience}
-                  </span>
+                  {!v4 || !isBlank ? (
+                    <>
+                      <span className="mt-2 block text-[15px] leading-5 text-ink max-[899px]:font-medium min-[900px]:text-[13px] min-[900px]:font-normal min-[900px]:leading-5">
+                        {template.name}
+                      </span>
+                      {!v4 ? (
+                        <span className="mt-0.5 block text-[13px] leading-[18px] text-ink-3 min-[900px]:text-xs min-[900px]:leading-4">
+                          {template.audience}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : null}
                 </button>
-                {template.id !== "blank" ? (
+                {!isBlank ? (
                   <a
                     href={templatePreviewHref(template.id, {
                       name,
                       back: backHref(template.id),
                     })}
                     className={cn(
-                      "absolute right-2 bottom-[52px] hidden h-7 items-center gap-1 rounded-full bg-bg px-2.5 text-xs leading-4 font-medium text-ink shadow-float",
-                      "min-[900px]:group-hover:inline-flex min-[900px]:group-focus-within:inline-flex",
-                      selected && "min-[900px]:inline-flex",
+                      v4
+                        ? "absolute top-2 left-2 inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-xs leading-4 font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                        : "absolute right-2 bottom-[52px] hidden h-7 items-center gap-1 rounded-full bg-bg px-2.5 text-xs leading-4 font-medium text-ink shadow-float min-[900px]:group-hover:inline-flex min-[900px]:group-focus-within:inline-flex",
+                      !v4 && selected && "min-[900px]:inline-flex",
+                      v4 &&
+                        "opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100",
+                      v4 && selected && "opacity-100",
                     )}
                   >
                     <Icon name="eye" size={14} />

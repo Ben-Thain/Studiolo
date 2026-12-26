@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ProRoomWorkspace } from "@/components/sites/pro-room-workspace";
-import { PageColumn } from "@/components/ui/page-column";
-import { loadRoomWorkspace } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
+import { ProClientsShell } from "@/components/sites/pro-clients-shell";
+import {
+  listRoomsForSite,
+  loadRoomWorkspace,
+} from "@/app/(app)/sites/[siteId]/actions/client-rooms";
 import { markRoomMessagesRead } from "@/app/(app)/sites/[siteId]/actions/room-messages";
 import { isResendConfigured } from "@/lib/email/resend-config";
 import { getSite } from "@/lib/sites/data";
@@ -24,17 +26,22 @@ export default async function ClientRoomPage({
   params: Promise<{ siteId: string; linkId: string }>;
 }) {
   const { siteId, linkId } = await params;
-  await getSite(siteId);
-  const workspace = await loadRoomWorkspace(siteId, linkId);
+  const site = await getSite(siteId);
+  const [workspace, rooms] = await Promise.all([
+    loadRoomWorkspace(siteId, linkId),
+    listRoomsForSite(siteId),
+  ]);
   if (!workspace) notFound();
   await markRoomMessagesRead(siteId, linkId, { revalidate: false });
   return (
-    <PageColumn>
-      <ProRoomWorkspace
-        siteId={siteId}
-        workspace={workspace}
-        emailConfigured={isResendConfigured()}
-      />
-    </PageColumn>
+    <ProClientsShell
+      siteId={siteId}
+      siteName={site.name}
+      siteLive={site.status === "live"}
+      linkId={linkId}
+      rooms={rooms}
+      workspace={workspace}
+      emailConfigured={isResendConfigured()}
+    />
   );
 }

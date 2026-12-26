@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountSettings } from "@/components/home/account-settings";
+import { AccountSettings, AccountSignOut } from "@/components/home/account-settings";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { ACCOUNT_COPY } from "@/lib/home/copy";
@@ -18,11 +18,11 @@ export default async function AccountPage() {
     getAccountDomainSummary(),
   ]);
   return (
-    <PageColumn>
+    <PageColumn className="max-w-[600px] py-8 min-[900px]:py-12">
       <PageHead
         size="responsive"
         title={ACCOUNT_COPY.title}
-        lead={ACCOUNT_COPY.lead}
+        action={<AccountSignOut />}
       />
       <AccountSettings
         name={profile.display_name}

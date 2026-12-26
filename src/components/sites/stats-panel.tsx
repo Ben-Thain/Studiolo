@@ -1,3 +1,6 @@
+"use client";
+
+import { StatsChart } from "@/components/sites/stats-chart";
 import { Icon } from "@/components/ui/icons";
 import { AREA_COPY } from "@/lib/sites/copy";
 
@@ -29,76 +32,13 @@ export function StatsPanel({
       </div>
 
       {hasViews ? (
-        <Card days={days} max={max} ariaSummary={ariaSummary} />
+        <>
+          <StatsChart days={days} max={max} ariaSummary={ariaSummary} />
+          <VisuallyHiddenTable days={days} />
+        </>
       ) : (
         <StatsEmptyChart />
       )}
-    </div>
-  );
-}
-
-function Card({
-  days,
-  max,
-  ariaSummary,
-}: {
-  days: StatsDayRow[];
-  max: number;
-  ariaSummary: string;
-}) {
-  return (
-    <div>
-      <div
-        className="flex items-end gap-2 border-b border-line pb-2 pt-4 min-[600px]:gap-3 min-[900px]:gap-4"
-        role="img"
-        aria-label={ariaSummary}
-      >
-        {days.map((day) => {
-          const heightPct = day.views === 0 ? 0 : (day.views / max) * 100;
-          const barHeightMobile = Math.max(
-            4,
-            Math.round((heightPct / 100) * 200),
-          );
-          const barHeightDesktop = Math.max(
-            4,
-            Math.round((heightPct / 100) * 160),
-          );
-          return (
-            <div
-              key={day.key}
-              className="flex min-w-0 flex-1 flex-col items-center"
-            >
-              <span className="mb-2 text-xs leading-4 text-ink-3 tabular">
-                {day.views > 0 ? day.views.toLocaleString("en-GB") : ""}
-              </span>
-              <div className="flex h-[200px] w-full max-w-6 flex-col justify-end min-[900px]:h-[160px] min-[900px]:max-w-[72px]">
-                <div
-                  className="w-full rounded-t-[2px] min-[900px]:hidden"
-                  style={{
-                    height: barHeightMobile,
-                    backgroundColor: day.isToday ? "#A3A3A3" : "#0A0A0A",
-                  }}
-                />
-                <div
-                  className="hidden w-full rounded-t-[2px] min-[900px]:block"
-                  style={{
-                    height: barHeightDesktop,
-                    backgroundColor: day.isToday ? "#A3A3A3" : "#0A0A0A",
-                  }}
-                />
-              </div>
-              <span className="mt-2 text-xs leading-4 text-ink-3">
-                <span className="min-[900px]:hidden">
-                  {day.label.split(" ")[0]}
-                </span>
-                <span className="hidden min-[900px]:inline">{day.label}</span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-6 text-xs leading-4 text-ink-3">{AREA_COPY.statsFootnote}</p>
-      <VisuallyHiddenTable days={days} />
     </div>
   );
 }

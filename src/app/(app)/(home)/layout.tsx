@@ -9,9 +9,9 @@ export default async function HomeLayout({
 }: {
   children: ReactNode;
 }) {
-  const { trialText, initials, name } = await getAccountLine();
+  const { initials, name } = await getAccountLine();
   return (
-    <HomeShell trialText={trialText} initials={initials} name={name}>
+    <HomeShell initials={initials} name={name}>
       {children}
     </HomeShell>
   );

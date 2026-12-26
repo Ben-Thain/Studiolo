@@ -86,7 +86,7 @@ export function SubmissionsList({
     <>
       <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
         <thead>
-          <tr className="h-10 border-b border-t border-line text-left text-xs leading-4 text-ink-3">
+          <tr className="h-10 border-b border-t border-black/[0.06] text-left text-xs leading-4 text-ink-3">
             <th className="font-normal">{SUBMISSIONS_COPY.from}</th>
             <th className="w-[160px] font-normal">
               {SUBMISSIONS_COPY.received}
@@ -101,7 +101,7 @@ export function SubmissionsList({
             const meta = metaFor(row, linkNames);
             const unread = !row.read_at;
             return (
-              <tr key={row.id} className="border-b border-line">
+              <tr key={row.id} className="border-b border-black/[0.06]">
                 <td className="py-3 pr-4">
                   <Link
                     href={rowHref(row.id)}
@@ -148,14 +148,14 @@ export function SubmissionsList({
         </tbody>
       </table>
 
-      <ul className="max-w-[944px] border-t border-line min-[900px]:hidden">
+      <ul className="max-w-[944px] border-t border-black/[0.06] min-[900px]:hidden">
         {rows.map((row) => {
           const unread = !row.read_at;
           return (
             <li key={row.id}>
               <Link
                 href={rowHref(row.id)}
-                className="flex min-h-11 items-start gap-2 border-b border-line py-3 hover:bg-fill-hover"
+                className="flex min-h-11 items-start gap-2 border-b border-black/[0.06] py-3 hover:bg-[#FAFAFA]"
               >
                 <span className="mt-2">
                   <UnreadDot unread={unread} />

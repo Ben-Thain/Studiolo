@@ -21,8 +21,14 @@ export function Table({
   );
 }
 
-export function TableHeader({ children }: { children: ReactNode }) {
-  return <thead>{children}</thead>;
+export function TableHeader({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <thead className={className}>{children}</thead>;
 }
 
 export function TableBody({ children }: { children: ReactNode }) {

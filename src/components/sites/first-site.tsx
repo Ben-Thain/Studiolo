@@ -15,7 +15,7 @@ import { TemplatePicker } from "./template-picker";
 export function FirstSite({
   parts,
   restorableCount = 0,
-  initialTemplate = "blank",
+  initialTemplate = "still",
   initialName = "",
   focusName = false,
 }: {
@@ -26,14 +26,14 @@ export function FirstSite({
   focusName?: boolean;
 }) {
   const [templateId, setTemplateId] = useState<TemplateId>(
-    isTemplateId(initialTemplate) ? initialTemplate : "blank",
+    isTemplateId(initialTemplate) ? initialTemplate : "still",
   );
   const [name, setName] = useState(initialName);
 
   return (
     <section
       aria-labelledby="first-site-title"
-      className="mx-auto w-full max-w-[816px] px-6 pt-6 pb-24 min-[900px]:px-0 min-[900px]:pb-0 min-[900px]:pt-10"
+      className="mx-auto w-full max-w-[900px] px-6 pt-8 pb-24 min-[900px]:px-6 min-[900px]:pb-10 min-[900px]:pt-10"
     >
       <h1
         id="first-site-title"
@@ -51,6 +51,8 @@ export function FirstSite({
           name={name}
           backTo="/sites"
           mobileNavigate
+          v4
+          hideStartFrom
         />
       </div>
       <div className="max-[899px]:hidden">
@@ -61,6 +63,7 @@ export function FirstSite({
           nameValue={name}
           onNameChange={setName}
           focusName={focusName}
+          layout="compact"
         />
       </div>
       <div className="mt-6 hidden justify-center min-[900px]:flex">

@@ -28,6 +28,7 @@ import { AskCompletionHighlights } from "./ask-completion-highlights";
 import type { AskComposerFieldHandle } from "./ask-composer-field";
 import { useAskAttachments } from "./use-ask-attachments";
 import { useAskController } from "./use-ask-controller";
+import { askReticleElementId } from "@/lib/editor/ask-selection";
 import {
   kineticKindForAction,
   measureElementTarget,
@@ -65,6 +66,7 @@ export type AskEditorShellProps = {
   getDoc: () => EditorDoc;
   onAskActivityChange?: (active: boolean) => void;
   onComposerMentionHover?: (elementId: string | null) => void;
+  pinAskDockExpanded?: boolean;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -131,6 +133,7 @@ export function AskEditorShell({
   getDoc,
   onAskActivityChange,
   onComposerMentionHover,
+  pinAskDockExpanded = false,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -241,7 +244,18 @@ export function AskEditorShell({
     return () => window.cancelAnimationFrame(id);
   }, [controller.state, motionHandRect, sendFocusId]);
 
-  const handRect = motionHandRect ?? thinkingRect ?? targetRect;
+  const reticleElementId = askReticleElementId(selection, {
+    shiftMentionMode: Boolean(shiftMentionHintActive),
+    askBusy:
+      controller.state === "sending" || controller.state === "streaming",
+    highlightActive: highlightIds.length > 0,
+  });
+  const reticleRect =
+    reticleElementId && typeof document !== "undefined"
+      ? measureElementTarget(reticleElementId)
+      : null;
+  const handRect =
+    motionHandRect ?? thinkingRect ?? reticleRect ?? targetRect;
   const handBreathing =
     controller.state === "sending" && !motionHandRect && Boolean(thinkingRect);
 
@@ -579,6 +593,7 @@ export function AskEditorShell({
         doneDismissPaused={comparing || doneInteractionActive}
         doneDismissKey={doneDismissScheduleKey}
         onComposerMentionHover={onComposerMentionHover}
+        pinExpanded={pinAskDockExpanded}
       />
       <AskLimitDialog
         open={

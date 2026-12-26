@@ -363,7 +363,7 @@
 
 /* Studio editor backdrop dot grid */
 .studio-dot-backdrop {
-  background-color: #f7f7f5;
+  background-color: #f5f5f7;
   background-image: radial-gradient(
     circle at center,
     rgba(0, 0, 0, 0.045) 1px,
@@ -384,8 +384,8 @@
 .studio-stage-frame {
   border: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.04),
-    0 12px 32px -12px rgba(0, 0, 0, 0.06);
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 28px rgba(0, 0, 0, 0.05);
 }
 
 .studio-stage-shell {

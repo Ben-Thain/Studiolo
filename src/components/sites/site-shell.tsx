@@ -20,9 +20,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
 import { Sheet } from "@/components/ui/sheet";
 import {
-  SidebarAccountFooter,
   SidebarBrandHeader,
-  SidebarGroupLabel,
   SidebarRow,
   SidebarShell,
   SidebarSiteRow,
@@ -61,14 +59,11 @@ const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
   { id: "pages", label: SITES_COPY.nav.pages, icon: "document" },
   { id: "stats", label: SITES_COPY.nav.stats, icon: "chart" },
+  { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
 
-const PHONE_MENU_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
-  ...SITE_ITEMS.slice(0, 2),
-  { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
-  ...SITE_ITEMS.slice(2),
-];
+const PHONE_MENU_ITEMS = SITE_ITEMS;
 
 function editorPageOf(pathname: string, siteId: string): string | null {
   const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
@@ -253,31 +248,13 @@ function SiteShellLayout({
             header={<SidebarBrandHeader />}
             extra={
               area === "editor" ? (
-                <div
+                <span
                   ref={(node) => slots.bindLayersRef(node)}
                   data-layers-slot=""
-                  className="mt-4 border-t border-line pt-3"
-                >
-                  <div
-                    data-layers-fallback=""
-                    className="flex h-[34px] items-center justify-between px-2 text-[13px] leading-4 text-ink-2"
-                  >
-                    <span>Layers</span>
-                    <Icon
-                      name="chevron-right"
-                      size={14}
-                      className="text-ink-3"
-                    />
-                  </div>
-                </div>
+                  className="sr-only"
+                  aria-hidden
+                />
               ) : null
-            }
-            footer={
-              <SidebarAccountFooter
-                trialText={trialText}
-                initials={initials}
-                name={accountName}
-              />
             }
           >
             <SidebarSiteRow
@@ -287,7 +264,6 @@ function SiteShellLayout({
               status={site.status}
               initial={initial}
             />
-            <SidebarGroupLabel>{SITES_COPY.sidebar.site}</SidebarGroupLabel>
             {SITE_ITEMS.map((item) => (
               <SidebarRow
                 key={item.id}
@@ -295,21 +271,8 @@ function SiteShellLayout({
                 href={hrefOf(item.id)}
                 selected={area === item.id}
                 icon={<Icon name={item.icon} size={16} />}
-              >
-                {item.label}
-              </SidebarRow>
-            ))}
-            <div className="mt-6">
-              <SidebarGroupLabel>
-                {SITES_COPY.sidebar.clients}
-              </SidebarGroupLabel>
-              <SidebarRow
-                as={Link}
-                href={hrefOf("clients")}
-                selected={area === "clients"}
-                icon={<Icon name="mail" size={16} />}
                 badge={
-                  unreadEnquiries > 0 ? (
+                  item.id === "clients" && unreadEnquiries > 0 ? (
                     <span
                       className="text-xs text-ink-3 tabular"
                       aria-hidden
@@ -320,9 +283,9 @@ function SiteShellLayout({
                   ) : undefined
                 }
               >
-                {SITES_COPY.nav.clients}
+                {item.label}
               </SidebarRow>
-            </div>
+            ))}
           </SidebarShell>
         </aside>
 
@@ -439,7 +402,9 @@ function SiteShellLayout({
                 "min-w-0 flex-1",
                 area === "editor"
                   ? "flex min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0"
-                  : "",
+                  : pathname.match(/\/clients\/[^/]+/)
+                    ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                    : "",
               )}
             >
               {children}

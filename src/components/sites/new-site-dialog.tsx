@@ -19,7 +19,7 @@ import { TemplatePicker } from "./template-picker";
 export function NewSiteButton({
   parts,
   requested = false,
-  initialTemplate = "blank",
+  initialTemplate = "still",
   initialName = "",
   focusName = false,
   initialStep = "1",
@@ -35,7 +35,7 @@ export function NewSiteButton({
   const pathname = usePathname();
   const [open, setOpen] = useState(requested);
   const [templateId, setTemplateId] = useState<TemplateId>(
-    isTemplateId(initialTemplate) ? initialTemplate : "blank",
+    isTemplateId(initialTemplate) ? initialTemplate : "still",
   );
   const [name, setName] = useState(initialName);
   const [narrow, setNarrow] = useState(false);
@@ -72,16 +72,28 @@ export function NewSiteButton({
 
   return (
     <>
-      <Button
-        ref={buttonRef}
-        size="touch"
-        className="min-[900px]:h-9 min-[900px]:min-h-0 min-[900px]:px-[14px] min-[900px]:text-[13.5px]"
-        icon={<Icon name="plus" size={16} />}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        {SITES_COPY.newTitle}
-      </Button>
+      {narrow ? (
+        <Button
+          ref={buttonRef}
+          size="touch"
+          className="min-[900px]:hidden"
+          icon={<Icon name="plus" size={16} />}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          New site
+        </Button>
+      ) : (
+        <Button
+          ref={buttonRef}
+          size="touch"
+          className="hidden min-[900px]:inline-flex min-[900px]:h-9 min-[900px]:min-h-0 min-[900px]:rounded-full min-[900px]:px-[14px] min-[900px]:text-[13.5px] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.14)]"
+          icon={<Icon name="plus" size={16} />}
+          href="/sites/new"
+        >
+          New site
+        </Button>
+      )}
       {open && narrow ? (
         <MobileNewSite
           key={`${initialStep ?? "1"}:${initialTemplate ?? "blank"}:${initialName ?? ""}`}

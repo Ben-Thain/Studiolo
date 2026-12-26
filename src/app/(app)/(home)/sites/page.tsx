@@ -54,14 +54,13 @@ export default async function SitesPage({
     );
   }
   return (
-    <PageColumn>
+    <PageColumn className="max-w-[820px] py-8 min-[900px]:py-12">
       <PageHead
         size="responsive"
         title={HOME_COPY.sitesTitle}
-        lead={HOME_COPY.sitesLead}
         action={
           <NewSiteButton
-            key={`${params.template ?? "blank"}:${params.name ?? ""}`}
+            key={`${params.template ?? "still"}:${params.name ?? ""}`}
             parts={parts}
             requested={params.new === "1"}
             initialTemplate={params.template}
@@ -72,19 +71,8 @@ export default async function SitesPage({
         }
       />
       <SitesList sites={sites} highlightId={params.highlight} />
-      <p className="mt-4 hidden text-center text-xs leading-4 text-ink-3 min-[900px]:block">
-        {HOME_COPY.sitesTableFootnote}
-      </p>
-      <p className="mt-4 text-center text-xs leading-4 text-ink-3 min-[900px]:hidden">
-        {HOME_COPY.sitesTableFootnoteTouch}
-      </p>
       {restorableCount > 0 ? (
-        <div className="border-t border-line pt-2 min-[900px]:border-0 min-[900px]:pt-0">
-          <RecentlyDeletedLink
-            count={restorableCount}
-            className="min-[900px]:mt-2"
-          />
-        </div>
+        <RecentlyDeletedLink count={restorableCount} className="mt-6" />
       ) : null}
     </PageColumn>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ElementType, ReactNode } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { StatusDot } from "@/components/ui/top-bar";
 import { cn } from "@/lib/utils";
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
@@ -57,7 +58,7 @@ export function SidebarShell({
   return (
     <div
       className={cn(
-        "flex h-full w-[224px] shrink-0 flex-col border-r border-black/[0.07] bg-[#FFFFFF] px-3 pt-5 pb-[18px]",
+        "flex h-full w-[224px] shrink-0 flex-col border-r border-black/[0.06] bg-[#FFFFFF] px-3 pt-5 pb-[18px]",
         className,
       )}
     >
@@ -115,8 +116,9 @@ export function SidebarSiteRow({
       <span className="min-w-0 truncate text-[13px] leading-5 font-medium text-ink">
         {name}
       </span>
-      <span className="ml-auto shrink-0 text-[12.5px] leading-4 text-[#666666] tabular">
-        {live ? "● Live" : "○ Draft"}
+      <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-[12.5px] leading-4 text-[#666666] tabular">
+        <StatusDot status={status} />
+        {live ? "Live" : "Draft"}
       </span>
     </Component>
   );

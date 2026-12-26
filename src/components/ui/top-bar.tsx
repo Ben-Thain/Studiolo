@@ -10,7 +10,7 @@ export function TopBar({
   right?: ReactNode;
 }) {
   return (
-    <header className="relative z-20 flex h-14 min-h-[56px] items-center gap-2 border-b border-black/[0.07] bg-[#FFFFFF] px-4">
+    <header className="relative z-20 flex h-[52px] min-h-[52px] items-center gap-2 border-b border-black/[0.06] bg-[#FFFFFF] px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">{left}</div>
       {right ? <div className="flex items-center gap-2">{right}</div> : null}
     </header>
@@ -21,9 +21,18 @@ export function StatusDot({ status }: { status: "live" | "draft" }) {
   return (
     <span
       className={cn(
-        "inline-block size-2 shrink-0 rounded-full",
-        status === "live" ? "bg-ink" : "border-[1.5px] border-ink-3",
+        "inline-block size-1.5 shrink-0 rounded-full",
+        status === "live" ? "bg-[#111111]" : "bg-[#C7C7CC]",
       )}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function ActivityDot() {
+  return (
+    <span
+      className="inline-block size-1.5 shrink-0 rounded-full bg-[#0A84FF]"
       aria-hidden="true"
     />
   );
