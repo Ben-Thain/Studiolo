@@ -13,12 +13,14 @@ export function PublicSiteRenderer({
   basePath,
   creditHref,
   services,
+  viewBeacon,
 }: {
   snapshot: SiteSnapshot;
   pageId: string;
   basePath: string;
   creditHref?: string;
   services?: ClientLinkServiceRow[];
+  viewBeacon?: { siteId: string; pageId: string };
 }) {
   const page = snapshot.pages.find((item) => item.id === pageId);
   const sections = canvasSectionsForPage(snapshot, pageId);
@@ -47,6 +49,7 @@ export function PublicSiteRenderer({
       returnPath={returnPath}
       creditHref={creditHref}
       services={services}
+      viewBeacon={viewBeacon}
     />
   );
 }

@@ -1,35 +1,71 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/ui/feedback";
+import { StatsPanel } from "@/components/sites/stats-panel";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { AREA_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
+import {
+  lastSevenUtcDays,
+  sevenDayWindowStartUtc,
+} from "@/lib/sites/stats-utc";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Stats · Studiolo" };
 
-/** The first day of the last 7 (UTC), as YYYY-MM-DD. */
-function firstOfLastSevenDays(): string {
-  return new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
-}
-
-// Stats (prompt 13 builds the chart and ranges). Last 7 days, read-only.
 export default async function StatsPage({
   params,
 }: {
   params: Promise<{ siteId: string }>;
 }) {
   const { siteId } = await params;
-  await getSite(siteId);
+  const site = await getSite(siteId);
   const supabase = await createClient();
-  const since = firstOfLastSevenDays();
-  const { data, error } = await supabase
-    .from("page_views_daily")
-    .select("day, views")
-    .eq("site_id", siteId)
-    .gte("day", since);
-  if (error) throw new Error("Could not load stats.");
-  const total = data.reduce((sum, row) => sum + row.views, 0);
+
+  if (site.status !== "live") {
+    return (
+      <PageColumn>
+        <PageHead
+          size="responsive"
+          title={AREA_COPY.statsTitle}
+          lead={AREA_COPY.statsLead}
+        />
+        <p className="text-sm leading-5 text-ink-3">
+          {AREA_COPY.statsNeverPublished}
+        </p>
+      </PageColumn>
+    );
+  }
+
+  const sinceDay = lastSevenUtcDays()[0]!.key;
+  const windowStart = sevenDayWindowStartUtc();
+
+  const [viewsResult, submissionsResult] = await Promise.all([
+    supabase
+      .from("page_views_daily")
+      .select("day, views")
+      .eq("site_id", siteId)
+      .gte("day", sinceDay),
+    supabase
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("site_id", siteId)
+      .gte("created_at", windowStart),
+  ]);
+
+  if (viewsResult.error || submissionsResult.error) {
+    throw new Error("Could not load stats.");
+  }
+
+  const viewsByDay = new Map(
+    (viewsResult.data ?? []).map((row) => [row.day, row.views]),
+  );
+  const days = lastSevenUtcDays().map((day) => ({
+    ...day,
+    views: viewsByDay.get(day.key) ?? 0,
+  }));
+  const visitTotal = days.reduce((sum, d) => sum + d.views, 0);
+  const submissionTotal = submissionsResult.count ?? 0;
+
   return (
     <PageColumn>
       <PageHead
@@ -37,16 +73,11 @@ export default async function StatsPage({
         title={AREA_COPY.statsTitle}
         lead={AREA_COPY.statsLead}
       />
-      {total === 0 ? (
-        <EmptyState title={AREA_COPY.noViews} lead={AREA_COPY.noViewsLead} />
-      ) : (
-        <div>
-          <p className="text-xs leading-4 text-ink-3">{AREA_COPY.views}</p>
-          <p className="mt-1 text-[32px] leading-10 font-medium tracking-[-0.02em] text-ink">
-            {total.toLocaleString("en-GB")}
-          </p>
-        </div>
-      )}
+      <StatsPanel
+        visitTotal={visitTotal}
+        submissionTotal={submissionTotal}
+        days={days}
+      />
     </PageColumn>
   );
 }

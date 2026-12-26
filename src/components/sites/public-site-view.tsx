@@ -4,6 +4,7 @@ import { StudioloCredit } from "@/components/ui/credit";
 import type { ClientLinkServiceRow } from "@/lib/client-links/types";
 import type { SiteSnapshot } from "@/lib/publish/types";
 import type { CanvasSection } from "@/lib/sites/data";
+import { viewBeaconScript } from "@/lib/publish/view-beacon";
 
 export function PublicSiteView({
   sections,
@@ -15,6 +16,7 @@ export function PublicSiteView({
   returnPath,
   creditHref,
   services,
+  viewBeacon,
 }: {
   sections: CanvasSection[];
   snapshot: SiteSnapshot;
@@ -30,9 +32,17 @@ export function PublicSiteView({
   returnPath: string;
   creditHref?: string;
   services?: ClientLinkServiceRow[];
+  viewBeacon?: { siteId: string; pageId: string };
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
+      {viewBeacon ? (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: viewBeaconScript(viewBeacon.siteId, viewBeacon.pageId),
+          }}
+        />
+      ) : null}
       <div className="flex flex-1 flex-col items-center">
         <div className="w-full shrink-0">
           <LiveSiteCanvas

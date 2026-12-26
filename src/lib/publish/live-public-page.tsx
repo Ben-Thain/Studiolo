@@ -18,7 +18,6 @@ import {
   liveBasePath,
 } from "@/lib/publish/live-metadata";
 import { getLiveSiteBySlug } from "@/lib/publish/live-site";
-import { shouldCountPageView } from "@/lib/publish/page-view";
 import {
   BASE_PATH_HEADER,
   CLIENT_HOST_HEADER,
@@ -27,7 +26,6 @@ import {
   TENANT_HEADER,
   TENANT_QUERY,
 } from "@/lib/publish/tenant-host";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 type SearchParams = Record<string, string | string[] | undefined> | undefined;
 
@@ -270,17 +268,6 @@ export async function LivePublicPage({
     unlockedProtected ||
     requestHeaders.get(GATE_UNLOCKED_HEADER) === "1" ||
     !live.passwordEnabled;
-  if (unlocked && shouldCountPageView(requestHeaders)) {
-    try {
-      const admin = createAdminClient();
-      await admin.rpc("increment_page_views", {
-        site: live.siteId,
-        d: new Date().toISOString().slice(0, 10),
-      });
-    } catch {
-      /* views are best-effort */
-    }
-  }
 
   return (
     <PublicSiteRenderer
@@ -288,6 +275,9 @@ export async function LivePublicPage({
       pageId={page.id}
       basePath={basePath}
       creditHref={studioloCreditHref(live.slug)}
+      viewBeacon={
+        unlocked ? { siteId: live.siteId, pageId: page.id } : undefined
+      }
     />
   );
 }
