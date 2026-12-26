@@ -199,11 +199,20 @@ export function EditorStage({
     }
     const measure = () => {
       const w = node.clientWidth;
-      setScale(w > 0 ? Math.min(1, w / DESIGN_WIDTH) : 1);
+      if (w < 8) return;
+      setScale(Math.min(1, w / DESIGN_WIDTH));
     };
-    measure();
-    const ro = new ResizeObserver(measure);
+    const schedule = () => {
+      requestAnimationFrame(() => {
+        measure();
+        requestAnimationFrame(measure);
+      });
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
     ro.observe(node);
+    const parent = node.parentElement;
+    if (parent && parent !== node) ro.observe(parent);
     return () => ro.disconnect();
   }, [layout]);
 
