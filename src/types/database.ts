@@ -214,6 +214,32 @@ export type Database = {
           },
         ];
       };
+      ask_usage: {
+        Row: {
+          user_id: string;
+          day: string;
+          used: number;
+        };
+        Insert: {
+          user_id: string;
+          day: string;
+          used?: number;
+        };
+        Update: {
+          user_id?: string;
+          day?: string;
+          used?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ask_usage_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assets: {
         Row: {
           id: string;
@@ -1039,6 +1065,28 @@ export type Database = {
           max: number;
         };
         Returns: boolean;
+      };
+      ask_usage_refund: {
+        Args: {
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      ask_usage_take: {
+        Args: {
+          p_user: string;
+          p_limit: number;
+        };
+        Returns: {
+          ok: boolean;
+          n_used: number;
+        }[];
+      };
+      ask_usage_today: {
+        Args: {
+          p_user: string;
+        };
+        Returns: number;
       };
       restore_site: {
         Args: {

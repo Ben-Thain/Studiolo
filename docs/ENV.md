@@ -17,5 +17,6 @@ Copy `.env.example` to `.env.local`. Leave secrets empty in git. Supabase keys a
 - `SITE_GATE_SECRET` — Secret for site password gates. Generate with `openssl rand -base64 32`. Scope: server. Required from prompt 10.
 - `IP_HASH_SALT` — Salt for hashing visitor IPs in stats. Generate with `openssl rand -base64 32`. Scope: server. Required from prompt 10.
 - `CRON_SECRET` — Shared secret presented by Vercel cron routes. Scope: server. Required from prompt 11.
+- `GEMINI_API_KEY` — Google AI Studio API key for Ask Studiolo. Scope: server only, Production. Empty means the bar says it isn’t available; nothing else breaks. Required from prompt 17.
 - `NEXT_PUBLIC_WILDCARD_READY` — Set to `1` only once `*.<root>` is attached to the project; leave unset until then. Scope: public. Optional from prompt 04.
 - `DOMAINS_DRY_RUN` — Dev and test only. `1` uses a mock Vercel domains adapter. Must be unset in production. Scope: server. Optional from prompt 11.

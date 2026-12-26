@@ -17,6 +17,7 @@ const serverEnvSchema = z.object({
   IP_HASH_SALT: z.string(),
   CRON_SECRET: z.string(),
   DOMAINS_DRY_RUN: z.enum(["", "1"]),
+  GEMINI_API_KEY: z.string(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -41,6 +42,7 @@ export function readServerEnv(
     IP_HASH_SALT: trimmed(source, "IP_HASH_SALT"),
     CRON_SECRET: trimmed(source, "CRON_SECRET"),
     DOMAINS_DRY_RUN: trimmed(source, "DOMAINS_DRY_RUN"),
+    GEMINI_API_KEY: trimmed(source, "GEMINI_API_KEY"),
   };
 
   const parsed = serverEnvSchema.safeParse(candidate);

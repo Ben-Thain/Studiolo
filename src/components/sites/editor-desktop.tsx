@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   cancelAssetUpload,
@@ -23,11 +23,15 @@ import { orderedSectionsForPage } from "@/editor/section-order";
 import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
+import { AskEditorShell } from "./ask/ask-editor-shell";
 import { EditorStage } from "./editor-stage";
 import {
+  beginHistoryGroup,
   canRedo,
   canUndo,
   createHistory,
+  endHistoryGroup,
+  extendHistoryGroup,
   redo as redoHistory,
   undo as undoHistory,
   type HistoryState,
@@ -195,6 +199,10 @@ export function EditorDesktop({
   const [altSheet, setAltSheet] = useState(false);
   const [deleteSheet, setDeleteSheet] = useState(false);
   const [undoChip, setUndoChip] = useState(false);
+  const [mobileAskTab, setMobileAskTab] = useState(false);
+  const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const desktopStageRef = useRef<HTMLDivElement>(null);
   const phone = usePhoneViewport();
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
@@ -203,6 +211,66 @@ export function EditorDesktop({
     setUndoEnabled(canUndo(historyRef.current));
     setRedoEnabled(canRedo(historyRef.current));
   }, []);
+
+  const askScopeId =
+    selectedId && chipDismissedFor === selectedId ? null : selectedId;
+
+  const askScopeElement = askScopeId
+    ? doc.elements.find((item) => item.id === askScopeId)
+    : null;
+
+  const handTarget = useMemo((): import("./ask/ask-hand").AskHandTarget => {
+    const id = askScopeId ?? selectedId;
+    if (!id || typeof document === "undefined") return null;
+    const node = document.querySelector(`[data-element-id="${id}"]`);
+    if (!node) return null;
+    const rect = node.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  }, [askScopeId, selectedId, doc]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const getSaveStatus = useCallback(
+    () => status as import("@/editor/types").SaveStatus,
+    [status],
+  );
+
+  const beginUndoGroup = useCallback(() => {
+    historyRef.current = beginHistoryGroup(historyRef.current);
+  }, []);
+
+  const endUndoGroup = useCallback(() => {
+    historyRef.current = endHistoryGroup(historyRef.current);
+  }, []);
+
+  const runCommands = useCallback(
+    async (commands: import("@/editor/command-types").EditorCommand[]) => {
+      for (const command of commands) {
+        const result = applyCommand(docRef.current, command);
+        docRef.current = result.doc;
+        historyRef.current = extendHistoryGroup(
+          historyRef.current,
+          result.inverse,
+        );
+        persistRef.current?.queue(result.changes);
+      }
+      setDoc(docRef.current);
+      syncHistoryUi();
+    },
+    [syncHistoryUi],
+  );
 
   useEffect(() => {
     if (!layersHost) return;
@@ -225,10 +293,14 @@ export function EditorDesktop({
         return;
       }
       beforeLast.current = before;
-      historyRef.current = {
-        past: [...current.past, { inverse: result.inverse }].slice(-50),
-        future: [],
-      };
+      historyRef.current =
+        current.groupDepth > 0
+          ? extendHistoryGroup(current, result.inverse)
+          : {
+              past: [...current.past, { inverse: result.inverse }].slice(-50),
+              future: [],
+              groupDepth: current.groupDepth,
+            };
       syncHistoryUi();
       persistRef.current?.queue(result.changes);
     },
@@ -244,7 +316,11 @@ export function EditorDesktop({
       if (before && historyRef.current.past.length > 0) {
         const inverse = inverseChanges(result.doc, before);
         const past = historyRef.current.past.slice(0, -1);
-        historyRef.current = { past: [...past, { inverse }], future: [] };
+        historyRef.current = {
+          past: [...past, { inverse }],
+          future: [],
+          groupDepth: historyRef.current.groupDepth,
+        };
       } else {
         beforeLast.current = snapshotDoc(result.doc);
         historyRef.current = {
@@ -252,6 +328,7 @@ export function EditorDesktop({
             -50,
           ),
           future: [],
+          groupDepth: historyRef.current.groupDepth,
         };
       }
       persistRef.current?.queue(result.changes);
@@ -271,6 +348,10 @@ export function EditorDesktop({
     if (inverse) persistRef.current?.queue(inverse);
     syncHistoryUi();
   }, [syncHistoryUi]);
+
+  const undoLastGroup = useCallback(() => {
+    undo();
+  }, [undo]);
 
   const redo = useCallback(() => {
     const current = historyRef.current;
@@ -831,6 +912,32 @@ export function EditorDesktop({
           )
         : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[900px]:hidden">
+        {mobileAskTab ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#F7F7F7] px-4 pt-3 pb-2">
+            <AskEditorShell
+              variant="mobile"
+              siteId={siteId}
+              pageId={pageId}
+              view="mobile"
+              doc={doc}
+              selection={askScopeId}
+              showSelectionChip={Boolean(askScopeElement)}
+              selectionLabel={askScopeElement?.name}
+              onClearSelection={() => {
+                if (selectedId) setChipDismissedFor(selectedId);
+              }}
+              targetRect={handTarget}
+              reducedMotion={reducedMotion}
+              getSaveStatus={getSaveStatus}
+              runCommands={runCommands}
+              beginUndoGroup={beginUndoGroup}
+              endUndoGroup={endUndoGroup}
+              undoLastGroup={undoLastGroup}
+              canUndoLastGroup={undoEnabled}
+            />
+          </div>
+        ) : (
+          <>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2">
           <EditorStage
             doc={doc}
@@ -918,11 +1025,21 @@ export function EditorDesktop({
             onDelete={() => setDeleteSheet(true)}
           />
         ) : null}
+          </>
+        )}
         <MobileEditorTabBar
           siteId={siteId}
           pageId={pageId}
-          onLayers={() => setLayersSheet(true)}
-          onAdd={() => setAddSheet(true)}
+          askActive={mobileAskTab}
+          onLayers={() => {
+            setLayersSheet(true);
+            setMobileAskTab(false);
+          }}
+          onAdd={() => {
+            setAddSheet(true);
+            setMobileAskTab(false);
+          }}
+          onAsk={() => setMobileAskTab(true)}
         />
         <MobileUndoChip
           visible={undoChip}
@@ -1057,7 +1174,10 @@ export function EditorDesktop({
         />
       </div>
       <div className="hidden min-h-0 min-w-0 flex-1 min-[900px]:flex">
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4">
+      <div
+        ref={desktopStageRef}
+        className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4"
+      >
         {!selected ? (
           <p className="pointer-events-none mb-3 text-center text-[12.5px] leading-[18px] text-[#666666]">
             Click any text or image to edit
@@ -1167,6 +1287,31 @@ export function EditorDesktop({
             </div>
           </div>
         ) : null}
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6">
+          <div className="pointer-events-auto w-full max-w-[720px]">
+            <AskEditorShell
+              variant="desktop"
+              siteId={siteId}
+              pageId={pageId}
+              view={layout}
+              doc={doc}
+              selection={askScopeId}
+              showSelectionChip={Boolean(askScopeElement) && !selected}
+              selectionLabel={askScopeElement?.name}
+              onClearSelection={() => {
+                if (selectedId) setChipDismissedFor(selectedId);
+              }}
+              targetRect={handTarget}
+              reducedMotion={reducedMotion}
+              getSaveStatus={getSaveStatus}
+              runCommands={runCommands}
+              beginUndoGroup={beginUndoGroup}
+              endUndoGroup={endUndoGroup}
+              undoLastGroup={undoLastGroup}
+              canUndoLastGroup={undoEnabled}
+            />
+          </div>
+        </div>
       </div>
       {selected ? (
         <EditorInspector
