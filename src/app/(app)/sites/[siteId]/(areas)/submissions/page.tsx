@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SubmissionsList } from "@/components/sites/submissions-list";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { RowActionLink } from "@/components/ui/row-action";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
 import { isResendConfigured } from "@/lib/email/resend-config";
@@ -9,7 +9,7 @@ import {
   listSubmissionRows,
   loadClientLinkNames,
 } from "@/app/(app)/sites/[siteId]/actions/submissions";
-import { SUBMISSIONS_COPY } from "@/lib/sites/copy";
+import { CLIENT_COPY, SUBMISSIONS_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -55,13 +55,22 @@ export default async function SubmissionsPage({
         title={SUBMISSIONS_COPY.title}
         lead={lead}
         action={
-          <Button
-            variant="secondary"
-            size="form"
-            href={`/sites/${siteId}/settings/contact-form`}
-          >
-            {SUBMISSIONS_COPY.formSettings}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <RowActionLink
+              href={`/sites/${siteId}/settings/contact-form`}
+              variant="secondary"
+              className="text-[13.5px]"
+            >
+              {SUBMISSIONS_COPY.formSettings}
+            </RowActionLink>
+            <RowActionLink
+              href={`/sites/${siteId}/settings/client-links`}
+              variant="secondary"
+              className="text-[13.5px]"
+            >
+              {CLIENT_COPY.clientLinks}
+            </RowActionLink>
+          </div>
         }
       />
       {rows.length === 0 ? (
@@ -92,22 +101,13 @@ function SubmissionsEmpty({ siteId }: { siteId: string }) {
       <p className="text-sm leading-5 text-ink-3">
         {SUBMISSIONS_COPY.emptyLead}
       </p>
-      <Button
-        variant="secondary"
-        size="form"
-        className="max-[899px]:hidden"
+      <RowActionLink
         href={`/sites/${siteId}/settings/contact-form`}
+        variant="secondary"
+        className="text-[13.5px]"
       >
         {SUBMISSIONS_COPY.formSettings}
-      </Button>
-      <Button
-        variant="secondary"
-        size="touch"
-        className="mt-1 w-full min-[900px]:hidden"
-        href={`/sites/${siteId}/settings/contact-form`}
-      >
-        {SUBMISSIONS_COPY.formSettings}
-      </Button>
+      </RowActionLink>
     </div>
   );
 }

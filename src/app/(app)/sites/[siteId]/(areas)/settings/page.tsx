@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SettingsForm } from "@/components/sites/settings-form";
 import { studioloAddressParts } from "@/lib/addresses";
-import { customQuestionsSchema } from "@/lib/forms/custom-questions";
 import { getSite } from "@/lib/sites/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +34,7 @@ export default async function SettingsPage({
   const { data, error } = await supabase
     .from("sites")
     .select(
-      "seo_title, seo_description, og_asset_id, favicon_asset_id, gate_version, custom_questions",
+      "seo_title, seo_description, og_asset_id, favicon_asset_id, gate_version",
     )
     .eq("id", siteId)
     .maybeSingle();
@@ -47,12 +46,6 @@ export default async function SettingsPage({
     .eq("id", siteId)
     .maybeSingle();
   const hasPassword = Boolean(secret.data?.password_hash);
-  const questionsParsed = customQuestionsSchema.safeParse(
-    data.custom_questions ?? [],
-  );
-  const contactQuestionCount = questionsParsed.success
-    ? questionsParsed.data.length
-    : 0;
   const [ogUrl, faviconUrl] = await Promise.all([
     assetUrl(siteId, data.og_asset_id),
     assetUrl(siteId, data.favicon_asset_id),
@@ -77,7 +70,6 @@ export default async function SettingsPage({
       ogUrl={ogUrl}
       faviconAssetId={data.favicon_asset_id}
       faviconUrl={faviconUrl}
-      contactQuestionCount={contactQuestionCount}
     />
   );
 }

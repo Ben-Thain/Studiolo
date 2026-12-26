@@ -30,12 +30,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useToast } from "@/components/ui/toast";
 import { prepareFavicon, prepareImage } from "@/lib/images/prepare";
 import type { AddressParts } from "@/lib/addresses";
-import {
-  AREA_COPY,
-  CLIENT_COPY,
-  FORM_COPY,
-  SITES_COPY,
-} from "@/lib/sites/copy";
+import { AREA_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
 import { checkSlug } from "@/app/(app)/sites/actions";
 export type SettingsFormProps = {
@@ -56,7 +51,6 @@ export type SettingsFormProps = {
   ogUrl: string | null;
   faviconAssetId: string | null;
   faviconUrl: string | null;
-  contactQuestionCount: number;
 };
 
 function uploadBlob(url: string, blob: Blob): Promise<void> {
@@ -497,58 +491,6 @@ export function SettingsForm(props: SettingsFormProps) {
               <p className="mt-2 text-xs leading-4 text-ink-3">
                 {AREA_COPY.passwordHint}
               </p>
-            </section>
-            <section aria-labelledby="settings-client-links" className="mt-9">
-              <div className="flex min-w-0 w-full max-w-full flex-col gap-3 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between min-[900px]:gap-4">
-                <div className="min-w-0">
-                  <h2
-                    id="settings-client-links"
-                    className="text-xs leading-4 font-medium text-ink-3"
-                  >
-                    {CLIENT_COPY.clientLinks}
-                  </h2>
-                  <p className="mt-1 text-sm leading-5 text-ink">
-                    {CLIENT_COPY.settingsLead}
-                  </p>
-                  <p className="mt-1 text-xs leading-4 text-ink-3">
-                    {CLIENT_COPY.settingsHint}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="form"
-                  className="w-full shrink-0 min-[900px]:w-auto"
-                  href={`/sites/${props.siteId}/settings/client-links`}
-                >
-                  {CLIENT_COPY.manage}
-                </Button>
-              </div>
-            </section>
-            <section aria-labelledby="settings-contact-form" className="mt-9">
-              <div className="flex min-w-0 w-full max-w-full flex-col gap-3 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between min-[900px]:gap-4">
-                <div className="min-w-0">
-                  <h2
-                    id="settings-contact-form"
-                    className="text-xs leading-4 font-medium text-ink-3"
-                  >
-                    {FORM_COPY.settingsSectionTitle}
-                  </h2>
-                  <p className="mt-1 text-sm leading-5 text-ink">
-                    {FORM_COPY.settingsSectionLead(props.contactQuestionCount)}
-                  </p>
-                  <p className="mt-1 text-xs leading-4 text-ink-3">
-                    {FORM_COPY.settingsSectionHint}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="form"
-                  className="w-full shrink-0 min-[900px]:w-auto"
-                  href={`/sites/${props.siteId}/settings/contact-form`}
-                >
-                  {FORM_COPY.settingsManage}
-                </Button>
-              </div>
             </section>
           </div>
 
