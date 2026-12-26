@@ -9,7 +9,13 @@ import {
   htmlToPlainText,
   stripEmailQuote,
 } from "@/lib/client-rooms/strip-email-quote";
-import { ownerInboxEmail } from "@/lib/email/room-email";
+import { clientLinkUrl } from "@/lib/client-links/urls";
+import { getPublicEnv } from "@/lib/env";
+import { isResendConfigured } from "@/lib/email/resend-config";
+import {
+  ownerInboxEmail,
+  sendRoomEmailToClient,
+} from "@/lib/email/room-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type InboundEmailInput = {
@@ -64,7 +70,9 @@ export async function processInboundRoomEmail(
   const admin = createAdminClient();
   const { data: link } = await admin
     .from("client_links")
-    .select("id, site_id, name, client_email, reply_code, project_label")
+    .select(
+      "id, site_id, name, client_email, reply_code, project_label, token",
+    )
     .eq("reply_code", replyCode)
     .maybeSingle();
   if (!link) return "ignored";
@@ -78,7 +86,7 @@ export async function processInboundRoomEmail(
 
   const { data: site } = await admin
     .from("sites")
-    .select("id, name, owner_id")
+    .select("id, name, owner_id, slug")
     .eq("id", link.site_id)
     .maybeSingle();
   if (!site) return "ignored";
@@ -140,18 +148,74 @@ export async function processInboundRoomEmail(
   }
 
   const author = senderIsPro ? "pro" : "client";
-  const { error } = await admin.from("client_room_messages").insert({
-    link_id: link.id,
-    author,
-    source: "email",
-    body: raw,
-    sender_email: fromEmail,
-    email_message_id: messageId,
-    in_reply_to: input.inReplyTo?.trim() || null,
-    verified: true,
-    delivery_status: "received",
-    read_by_pro_at: author === "client" ? null : new Date().toISOString(),
-  });
+  const inboundDelivery =
+    author === "client" ? ("received" as const) : ("not_sent" as const);
+  const { data: inserted, error } = await admin
+    .from("client_room_messages")
+    .insert({
+      link_id: link.id,
+      author,
+      source: "email",
+      body: raw,
+      sender_email: fromEmail,
+      email_message_id: messageId,
+      in_reply_to: input.inReplyTo?.trim() || null,
+      verified: true,
+      delivery_status: inboundDelivery,
+      read_by_pro_at: author === "client" ? null : new Date().toISOString(),
+    })
+    .select("id")
+    .single();
   if (error?.code === "23505") return "duplicate";
+  if (error || !inserted) return "ignored";
+
+  if (author === "pro" && link.client_email?.trim()) {
+    let deliveryStatus: "sent" | "failed" | "not_sent" = "not_sent";
+    let outboundMessageId = messageId;
+    if (isResendConfigured()) {
+      const { data: domain } = await admin
+        .from("domains")
+        .select("hostname")
+        .eq("site_id", site.id)
+        .eq("status", "connected")
+        .maybeSingle();
+      const env = getPublicEnv();
+      const roomUrl = clientLinkUrl({
+        slug: site.slug,
+        token: link.token,
+        canonicalHost: domain?.hostname ?? null,
+        appOrigin: env.NEXT_PUBLIC_APP_URL,
+      });
+      const { data: last } = await admin
+        .from("client_room_messages")
+        .select("email_message_id")
+        .eq("link_id", link.id)
+        .not("email_message_id", "is", null)
+        .neq("id", inserted.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const sent = await sendRoomEmailToClient({
+        siteName: site.name,
+        clientName: link.name,
+        clientEmail: link.client_email.trim(),
+        replyCode: link.reply_code,
+        roomUrl,
+        body: raw,
+        inReplyTo: input.inReplyTo?.trim() || last?.email_message_id || null,
+        references: last?.email_message_id ?? null,
+      });
+      deliveryStatus = sent.ok ? "sent" : "failed";
+      outboundMessageId = sent.messageId;
+    }
+    await admin
+      .from("client_room_messages")
+      .update({
+        delivery_status: deliveryStatus,
+        email_message_id: outboundMessageId,
+      })
+      .eq("id", inserted.id);
+  }
+
   return "stored";
 }
