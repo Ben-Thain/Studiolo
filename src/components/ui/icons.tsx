@@ -32,6 +32,7 @@ export type IconName =
   | "gear"
   | "eye"
   | "grip"
+  | "layers"
   | "alert"
   | "spinner";
 
@@ -317,6 +318,24 @@ const glyphs: Record<IconName, ReactNode> = {
       <circle cx="10" cy="8" r="0.9" fill="currentColor" />
       <circle cx="6" cy="11.75" r="0.9" fill="currentColor" />
       <circle cx="10" cy="11.75" r="0.9" fill="currentColor" />
+    </>
+  ),
+  layers: (
+    <>
+      <path
+        d="M8 3 13 6 8 9 3 6Z"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        d="M3 8 8 11 13 8M3 10.5 8 13.5 13 10.5"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+        fill="none"
+      />
     </>
   ),
   "sign-out": (

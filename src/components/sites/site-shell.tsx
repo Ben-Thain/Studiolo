@@ -59,6 +59,12 @@ const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
 
+const PHONE_MENU_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
+  ...SITE_ITEMS.slice(0, 2),
+  { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
+  ...SITE_ITEMS.slice(2),
+];
+
 function editorPageOf(pathname: string, siteId: string): string | null {
   const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
   return match ? match[1] : null;
@@ -342,6 +348,14 @@ function SiteShellLayout({
                   <>
                     <StatusDot status={site.status} />
                     <span className="ml-1.5">{statusLabel}</span>
+                    {site.passwordOn ? (
+                      <Icon
+                        name="lock"
+                        size={12}
+                        className="ml-1.5 text-ink-3"
+                        aria-hidden
+                      />
+                    ) : null}
                   </>
                 )
               }
@@ -356,6 +370,14 @@ function SiteShellLayout({
                 </span>
               }
             />
+            {area === "editor" ? (
+              <div
+                ref={(node) => slots.bindMobileSaveRef(node)}
+                data-mobile-editor-save=""
+                className="min-[900px]:hidden"
+                aria-live="polite"
+              />
+            ) : null}
           </div>
 
           <ToastRegion id="site" className="flex min-h-0 min-w-0 flex-1">
@@ -363,7 +385,7 @@ function SiteShellLayout({
               className={cn(
                 "min-w-0 flex-1",
                 area === "editor"
-                  ? "flex min-h-0 min-w-0 flex-1 bg-canvas p-0"
+                  ? "flex min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0"
                   : "",
               )}
             >
@@ -376,60 +398,52 @@ function SiteShellLayout({
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           title={site.name}
-          meta={`${statusLabel} · ${site.address}`}
         >
+          <p className="-mt-1 flex items-center gap-1.5 px-6 pb-4 text-[13px] leading-4 text-ink-3">
+            <StatusDot status={site.status} />
+            <span>{statusLabel}</span>
+            {site.passwordOn ? (
+              <Icon name="lock" size={12} className="text-ink-3" aria-hidden />
+            ) : null}
+            <span className="truncate">{site.address}</span>
+          </p>
           <nav aria-label="Site">
-            <p className="px-4 pt-2 text-[11px] font-medium text-ink-3">
-              {SITES_COPY.sidebar.site}
-            </p>
             <ul>
-              {SITE_ITEMS.map((item) => (
+              {PHONE_MENU_ITEMS.map((item) => (
                 <li key={item.id}>
                   <Link
                     href={hrefOf(item.id)}
                     onClick={() => setMenuOpen(false)}
                     aria-current={area === item.id ? "page" : undefined}
-                    className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
+                    className={cn(
+                      "flex h-14 items-center gap-4 border-b border-line px-6 text-base leading-6 text-ink",
+                      area === item.id && "font-medium",
+                    )}
                   >
                     <Icon name={item.icon} size={20} className="text-ink-2" />
                     <span className="flex-1">{item.label}</span>
-                    {item.id === area ? <Icon name="check" size={16} /> : null}
+                    {item.id === "clients" && unreadEnquiries > 0 ? (
+                      <span
+                        className="text-sm text-ink-3 tabular"
+                        aria-hidden
+                        title={`${unreadEnquiries} unread`}
+                      >
+                        {unreadEnquiries}
+                      </span>
+                    ) : null}
+                    {area === item.id ? (
+                      <Icon name="check" size={16} className="text-ink" />
+                    ) : null}
                   </Link>
                 </li>
               ))}
-            </ul>
-            <p className="px-4 pt-4 text-[11px] font-medium text-ink-3">
-              {SITES_COPY.sidebar.clients}
-            </p>
-            <ul>
-              <li>
-                <Link
-                  href={hrefOf("clients")}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={area === "clients" ? "page" : undefined}
-                  className="flex h-14 items-center gap-4 border-b border-line px-4 text-base leading-6 text-ink"
-                >
-                  <Icon name="mail" size={20} className="text-ink-2" />
-                  <span className="flex-1">{SITES_COPY.nav.clients}</span>
-                  {unreadEnquiries > 0 ? (
-                    <span
-                      className="text-sm text-ink-3 tabular"
-                      aria-hidden
-                      title={`${unreadEnquiries} on Clients (enquiries or unread rooms)`}
-                    >
-                      {unreadEnquiries}
-                    </span>
-                  ) : null}
-                  {area === "clients" ? <Icon name="check" size={16} /> : null}
-                </Link>
-              </li>
             </ul>
             {site.status === "live" ? (
               <a
                 href={site.url}
                 target="_blank"
                 rel="noopener"
-                className="flex h-14 items-center gap-4 px-4 text-base leading-6 text-ink"
+                className="flex h-14 items-center gap-4 px-6 text-base leading-6 text-ink"
               >
                 <Icon name="external" size={20} className="text-ink-2" />
                 <span className="flex-1">{SITES_COPY.viewLive}</span>
