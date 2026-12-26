@@ -71,6 +71,12 @@ export default async function SitesPage({
         }
       />
       <SitesList sites={sites} highlightId={params.highlight} />
+      <p className="mt-4 hidden text-center text-xs leading-4 text-ink-3 min-[900px]:block">
+        {HOME_COPY.sitesTableFootnote}
+      </p>
+      <p className="mt-4 text-center text-xs leading-4 text-ink-3 min-[900px]:hidden">
+        {HOME_COPY.sitesTableFootnoteTouch}
+      </p>
       <RecentlyDeletedLink count={restorableCount} className="mt-2" />
     </PageColumn>
   );

@@ -77,6 +77,25 @@ export function SiteRowMenu({
         }
         items={[
           {
+            id: "editor",
+            label: SITES_COPY.openEditor,
+            icon: <Icon name="pencil" size={16} />,
+            onSelect: () => router.push(`/sites/${siteId}`),
+          },
+          {
+            id: "clients",
+            label: SITES_COPY.nav.clients,
+            icon: <Icon name="mail" size={16} />,
+            onSelect: () => router.push(`/sites/${siteId}/submissions`),
+          },
+          {
+            id: "settings",
+            label: SITES_COPY.nav.settings,
+            icon: <Icon name="gear" size={16} />,
+            onSelect: () => router.push(`/sites/${siteId}/settings`),
+          },
+          { type: "separator", id: "sep-nav" },
+          {
             id: "duplicate",
             label: HOME_COPY.menu.duplicate,
             icon: <Icon name="duplicate" size={16} />,

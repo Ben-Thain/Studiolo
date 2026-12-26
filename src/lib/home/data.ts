@@ -79,6 +79,7 @@ export type SiteListItem = {
   /** The canonical address as a URL, for View live. */
   url: string;
   lastEditedAt: string;
+  unreadCount: number;
 };
 
 export type DeletedSiteItem = {
@@ -124,6 +125,18 @@ export async function listSites(): Promise<SiteListItem[]> {
     domains.map((d) => [d.site_id, { hostname: d.hostname, status: d.status }]),
   );
 
+  const siteIds = sites.map((site) => site.id);
+  const { data: unreadRows, error: unreadError } = await supabase
+    .from("submissions")
+    .select("site_id")
+    .in("site_id", siteIds)
+    .is("read_at", null);
+  if (unreadError) throw new Error("Could not load your sites.");
+  const unreadBySite = new Map<string, number>();
+  for (const row of unreadRows ?? []) {
+    unreadBySite.set(row.site_id, (unreadBySite.get(row.site_id) ?? 0) + 1);
+  }
+
   return sites.map((site) => {
     const domain = bySite.get(site.id);
     const address = canonicalAddress(site, domain);
@@ -136,6 +149,7 @@ export async function listSites(): Promise<SiteListItem[]> {
       address,
       url: addressUrl(address),
       lastEditedAt: site.draft_updated_at,
+      unreadCount: unreadBySite.get(site.id) ?? 0,
     };
   });
 }
