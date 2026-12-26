@@ -16,6 +16,7 @@ type HighlightTarget = {
 type AskCompletionHighlightsProps = {
   elementIds: string[];
   previewUndoIds?: string[];
+  reverseUndoIds?: string[];
   reducedMotion: boolean;
 };
 
@@ -41,12 +42,15 @@ function measureTargets(ids: string[]): HighlightTarget[] {
 export function AskCompletionHighlights({
   elementIds,
   previewUndoIds = [],
+  reverseUndoIds = [],
   reducedMotion,
 }: AskCompletionHighlightsProps) {
   const [traceBoxes, setTraceBoxes] = useState<HighlightTarget[]>([]);
   const [previewBoxes, setPreviewBoxes] = useState<HighlightTarget[]>([]);
+  const [reverseBoxes, setReverseBoxes] = useState<HighlightTarget[]>([]);
   const traceKey = elementIds.join("|");
   const previewKey = previewUndoIds.join("|");
+  const reverseKey = reverseUndoIds.join("|");
 
   useLayoutEffect(() => {
     if (elementIds.length === 0) {
@@ -80,8 +84,28 @@ export function AskCompletionHighlights({
     return () => window.cancelAnimationFrame(id);
   }, [previewKey, previewUndoIds]);
 
+  useLayoutEffect(() => {
+    if (reverseUndoIds.length === 0) {
+      const clear = window.requestAnimationFrame(() => setReverseBoxes([]));
+      return () => window.cancelAnimationFrame(clear);
+    }
+    const next = measureTargets(reverseUndoIds);
+    const raf = window.requestAnimationFrame(() => setReverseBoxes(next));
+    const timer = window.setTimeout(() => setReverseBoxes([]), 420);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [reverseKey, reverseUndoIds]);
+
   if (typeof document === "undefined") return null;
-  if (traceBoxes.length === 0 && previewBoxes.length === 0) return null;
+  if (
+    traceBoxes.length === 0 &&
+    previewBoxes.length === 0 &&
+    reverseBoxes.length === 0
+  ) {
+    return null;
+  }
 
   return createPortal(
     <>
@@ -134,6 +158,39 @@ export function AskCompletionHighlights({
           }}
           aria-hidden
         />
+      ))}
+      {reverseBoxes.map((box) => (
+        <svg
+          key={`reverse-${box.id}`}
+          className="pointer-events-none fixed z-[56] overflow-visible"
+          style={{
+            left: box.left,
+            top: box.top,
+            width: box.width,
+            height: box.height,
+          }}
+          aria-hidden
+        >
+          <rect
+            x={0.75}
+            y={0.75}
+            width={Math.max(0, box.width - 1.5)}
+            height={Math.max(0, box.height - 1.5)}
+            fill="none"
+            stroke="#0A0A0A"
+            strokeWidth={1.5}
+            strokeDasharray={box.perimeter}
+            className={reducedMotion ? undefined : "studio-perimeter-reverse"}
+            style={
+              reducedMotion
+                ? { strokeDashoffset: box.perimeter }
+                : {
+                    strokeDashoffset: 0,
+                    ["--studio-perimeter" as string]: `${box.perimeter}px`,
+                  }
+            }
+          />
+        </svg>
       ))}
     </>,
     document.body,

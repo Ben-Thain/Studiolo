@@ -57,4 +57,24 @@ export function runKineticMaterialisation(
   window.setTimeout(() => {
     node.classList.remove(cls);
   }, 420);
+  runPaperSheen(elementId, reducedMotion);
+}
+
+export function runPaperSheen(
+  elementId: string,
+  reducedMotion: boolean,
+): void {
+  if (reducedMotion || typeof document === "undefined") return;
+  const node = document.querySelector(`[data-element-id="${elementId}"]`);
+  if (!node || !(node instanceof HTMLElement)) return;
+  const sheen = document.createElement("span");
+  sheen.setAttribute("aria-hidden", "true");
+  sheen.className =
+    "pointer-events-none absolute inset-0 z-[2] overflow-hidden rounded-[inherit]";
+  sheen.innerHTML = '<span class="studio-paper-sheen-bar"></span>';
+  if (getComputedStyle(node).position === "static") {
+    node.style.position = "relative";
+  }
+  node.appendChild(sheen);
+  window.setTimeout(() => sheen.remove(), 480);
 }

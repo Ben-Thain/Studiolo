@@ -145,8 +145,11 @@ export function EditorStage({
   onReplace,
   shiftMentionMode,
   mentionHoverId,
+  composerMentionHoverId,
   onMentionHover,
   onShiftMentionPick,
+  onDragActiveChange,
+  showCompareOriginalPill,
 }: {
   doc: EditorDoc;
   pageId: string;
@@ -172,8 +175,11 @@ export function EditorStage({
   onReplace?: () => void;
   shiftMentionMode?: boolean;
   mentionHoverId?: string | null;
+  composerMentionHoverId?: string | null;
   onMentionHover?: (id: string | null) => void;
   onShiftMentionPick?: (elementId: string) => void;
+  onDragActiveChange?: (active: boolean) => void;
+  showCompareOriginalPill?: boolean;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -199,6 +205,10 @@ export function EditorStage({
   const raf = useRef<number | null>(null);
   const dragMovedRef = useRef(false);
   const designWidth = layout === "mobile" ? MOBILE_WIDTH : DESIGN_WIDTH;
+
+  useEffect(() => {
+    onDragActiveChange?.(drag !== null);
+  }, [drag, onDragActiveChange]);
 
   useLayoutEffect(() => {
     const node = viewportRef.current;
@@ -572,6 +582,7 @@ export function EditorStage({
             if (!line) return;
             const guide = guides[index];
             line.hidden = !guide;
+            line.dataset.visible = guide ? "true" : "false";
             if (!guide) {
               delete line.dataset.guideAxis;
               delete line.dataset.guideLabel;
@@ -692,7 +703,7 @@ export function EditorStage({
   return (
     <div ref={viewportRef} className="flex w-full justify-center">
       <div
-        className="relative"
+        className="studio-stage-shell relative"
         style={{
           width: designWidth * (layout === "desktop" ? scale : 1),
         }}
@@ -706,7 +717,7 @@ export function EditorStage({
           data-editor-canvas=""
           tabIndex={-1}
           className={cn(
-            "relative rounded-[12px] border border-black/[0.07] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(10,10,10,0.03),0_12px_32px_rgba(10,10,10,0.04)]",
+            "studio-stage-frame relative rounded-[12px] bg-[#FFFFFF]",
             layout === "mobile" ? "w-[393px]" : "origin-top-left",
           )}
           style={
@@ -725,6 +736,14 @@ export function EditorStage({
             }
           }}
         >
+          {showCompareOriginalPill ? (
+            <div
+              className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-full border border-black/[0.08] bg-white/95 px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-[#525252] shadow-[0_2px_8px_rgba(0,0,0,0.06)]"
+              aria-hidden
+            >
+              Original
+            </div>
+          ) : null}
           {orderedSectionsForPage(doc, pageId).map((section) => (
             <div
               key={section.id}
@@ -825,6 +844,10 @@ export function EditorStage({
                     mentionHovered={
                       shiftMentionMode && mentionHoverId === element.id
                     }
+                    composerMentionHovered={
+                      composerMentionHoverId === element.id
+                    }
+                    dragging={drag?.elementId === element.id}
                     onMentionHover={onMentionHover}
                     onShiftMentionPick={onShiftMentionPick}
                   />
@@ -847,7 +870,7 @@ export function EditorStage({
                       guideRefs.current[index] = node;
                     }}
                     hidden
-                    className="absolute bg-ink"
+                    className="absolute bg-ink opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100"
                   />
                 ))}
               </div>
@@ -957,6 +980,8 @@ function CanvasItem({
   box,
   shiftMentionMode,
   mentionHovered,
+  composerMentionHovered,
+  dragging,
   onMentionHover,
   onShiftMentionPick,
 }: {
@@ -988,6 +1013,8 @@ function CanvasItem({
   box: GridBox;
   shiftMentionMode?: boolean;
   mentionHovered?: boolean;
+  composerMentionHovered?: boolean;
+  dragging?: boolean;
   onMentionHover?: (id: string | null) => void;
   onShiftMentionPick?: (elementId: string) => void;
 }) {
@@ -1054,12 +1081,16 @@ function CanvasItem({
       data-rows={box.rows}
       tabIndex={focused ? 0 : -1}
       className={cn(
-        "relative min-w-0 outline-none",
+        "relative min-w-0 outline-none transition-[transform,box-shadow] duration-150",
         selected && "outline outline-1 outline-ink",
         focused && "ring-1 ring-brand",
+        dragging &&
+          "z-20 scale-[1.015] shadow-[0_8px_24px_rgba(10,10,10,0.10),0_2px_6px_rgba(10,10,10,0.06)]",
         shiftMentionMode &&
           mentionHovered &&
           "bg-[rgba(10,10,10,0.03)] outline outline-[1.5px] outline-[#0A0A0A]",
+        composerMentionHovered &&
+          "outline outline-1 outline-[#0A0A0A]/35",
         shiftMentionMode && "cursor-copy",
       )}
       style={{ ...style, touchAction: "none", zIndex: style.zIndex }}
@@ -1145,36 +1176,38 @@ function CanvasItem({
             draggable={false}
           />
         ) : (
-          <div className="flex h-full min-h-16 flex-col items-center justify-center gap-2 rounded-[8px] border border-black/[0.05] bg-[#F5F5F4] px-3 py-4 transition-colors hover:border-black/[0.1] hover:bg-[#EFEFED]">
+          <div className="group/placeholder flex h-full min-h-16 flex-col items-center justify-center gap-2 rounded-[8px] bg-[#F5F4F0] px-3 py-4 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)] transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08),0_6px_16px_rgba(10,10,10,0.06)]">
             <svg
-              width="20"
-              height="20"
+              width="22"
+              height="22"
               viewBox="0 0 16 16"
               aria-hidden
-              className="text-[#A3A3A0]"
+              className="text-[#737373]"
             >
               <rect
-                x="2"
-                y="3"
-                width="12"
-                height="10"
-                rx="1.25"
+                x="2.25"
+                y="2.75"
+                width="11.5"
+                height="10.5"
+                rx="1"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.25"
               />
               <path
-                d="M2.5 10.5 5.5 7.5l2 2 2.5-2.5L13.5 11"
+                d="M3 11.25 6.25 8l2 1.75L9.5 8 13 11.25"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.25"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="5.25" cy="5.75" r="1" fill="currentColor" />
             </svg>
-            <span className="text-center text-[12.5px] font-normal leading-4 text-[#737373]">
+            <span className="text-center text-[13px] font-normal leading-4 text-[#737373]">
               {element.name}
+            </span>
+            <span className="text-[11px] font-medium text-[#A3A3A3] opacity-0 transition-opacity duration-150 group-hover/placeholder:opacity-100">
+              Drop photo
             </span>
           </div>
         )
