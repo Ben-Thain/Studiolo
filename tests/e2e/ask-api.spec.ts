@@ -135,7 +135,7 @@ test.describe("ask API (stub)", () => {
     ).toBe(true);
   });
 
-  test("testingOverride bypasses the daily cap in e2e", async ({ page }) => {
+  test("testingOverride bypasses the daily cap when true", async ({ page }) => {
     const db = new pg.Client({ connectionString: e2eDbUrl() });
     await db.connect();
     await db.query(`delete from public.ask_usage where user_id = $1`, [

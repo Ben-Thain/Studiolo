@@ -912,6 +912,32 @@ export function EditorDesktop({
           )
         : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[900px]:hidden">
+        {mobileAskTab ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#F7F7F7] px-4 pt-3 pb-2">
+            <AskEditorShell
+              variant="mobile"
+              siteId={siteId}
+              pageId={pageId}
+              view="mobile"
+              doc={doc}
+              selection={askScopeId}
+              showSelectionChip={Boolean(askScopeElement)}
+              selectionLabel={askScopeElement?.name}
+              onClearSelection={() => {
+                if (selectedId) setChipDismissedFor(selectedId);
+              }}
+              targetRect={handTarget}
+              reducedMotion={reducedMotion}
+              getSaveStatus={getSaveStatus}
+              runCommands={runCommands}
+              beginUndoGroup={beginUndoGroup}
+              endUndoGroup={endUndoGroup}
+              undoLastGroup={undoLastGroup}
+              canUndoLastGroup={undoEnabled}
+            />
+          </div>
+        ) : (
+          <>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2">
           <EditorStage
             doc={doc}
@@ -999,31 +1025,8 @@ export function EditorDesktop({
             onDelete={() => setDeleteSheet(true)}
           />
         ) : null}
-        {mobileAskTab ? (
-          <div className="shrink-0 px-4 pb-2">
-            <AskEditorShell
-              variant="mobile"
-              siteId={siteId}
-              pageId={pageId}
-              view="mobile"
-              doc={doc}
-              selection={askScopeId}
-              showSelectionChip={Boolean(askScopeElement)}
-              selectionLabel={askScopeElement?.name}
-              onClearSelection={() => {
-                if (selectedId) setChipDismissedFor(selectedId);
-              }}
-              targetRect={handTarget}
-              reducedMotion={reducedMotion}
-              getSaveStatus={getSaveStatus}
-              runCommands={runCommands}
-              beginUndoGroup={beginUndoGroup}
-              endUndoGroup={endUndoGroup}
-              undoLastGroup={undoLastGroup}
-              canUndoLastGroup={undoEnabled}
-            />
-          </div>
-        ) : null}
+          </>
+        )}
         <MobileEditorTabBar
           siteId={siteId}
           pageId={pageId}

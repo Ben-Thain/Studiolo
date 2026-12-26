@@ -235,10 +235,6 @@ export function AskEditorShell({
     [runCommands],
   );
 
-  const showTestingContinue =
-    process.env.NODE_ENV !== "production" ||
-    process.env.NEXT_PUBLIC_E2E_STACK === "1";
-
   return (
     <>
       <AskHand
@@ -291,7 +287,7 @@ export function AskEditorShell({
           setLimitOpen(false);
           setLimitDismissed(true);
         }}
-        showTestingContinue={showTestingContinue}
+        showTestingContinue
         onContinueTesting={() => {
           writeTestingOverride(true);
           setTestingOverride(true);

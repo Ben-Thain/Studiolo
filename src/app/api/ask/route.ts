@@ -27,6 +27,7 @@ import {
   sseNone,
   sseResponse,
 } from "@/lib/ask/sse";
+import { skipAskDailyLimitForTesting } from "@/lib/ask/testing-override";
 import { askUsageRefund, askUsageTake, askUsageToday } from "@/lib/ask/usage";
 import { validateParsedAction } from "@/lib/ask/validate";
 import type { AskAttachment, AskView } from "@/lib/ask/types";
@@ -172,9 +173,7 @@ export async function POST(request: Request) {
     body.selection.length > 0 ? { elementId: body.selection[0]! } : null;
 
   // TODO(pre-launch): remove testingOverride before public launch
-  const skipDailyLimit =
-    body.testingOverride === true &&
-    (process.env.E2E_STACK === "1" || process.env.NODE_ENV !== "production");
+  const skipDailyLimit = skipAskDailyLimitForTesting(body.testingOverride);
   // TODO(pre-launch): remove testingOverride before public launch
 
   let reserved = false;

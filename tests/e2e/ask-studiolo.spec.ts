@@ -64,7 +64,7 @@ test.describe("Ask Studiolo bar", () => {
     await form.getByRole("button", { name: "Send" }).click();
 
     await expect(
-      page.getByRole("dialog").getByText("Monthly edit limit reached"),
+      page.getByRole("dialog", { name: "Daily edit limit reached" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Continue anyway (testing)" }),
@@ -74,7 +74,7 @@ test.describe("Ask Studiolo bar", () => {
       .getByRole("button", { name: "Continue anyway (testing)" })
       .click();
     await expect(
-      page.getByRole("dialog", { name: "Monthly edit limit reached" }),
+      page.getByRole("dialog", { name: "Daily edit limit reached" }),
     ).toHaveCount(0);
 
     const warmer = await page.request.post("/api/ask", {

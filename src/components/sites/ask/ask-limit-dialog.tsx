@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { ASK_CLASSES, ASK_COPY } from "@/lib/ask/copy";
+import { ASK_COPY } from "@/lib/ask/copy";
 import { cn } from "@/lib/utils";
 
 type AskLimitDialogProps = {
@@ -11,6 +11,9 @@ type AskLimitDialogProps = {
   onContinueTesting?: () => void;
   showTestingContinue?: boolean;
 };
+
+const actionButtonClass =
+  "min-h-11 min-w-[5.5rem] px-4 text-[15px] leading-[22px]";
 
 export function AskLimitDialog({
   open,
@@ -26,14 +29,24 @@ export function AskLimitDialog({
       panelClassName="max-w-[440px]"
       actions={
         <>
-          <Button variant="secondary" size="desktop" type="button" onClick={onClose}>
+          <Button
+            variant="secondary"
+            size="desktop"
+            type="button"
+            className={cn(actionButtonClass, "border border-[#E5E5E5] bg-[#FFFFFF]")}
+            onClick={onClose}
+          >
             {ASK_COPY.close}
           </Button>
           {showTestingContinue && onContinueTesting ? (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="desktop"
               type="button"
+              className={cn(
+                actionButtonClass,
+                "border border-[#E5E5E5] bg-[#FFFFFF] font-medium text-[#0A0A0A]",
+              )}
               onClick={() => {
                 onContinueTesting();
                 onClose();
@@ -45,7 +58,7 @@ export function AskLimitDialog({
         </>
       }
     >
-      <p className="mt-2 text-[15px] leading-[22px] text-[#525252]">
+      <p className="mt-2 text-[15px] leading-[22px] font-normal text-[#525252]">
         {ASK_COPY.limitDialogBody}
       </p>
       {showTestingContinue ? (
