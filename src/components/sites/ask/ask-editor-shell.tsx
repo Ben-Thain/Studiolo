@@ -62,6 +62,7 @@ export type AskEditorShellProps = {
     comparing: boolean;
     beforeDoc: EditorDoc | null;
   }) => void;
+  getDoc: () => EditorDoc;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -125,6 +126,7 @@ export function AskEditorShell({
   composerRef,
   shiftMentionHintActive,
   onCompareCanvas,
+  getDoc,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -207,6 +209,7 @@ export function AskEditorShell({
 
   const controller = useAskController({
     doc,
+    getDoc,
     getSaveStatus,
     beginUndoGroup,
     endUndoGroup,
@@ -311,6 +314,30 @@ export function AskEditorShell({
   }, [controller.state, controller.lastDoneApplied, setCompareActive]);
 
   useEffect(() => {
+    const onWindowBlur = () => setCompareActive(false);
+    window.addEventListener("blur", onWindowBlur);
+    return () => window.removeEventListener("blur", onWindowBlur);
+  }, [setCompareActive]);
+
+  const stopRef = useRef(controller.stop);
+  stopRef.current = controller.stop;
+  const endUndoGroupRef = useRef(endUndoGroup);
+  endUndoGroupRef.current = endUndoGroup;
+
+  useEffect(() => {
+    return () => {
+      stopRef.current();
+      endUndoGroupRef.current();
+      onCompareCanvas?.({ comparing: false, beforeDoc: null });
+    };
+  }, [onCompareCanvas]);
+
+  const captureBeforeDoc = useCallback(() => {
+    beforeDocRef.current = cloneEditorDoc(getDoc());
+    setHasBeforeSnapshot(true);
+  }, [getDoc]);
+
+  useEffect(() => {
     if (
       controller.state === "error" &&
       controller.appliedCount === 0 &&
@@ -397,8 +424,7 @@ export function AskEditorShell({
       setLimitOpen(true);
       return;
     }
-    beforeDocRef.current = cloneEditorDoc(doc);
-    setHasBeforeSnapshot(true);
+    captureBeforeDoc();
     setSendFocusId(
       mentionIds.length > 0
         ? mentionIds[0]!
@@ -426,21 +452,36 @@ export function AskEditorShell({
     runSend,
     segments,
     selection,
-    doc,
+    captureBeforeDoc,
     onCompareCanvas,
     testingOverride,
+  ]);
+
+  const handleDoneUndo = useCallback(() => {
+    if (!canUndoLastGroup) return;
+    setComparing(false);
+    onCompareCanvas?.({ comparing: false, beforeDoc: null });
+    setHighlightIds([]);
+    undoLastGroup?.();
+    dismissDone();
+  }, [
+    canUndoLastGroup,
+    dismissDone,
+    onCompareCanvas,
+    undoLastGroup,
   ]);
 
   const handleSelectOption = useCallback(
     (option: string) => {
       const previous = controller.buildPrevious();
       if (!previous) return;
+      captureBeforeDoc();
       setMotionQueue([]);
       restoreDraftRef.current = null;
       setSegments(createEmptyComposer());
       runSend(option, selection ? [selection] : []);
     },
-    [controller, runSend, selection],
+    [captureBeforeDoc, controller, runSend, selection],
   );
 
   const handleMotionApply = useCallback(
@@ -497,7 +538,7 @@ export function AskEditorShell({
         isUploading={attachments.isUploading}
         onSend={handleSend}
         onStop={controller.stop}
-        onUndo={undoLastGroup}
+        onUndo={handleDoneUndo}
         canUndo={canUndoLastGroup}
         shiftMentionHintActive={shiftMentionHintActive}
         reducedMotion={reducedMotion}
@@ -522,6 +563,9 @@ export function AskEditorShell({
         onContinueTesting={() => {
           writeTestingOverride(true);
           setTestingOverride(true);
+          setLimitOpen(false);
+          setLimitDismissed(true);
+          captureBeforeDoc();
           const { request } = serializeComposer(segments);
           const text = request.trim();
           if (!text && !restoreDraftRef.current) return;

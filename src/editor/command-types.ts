@@ -92,6 +92,7 @@ export type EditorCommand =
       type: "moveToSection";
       elementId: string;
       sectionId: string;
+      breakpoint: "desktop" | "mobile";
       col: number;
       row: number;
     }

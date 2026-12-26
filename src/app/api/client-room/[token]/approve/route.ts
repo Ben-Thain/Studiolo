@@ -41,7 +41,7 @@ export async function POST(
 
   const admin = createAdminClient();
   const now = new Date().toISOString();
-  const { error } = await admin
+  const { data: updated, error } = await admin
     .from("client_room_deliverables")
     .update({
       status: "approved",
@@ -50,8 +50,16 @@ export async function POST(
     })
     .eq("id", deliverableId)
     .eq("link_id", ctx.link.id)
-    .eq("is_current", true);
+    .eq("is_current", true)
+    .select("id")
+    .maybeSingle();
   if (error)
     return NextResponse.json({ error: "failed" }, { status: 500 });
+  if (!updated) {
+    return NextResponse.json(
+      { error: "deliverable_superseded" },
+      { status: 409 },
+    );
+  }
   return NextResponse.json({ ok: true });
 }

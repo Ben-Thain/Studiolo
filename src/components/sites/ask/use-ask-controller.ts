@@ -46,7 +46,9 @@ type RunArgs = {
 };
 
 export type UseAskControllerOptions = {
+  /** Live editor doc (may lag one frame behind `getDoc`). */
   doc: EditorDoc;
+  getDoc: () => EditorDoc;
   getSaveStatus: () => SaveStatus;
   beginUndoGroup: () => void;
   endUndoGroup: () => void;
@@ -93,6 +95,7 @@ export function useAskController(options: UseAskControllerOptions) {
   const [lastDoneApplied, setLastDoneApplied] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
+  const sendInFlightRef = useRef(false);
   const groupOpenRef = useRef(false);
   const previousRef = useRef<AskPreviousTurn | null>(null);
   const didRef = useRef<string[]>([]);
@@ -136,6 +139,9 @@ export function useAskController(options: UseAskControllerOptions) {
   }, []);
 
   const resetTurn = useCallback(() => {
+    setState("idle");
+    setLastDoneApplied(0);
+    setAppliedCount(0);
     setQuestion(null);
     setAskOptions([]);
     setPartialMessage(null);
@@ -146,14 +152,18 @@ export function useAskController(options: UseAskControllerOptions) {
 
   const send = useCallback(
     async (args: RunArgs) => {
-      resetTurn();
-      setError(null);
-      setPartialMessage(null);
-      setAppliedCount(0);
-      setState("sending");
+      if (sendInFlightRef.current) return;
+      sendInFlightRef.current = true;
 
-      await flushEditorSave();
-      await waitForSavedStatus(optionsRef.current.getSaveStatus);
+      setQuestion(null);
+      setAskOptions([]);
+      setPartialMessage(null);
+      setError(null);
+      didRef.current = [];
+      previousRef.current = null;
+      setAppliedCount(0);
+      setLastDoneApplied(0);
+      setState("sending");
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -163,7 +173,7 @@ export function useAskController(options: UseAskControllerOptions) {
       );
       const selectionIds = args.selection.slice(0, 3);
       const rebuildMapCtx = () => {
-        const currentDoc = optionsRef.current.doc;
+        const currentDoc = optionsRef.current.getDoc();
         return {
           page: toAskPage(currentDoc, args.pageId, args.view, selectionIds),
           view: args.view,
@@ -189,6 +199,12 @@ export function useAskController(options: UseAskControllerOptions) {
       };
 
       try {
+        await flushEditorSave();
+        if (controller.signal.aborted) return;
+
+        await waitForSavedStatus(optionsRef.current.getSaveStatus);
+        if (controller.signal.aborted) return;
+
         const response = await fetch("/api/ask", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -248,6 +264,7 @@ export function useAskController(options: UseAskControllerOptions) {
           const parsed = parseSseChunk(buffer);
           buffer = parsed.rest;
           for (const msg of parsed.messages) {
+            if (controller.signal.aborted) break;
             const kind = msg.t;
             if (kind === "error" && typeof msg.code === "string") {
               streamErrored = true;
@@ -277,6 +294,7 @@ export function useAskController(options: UseAskControllerOptions) {
               setLastDoneApplied(0);
             }
             if (kind === "action" && msg.action) {
+              if (controller.signal.aborted) break;
               mapCtx = rebuildMapCtx();
               const raw = msg.action as AskAction;
               const validated = validateParsedAction(raw, mapCtx);
@@ -298,6 +316,7 @@ export function useAskController(options: UseAskControllerOptions) {
               });
             }
             if (kind === "done") {
+              if (controller.signal.aborted) break;
               streamDone = true;
               const left =
                 typeof msg.left === "number"
@@ -343,9 +362,10 @@ export function useAskController(options: UseAskControllerOptions) {
       } finally {
         closeUndoGroup();
         abortRef.current = null;
+        sendInFlightRef.current = false;
       }
     },
-    [resetTurn],
+    [],
   );
 
   const buildPrevious = useCallback((): AskPreviousTurn | undefined => {

@@ -16,6 +16,7 @@ describe("moveToSection", () => {
       type: "moveToSection",
       elementId: heading.id,
       sectionId: projects,
+      breakpoint: "desktop",
       col: 4,
       row: 2,
     });
@@ -30,6 +31,7 @@ describe("moveToSection", () => {
       type: "moveToSection",
       elementId: heading.id,
       sectionId: header,
+      breakpoint: "desktop",
       col: 1,
       row: 1,
     });

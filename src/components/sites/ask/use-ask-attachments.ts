@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   confirmAssetUpload,
   createAssetUpload,
@@ -44,6 +44,23 @@ export function useAskAttachments(siteId: string) {
   const [bannerError, setBannerError] = useState<AskAttachmentErrorCode | null>(
     null,
   );
+  const removedRefs = useRef(new Set<string>());
+
+  const updateByRef = useCallback(
+    (
+      ref: string,
+      patch: (row: AskAttachmentItem) => AskAttachmentItem,
+    ) => {
+      setItems((prev) => {
+        const index = prev.findIndex((row) => row.ref === ref);
+        if (index < 0) return prev;
+        const copy = [...prev];
+        copy[index] = patch(copy[index]!);
+        return copy;
+      });
+    },
+    [],
+  );
 
   const clear = useCallback(() => {
     setItems((prev) => {
@@ -52,23 +69,19 @@ export function useAskAttachments(siteId: string) {
       }
       return [];
     });
+    removedRefs.current.clear();
     setBannerError(null);
   }, []);
 
   const uploadOne = useCallback(
-    async (index: number, file: File) => {
-      setItems((prev) => {
-        const copy = [...prev];
-        const row = copy[index];
-        if (!row) return prev;
-        copy[index] = {
-          ...row,
-          state: "uploading",
-          progress: 0,
-          errorCode: undefined,
-        };
-        return copy;
-      });
+    async (ref: string, file: File) => {
+      if (removedRefs.current.has(ref)) return;
+      updateByRef(ref, (row) => ({
+        ...row,
+        state: "uploading",
+        progress: 0,
+        errorCode: undefined,
+      }));
       try {
         const prepared = await prepareImage(file);
         if (prepared.bytes > ASK_PHOTO_MAX_BYTES) {
@@ -77,34 +90,26 @@ export function useAskAttachments(siteId: string) {
         const ticket = await createAssetUpload(siteId);
         if (!ticket.ok) throw new Error("upload_failed");
         await uploadWithProgress(ticket.signedUrl, prepared.blob, (pct) => {
-          setItems((prev) => {
-            const copy = [...prev];
-            const row = copy[index];
-            if (!row) return prev;
-            copy[index] = { ...row, progress: pct };
-            return copy;
-          });
+          if (removedRefs.current.has(ref)) return;
+          updateByRef(ref, (row) => ({ ...row, progress: pct }));
         });
+        if (removedRefs.current.has(ref)) return;
         const confirmed = await confirmAssetUpload({
           siteId,
           assetId: ticket.assetId,
           bytes: prepared.bytes,
         });
         if (!confirmed.ok) throw new Error("upload_failed");
-        setItems((prev) => {
-          const copy = [...prev];
-          const row = copy[index];
-          if (!row) return prev;
-          copy[index] = {
-            ...row,
-            assetId: ticket.assetId,
-            state: "ready",
-            progress: 100,
-            errorCode: undefined,
-          };
-          return copy;
-        });
+        if (removedRefs.current.has(ref)) return;
+        updateByRef(ref, (row) => ({
+          ...row,
+          assetId: ticket.assetId,
+          state: "ready",
+          progress: 100,
+          errorCode: undefined,
+        }));
       } catch (error) {
+        if (removedRefs.current.has(ref)) return;
         const code: AskAttachmentErrorCode =
           error instanceof Error && error.message === "too_large"
             ? "too_large"
@@ -113,17 +118,15 @@ export function useAskAttachments(siteId: string) {
               : error instanceof Error && error.message === UNSUPPORTED_PHOTO
                 ? "wrong_type"
                 : "upload_failed";
-        setItems((prev) => {
-          const copy = [...prev];
-          const row = copy[index];
-          if (!row) return prev;
-          copy[index] = { ...row, state: "failed", errorCode: code };
-          return copy;
-        });
+        updateByRef(ref, (row) => ({
+          ...row,
+          state: "failed",
+          errorCode: code,
+        }));
         setBannerError(code);
       }
     },
-    [siteId],
+    [siteId, updateByRef],
   );
 
   const addFiles = useCallback(
@@ -172,10 +175,10 @@ export function useAskAttachments(siteId: string) {
           return;
         }
       }
-      const startIndex = items.length;
       setItems((prev) => [...prev, ...newRows]);
       for (let i = 0; i < list.length; i += 1) {
-        await uploadOne(startIndex + i, list[i]!);
+        const row = newRows[i]!;
+        await uploadOne(row.ref, list[i]!);
       }
     },
     [items, uploadOne],
@@ -214,8 +217,11 @@ export function useAskAttachments(siteId: string) {
     setItems((prev) => {
       const copy = [...prev];
       const [removed] = copy.splice(index, 1);
-      if (removed && !removed.fromLibrary) {
-        URL.revokeObjectURL(removed.previewUrl);
+      if (removed) {
+        removedRefs.current.add(removed.ref);
+        if (!removed.fromLibrary) {
+          URL.revokeObjectURL(removed.previewUrl);
+        }
       }
       return copy;
     });
@@ -224,9 +230,12 @@ export function useAskAttachments(siteId: string) {
 
   const retryAt = useCallback(
     (index: number, file: File) => {
-      void uploadOne(index, file);
+      const ref = items[index]?.ref;
+      if (!ref) return;
+      removedRefs.current.delete(ref);
+      void uploadOne(ref, file);
     },
-    [uploadOne],
+    [items, uploadOne],
   );
 
   const attachmentPayload = items

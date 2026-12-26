@@ -361,25 +361,33 @@ function moveToSection(
   if (from.id === to.id) return;
   element.sectionId = to.id;
   if (element.pageId !== null) element.pageId = to.pageId;
-  const desktop = layoutOf(doc, element.id, "desktop");
-  const maxCol = GRID_COLUMNS - desktop.span + 1;
-  desktop.col = Math.min(maxCol, Math.max(1, Math.round(command.col)));
-  desktop.row = Math.max(1, Math.round(command.row));
-  desktop.placementSource = "manual";
-  desktop.z = topZ(doc, to.id, "desktop") + 1;
+  const target = layoutOf(doc, element.id, command.breakpoint);
+  const maxCol = GRID_COLUMNS - target.span + 1;
+  target.col = Math.min(maxCol, Math.max(1, Math.round(command.col)));
+  target.row = Math.max(1, Math.round(command.row));
+  target.placementSource = "manual";
+  target.z = topZ(doc, to.id, command.breakpoint) + 1;
   const mobile = layoutOf(doc, element.id, "mobile");
+  const desktop = layoutOf(doc, element.id, "desktop");
+  if (command.breakpoint === "mobile") {
+    if (mobile.placementSource === "auto") {
+      restackSection(doc, from.id);
+      restackSection(doc, to.id);
+    } else {
+      const below = appendMobileStack(
+        stackItemsForSection(doc, to.id).filter((item) => item.id !== element.id),
+        { id: element.id, rows: mobile.rows },
+      );
+      mobile.col = below.col;
+      mobile.span = below.span;
+      mobile.row = below.row;
+      mobile.z = topZ(doc, to.id, "mobile") + 1;
+    }
+    return;
+  }
   if (mobile.placementSource === "auto") {
     restackSection(doc, from.id);
     restackSection(doc, to.id);
-  } else {
-    const below = appendMobileStack(
-      stackItemsForSection(doc, to.id).filter((item) => item.id !== element.id),
-      { id: element.id, rows: mobile.rows },
-    );
-    mobile.col = below.col;
-    mobile.span = below.span;
-    mobile.row = below.row;
-    mobile.z = topZ(doc, to.id, "mobile") + 1;
   }
 }
 

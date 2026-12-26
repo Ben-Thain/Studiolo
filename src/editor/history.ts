@@ -18,10 +18,12 @@ export type HistoryState = {
   future: DraftChanges[];
   /** Open `beginHistoryGroup` nesting depth (prompt 17a). */
   groupDepth: number;
+  /** First undo entry for the open group has been pushed (separate from prior edits). */
+  groupHasEntry: boolean;
 };
 
 export function createHistory(): HistoryState {
-  return { past: [], future: [], groupDepth: 0 };
+  return { past: [], future: [], groupDepth: 0, groupHasEntry: false };
 }
 
 export function historyGroupDepth(history: HistoryState): number {
@@ -33,7 +35,11 @@ export function isHistoryGroupOpen(history: HistoryState): boolean {
 }
 
 export function beginHistoryGroup(history: HistoryState): HistoryState {
-  return { ...history, groupDepth: history.groupDepth + 1 };
+  return {
+    ...history,
+    groupDepth: history.groupDepth + 1,
+    groupHasEntry: false,
+  };
 }
 
 export function endHistoryGroup(history: HistoryState): HistoryState {
@@ -45,13 +51,16 @@ export function extendHistoryGroup(
   history: HistoryState,
   inverse: DraftChanges,
 ): HistoryState {
-  if (history.groupDepth === 0 || history.past.length === 0) {
+  if (history.groupDepth === 0) {
     return pushHistory(history, inverse);
+  }
+  if (!history.groupHasEntry) {
+    return { ...pushHistory(history, inverse), groupHasEntry: true };
   }
   const past = [...history.past];
   const top = past[past.length - 1]!;
   past[past.length - 1] = { inverse: mergeChanges(inverse, top.inverse) };
-  return { ...history, past, future: [] };
+  return { ...history, past, future: [], groupHasEntry: true };
 }
 
 export function pushHistory(
@@ -65,6 +74,7 @@ export function pushHistory(
     past,
     future: clearsRedo ? [] : [...history.future],
     groupDepth: history.groupDepth,
+    groupHasEntry: history.groupHasEntry,
   };
 }
 
@@ -92,6 +102,7 @@ export function undo(
       past,
       future: [forward, ...history.future],
       groupDepth: history.groupDepth,
+      groupHasEntry: history.groupHasEntry,
     },
   };
 }
@@ -114,6 +125,7 @@ export function redo(
       past: [...history.past, { inverse }],
       future,
       groupDepth: history.groupDepth,
+      groupHasEntry: history.groupHasEntry,
     },
   };
 }
