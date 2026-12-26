@@ -49,6 +49,8 @@ export const SITES_COPY = {
     "Deleted sites stay here for 30 days, then they're removed for good.",
   recentlyDeletedFootnote:
     "A restored site comes back as a draft, so publish it to put it online again. It keeps its address if no one has taken it. A custom domain is disconnected on delete and needs connecting again.",
+  recentlyDeletedFootnoteMobile:
+    "A restored site comes back as a draft. It keeps its address if no one has taken it. A custom domain needs connecting again.",
   restore: "Restore",
   deletedColumns: {
     deleted: "Deleted",

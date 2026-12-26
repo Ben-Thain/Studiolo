@@ -78,7 +78,14 @@ export default async function SitesPage({
       <p className="mt-4 text-center text-xs leading-4 text-ink-3 min-[900px]:hidden">
         {HOME_COPY.sitesTableFootnoteTouch}
       </p>
-      <RecentlyDeletedLink count={restorableCount} className="mt-2" />
+      {restorableCount > 0 ? (
+        <div className="border-t border-line pt-2 min-[900px]:border-0 min-[900px]:pt-0">
+          <RecentlyDeletedLink
+            count={restorableCount}
+            className="min-[900px]:mt-2"
+          />
+        </div>
+      ) : null}
     </PageColumn>
   );
 }
