@@ -10,6 +10,10 @@ import type {
   ClientRoomLinkRow,
   ClientRoomTodoRow,
 } from "@/lib/client-rooms/types";
+import { cn } from "@/lib/utils";
+
+const primarySpecular =
+  "rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]";
 
 export function ActiveView({
   link,
@@ -54,20 +58,24 @@ export function ActiveView({
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-3">
-          {ROOM_COPY.stageActive}
-        </p>
-        <h1 className="mt-1 text-2xl font-medium leading-8">{link.name}</h1>
+        <h1 className="text-2xl font-medium leading-8 tracking-tight text-ink">
+          {link.name}
+        </h1>
       </header>
 
       {todos.length ? (
-        <section>
-          <h2 className="text-sm font-medium">{ROOM_COPY.todos}</h2>
-          <ul className="mt-2 space-y-1 text-sm">
+        <section className="rounded-[12px] border border-black/[0.06] bg-white px-4 py-4 sm:px-5">
+          <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">
+            {ROOM_COPY.todos}
+          </h2>
+          <ul className="mt-3 space-y-2 text-[15px] leading-6">
             {todos.map((t) => (
               <li
                 key={t.id}
-                className={t.done ? "text-ink-3 line-through" : ""}
+                className={cn(
+                  "border-b border-black/[0.06] pb-2 last:border-0 last:pb-0",
+                  t.done && "text-ink-3 line-through",
+                )}
               >
                 {t.label}
               </li>
@@ -77,18 +85,19 @@ export function ActiveView({
       ) : null}
 
       {current ? (
-        <section className="space-y-3 rounded-control border border-line p-4">
-          <h2 className="text-sm font-medium">{current.title}</h2>
+        <section className="space-y-4 rounded-[12px] border border-black/[0.06] bg-white px-4 py-4 sm:px-5">
+          <h2 className="text-sm font-medium text-ink">{current.title}</h2>
           {current.note ? (
             <p className="text-sm leading-6 text-ink-2">{current.note}</p>
           ) : null}
-          <ul className="text-sm">
+          <ul className="space-y-1 text-sm">
             {files
               .filter((f) => f.deliverable_id === current.id)
               .map((f) => (
                 <li key={f.id}>
                   <a
                     href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}
+                    className="text-ink underline decoration-black/[0.12] underline-offset-2"
                   >
                     {f.file_name}
                   </a>
@@ -96,16 +105,17 @@ export function ActiveView({
               ))}
           </ul>
           <textarea
-            className="w-full rounded-control border border-line p-2 text-sm"
+            className="w-full rounded-[10px] border-0 bg-[#F3F3F5] p-3 text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20"
             rows={3}
             placeholder="Optional note"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               type="button"
-              size="sm"
+              size="block"
+              className={cn("sm:w-auto", primarySpecular)}
               loading={busy}
               onClick={() => void respond("approve")}
             >
@@ -113,8 +123,9 @@ export function ActiveView({
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="block"
               variant="secondary"
+              className="rounded-full border-black/[0.06] bg-[#F3F3F5] hover:bg-[#EFEFF1] sm:w-auto"
               loading={busy}
               onClick={() => void respond("request-changes")}
             >
@@ -125,15 +136,18 @@ export function ActiveView({
       ) : null}
 
       {files.filter((f) => f.kind === "shared").length ? (
-        <section>
-          <h2 className="text-sm font-medium">{ROOM_COPY.sharedFiles}</h2>
-          <ul className="mt-2 text-sm">
+        <section className="rounded-[12px] border border-black/[0.06] bg-white px-4 py-4 sm:px-5">
+          <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">
+            {ROOM_COPY.sharedFiles}
+          </h2>
+          <ul className="mt-3 space-y-1 text-sm">
             {files
               .filter((f) => f.kind === "shared")
               .map((f) => (
                 <li key={f.id}>
                   <a
                     href={`/api/client-room/${token}/files/${f.id}?slug=${encodeURIComponent(slug)}`}
+                    className="text-ink underline decoration-black/[0.12] underline-offset-2"
                   >
                     {f.file_name}
                   </a>
