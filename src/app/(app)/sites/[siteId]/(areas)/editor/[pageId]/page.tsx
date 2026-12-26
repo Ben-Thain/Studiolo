@@ -16,8 +16,10 @@ export default async function EditorPage({
   const { siteId, pageId } = await params;
   const query = await searchParams;
   const site = await getSite(siteId);
-  const page = await requireSitePage(siteId, pageId);
-  const doc = await loadEditorDoc(siteId);
+  const [page, doc] = await Promise.all([
+    requireSitePage(siteId, pageId),
+    loadEditorDoc(siteId, { draftRevision: site.draftRevision }),
+  ]);
   return (
     <>
       <RememberLastPage siteId={siteId} pageId={page.id} />

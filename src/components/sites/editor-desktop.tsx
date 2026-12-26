@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +24,6 @@ import { orderedSectionsForPage } from "@/editor/section-order";
 import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
-import { AskEditorShell } from "./ask/ask-editor-shell";
 import type { AskComposerFieldHandle } from "./ask/ask-composer-field";
 import { mentionLabelById } from "@/lib/ask/mention-label";
 import { EditorStage } from "./editor-stage";
@@ -47,19 +47,52 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { registerEditorFlush } from "./editor-flush";
 import { EditorLayersList } from "./editor-layers-list";
 import {
-  MobileAddSheet,
-  MobileAlignSheet,
-  MobileAltSheet,
-  MobileDeleteSheet,
   MobileEditorTabBar,
-  MobileFontSheet,
-  MobileLayersSheet,
-  MobileLinkSheet,
   MobileSaveStatus,
   MobileSelectionToolbar,
-  MobileSizeSheet,
   MobileUndoChip,
 } from "./editor-mobile-chrome";
+
+const AskEditorShell = dynamic(
+  () =>
+    import("./ask/ask-editor-shell").then((module) => module.AskEditorShell),
+);
+
+const MobileAddSheet = dynamic(
+  () => import("./editor-mobile-chrome").then((module) => module.MobileAddSheet),
+  { ssr: false },
+);
+const MobileAlignSheet = dynamic(
+  () =>
+    import("./editor-mobile-chrome").then((module) => module.MobileAlignSheet),
+  { ssr: false },
+);
+const MobileAltSheet = dynamic(
+  () => import("./editor-mobile-chrome").then((module) => module.MobileAltSheet),
+  { ssr: false },
+);
+const MobileDeleteSheet = dynamic(
+  () =>
+    import("./editor-mobile-chrome").then((module) => module.MobileDeleteSheet),
+  { ssr: false },
+);
+const MobileFontSheet = dynamic(
+  () => import("./editor-mobile-chrome").then((module) => module.MobileFontSheet),
+  { ssr: false },
+);
+const MobileLayersSheet = dynamic(
+  () =>
+    import("./editor-mobile-chrome").then((module) => module.MobileLayersSheet),
+  { ssr: false },
+);
+const MobileLinkSheet = dynamic(
+  () => import("./editor-mobile-chrome").then((module) => module.MobileLinkSheet),
+  { ssr: false },
+);
+const MobileSizeSheet = dynamic(
+  () => import("./editor-mobile-chrome").then((module) => module.MobileSizeSheet),
+  { ssr: false },
+);
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
 import { prepareImage } from "@/lib/images/prepare";
 import { cn } from "@/lib/utils";

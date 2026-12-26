@@ -25,18 +25,35 @@ type LayoutRow = {
   z_index?: number;
 };
 
+export type LoadEditorDocOptions = {
+  /** From `getSite` after ownership was verified — skips a redundant sites read. */
+  draftRevision?: number;
+};
+
 /** Fetch an EditorDoc for one site after verifying ownership. */
-export async function loadEditorDoc(siteId: string): Promise<EditorDoc> {
+export async function loadEditorDoc(
+  siteId: string,
+  options?: LoadEditorDocOptions,
+): Promise<EditorDoc> {
   const supabase = await createClient();
 
-  const { data: site, error: siteError } = await supabase
-    .from("sites")
-    .select(SITE_OWNER_SELECT)
-    .eq("id", siteId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (siteError || !site) {
-    throw new Error("Could not load this site.");
+  let revision: number;
+  if (options?.draftRevision !== undefined) {
+    revision = options.draftRevision;
+  } else {
+    const { data: site, error: siteError } = await supabase
+      .from("sites")
+      .select(SITE_OWNER_SELECT)
+      .eq("id", siteId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (siteError || !site) {
+      throw new Error("Could not load this site.");
+    }
+    revision =
+      "draft_revision" in site && typeof site.draft_revision === "number"
+        ? site.draft_revision
+        : 0;
   }
 
   const [pages, sections, elementRows, assets] = await Promise.all([
@@ -64,10 +81,6 @@ export async function loadEditorDoc(siteId: string): Promise<EditorDoc> {
     throw new Error("Could not load this site.");
   }
 
-  const revision =
-    "draft_revision" in site && typeof site.draft_revision === "number"
-      ? site.draft_revision
-      : 0;
   const doc = createDoc(siteId, revision);
   doc.pages = pages.data.map(pageFromRow);
   doc.sections = sections.data.map(sectionFromRow);
