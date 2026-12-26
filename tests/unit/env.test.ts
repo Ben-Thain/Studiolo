@@ -88,6 +88,7 @@ describe("env module boundary", () => {
     expect(source).not.toContain("CRON_SECRET");
     expect(source).not.toContain("RESEND_API_KEY");
     expect(source).not.toContain("DOMAINS_DRY_RUN");
+    expect(source).not.toContain("GEMINI_API_KEY");
   });
 
   it("marks the server env module as server-only", () => {

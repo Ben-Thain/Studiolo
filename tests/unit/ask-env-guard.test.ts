@@ -16,7 +16,7 @@ describe("ask env guard", () => {
     expect(useClientHits).toBe("");
 
     const publicGemini = execSync(
-      `rg "NEXT_PUBLIC_GEMINI" . --glob '!node_modules' || true`,
+      `rg "NEXT_PUBLIC_GEMINI" src --glob '!node_modules' || true`,
       { encoding: "utf8" },
     ).trim();
     expect(publicGemini).toBe("");

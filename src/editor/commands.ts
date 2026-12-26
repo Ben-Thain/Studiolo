@@ -224,7 +224,7 @@ function stackItemsForSection(doc: EditorDoc, sectionId: string): StackItem[] {
   });
 }
 
-const defaultContent = (type: ElementType): Record<string, unknown> => {
+export function defaultContent(type: ElementType): Record<string, unknown> {
   switch (type) {
     case "text":
       return {
@@ -244,7 +244,7 @@ const defaultContent = (type: ElementType): Record<string, unknown> => {
         buttonLabel: "Send",
       };
   }
-};
+}
 
 function addElement(
   doc: EditorDoc,

@@ -2,7 +2,7 @@
  * Undo / redo through inverse DraftChanges patches (prompt 05, cap 50).
  */
 
-import { applyInverse, snapshotDoc, upsertChanges } from "./changes";
+import { applyInverse, mergeChanges, snapshotDoc, upsertChanges } from "./changes";
 import { applyDraftToDoc } from "./doc";
 import type { DraftChanges } from "./schema";
 import type { EditorDoc } from "./types";
@@ -16,10 +16,42 @@ export type HistoryEntry = {
 export type HistoryState = {
   past: HistoryEntry[];
   future: DraftChanges[];
+  /** Open `beginHistoryGroup` nesting depth (prompt 17a). */
+  groupDepth: number;
 };
 
 export function createHistory(): HistoryState {
-  return { past: [], future: [] };
+  return { past: [], future: [], groupDepth: 0 };
+}
+
+export function historyGroupDepth(history: HistoryState): number {
+  return history.groupDepth;
+}
+
+export function isHistoryGroupOpen(history: HistoryState): boolean {
+  return history.groupDepth > 0;
+}
+
+export function beginHistoryGroup(history: HistoryState): HistoryState {
+  return { ...history, groupDepth: history.groupDepth + 1 };
+}
+
+export function endHistoryGroup(history: HistoryState): HistoryState {
+  return { ...history, groupDepth: Math.max(0, history.groupDepth - 1) };
+}
+
+/** Merge into the top undo step while a group is open (one undo for the batch). */
+export function extendHistoryGroup(
+  history: HistoryState,
+  inverse: DraftChanges,
+): HistoryState {
+  if (history.groupDepth === 0 || history.past.length === 0) {
+    return pushHistory(history, inverse);
+  }
+  const past = [...history.past];
+  const top = past[past.length - 1]!;
+  past[past.length - 1] = { inverse: mergeChanges(inverse, top.inverse) };
+  return { ...history, past, future: [] };
 }
 
 export function pushHistory(
@@ -32,6 +64,7 @@ export function pushHistory(
   return {
     past,
     future: clearsRedo ? [] : [...history.future],
+    groupDepth: history.groupDepth,
   };
 }
 
@@ -55,7 +88,11 @@ export function undo(
   const forward = upsertChanges(docAfter, snapshotDoc(nextDoc));
   return {
     doc: nextDoc,
-    history: { past, future: [forward, ...history.future] },
+    history: {
+      past,
+      future: [forward, ...history.future],
+      groupDepth: history.groupDepth,
+    },
   };
 }
 
@@ -76,6 +113,7 @@ export function redo(
     history: {
       past: [...history.past, { inverse }],
       future,
+      groupDepth: history.groupDepth,
     },
   };
 }

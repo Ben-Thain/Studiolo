@@ -228,6 +228,7 @@ export function EditorDesktop({
       historyRef.current = {
         past: [...current.past, { inverse: result.inverse }].slice(-50),
         future: [],
+        groupDepth: current.groupDepth,
       };
       syncHistoryUi();
       persistRef.current?.queue(result.changes);
@@ -244,7 +245,11 @@ export function EditorDesktop({
       if (before && historyRef.current.past.length > 0) {
         const inverse = inverseChanges(result.doc, before);
         const past = historyRef.current.past.slice(0, -1);
-        historyRef.current = { past: [...past, { inverse }], future: [] };
+        historyRef.current = {
+          past: [...past, { inverse }],
+          future: [],
+          groupDepth: historyRef.current.groupDepth,
+        };
       } else {
         beforeLast.current = snapshotDoc(result.doc);
         historyRef.current = {
@@ -252,6 +257,7 @@ export function EditorDesktop({
             -50,
           ),
           future: [],
+          groupDepth: historyRef.current.groupDepth,
         };
       }
       persistRef.current?.queue(result.changes);
