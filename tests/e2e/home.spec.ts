@@ -104,6 +104,9 @@ test.describe("sites (seeded account)", () => {
     await trigger.click();
     const menu = page.getByRole("menu");
     await expect(menu.getByRole("menuitem")).toHaveText([
+      "Open editor",
+      "Clients",
+      "Settings",
       "Duplicate",
       "View live",
       "Delete",

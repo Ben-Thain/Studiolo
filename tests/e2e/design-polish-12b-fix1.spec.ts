@@ -82,22 +82,25 @@ test.describe("12b-fix1 polish", () => {
     }
   });
 
-  test("sites list shows borderless row actions", async ({ page }) => {
+  test("sites list reveals borderless Clients and Settings on hover", async ({
+    page,
+  }) => {
     await signInAs(page, SAM);
     await page.goto("/sites");
-    const table = page.locator("table");
+    const row = page.locator("table tbody tr").first();
     await expect(
-      table.getByRole("link", { name: "Open editor", exact: true }).first(),
+      row.getByRole("link", { name: "Open editor", exact: true }),
+    ).toHaveCount(0);
+    await row.hover();
+    await expect(
+      row.getByRole("link", { name: "Clients", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Clients", exact: true }).first(),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Settings", exact: true }).first(),
+      row.getByRole("link", { name: "Settings", exact: true }),
     ).toBeVisible();
   });
 
-  test("sites table last edited does not overlap Open editor", async ({
+  test("sites table last edited does not overlap row actions", async ({
     page,
   }) => {
     await signInAs(page, SAM);
@@ -105,29 +108,31 @@ test.describe("12b-fix1 polish", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
     const row = page.locator("table tbody tr").first();
+    await row.hover();
     const dateCell = row.locator("td").nth(3);
-    const openEditor = row.getByRole("link", {
-      name: "Open editor",
+    const settings = row.getByRole("link", {
+      name: "Settings",
       exact: true,
     });
     await expect(dateCell).toBeVisible();
-    await expect(openEditor).toBeVisible();
+    await expect(settings).toBeVisible();
     const dateBox = await dateCell.boundingBox();
-    const openBox = await openEditor.boundingBox();
-    expect(dateBox && openBox).toBeTruthy();
-    if (dateBox && openBox) {
-      expect(dateBox.x + dateBox.width).toBeLessThan(openBox.x);
-      expect(openBox.x - (dateBox.x + dateBox.width)).toBeGreaterThanOrEqual(
-        16,
-      );
+    const settingsBox = await settings.boundingBox();
+    expect(dateBox && settingsBox).toBeTruthy();
+    if (dateBox && settingsBox) {
+      expect(dateBox.x + dateBox.width).toBeLessThan(settingsBox.x);
+      expect(
+        settingsBox.x - (dateBox.x + dateBox.width),
+      ).toBeGreaterThanOrEqual(16);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.reload();
+    await row.hover();
     const dateBoxWide = await dateCell.boundingBox();
-    const openBoxWide = await openEditor.boundingBox();
-    expect(dateBoxWide && openBoxWide).toBeTruthy();
-    if (dateBoxWide && openBoxWide) {
-      expect(dateBoxWide.x + dateBoxWide.width).toBeLessThan(openBoxWide.x);
+    const settingsBoxWide = await settings.boundingBox();
+    expect(dateBoxWide && settingsBoxWide).toBeTruthy();
+    if (dateBoxWide && settingsBoxWide) {
+      expect(dateBoxWide.x + dateBoxWide.width).toBeLessThan(settingsBoxWide.x);
     }
   });
 });

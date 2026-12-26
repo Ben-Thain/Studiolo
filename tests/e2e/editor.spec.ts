@@ -56,9 +56,10 @@ test.describe("desktop editor", () => {
         .locator("[data-editor-status]")
         .getByRole("link", { name: "Preview" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("list", { name: "Layers" }).getByRole("button").first(),
-    ).toBeVisible();
+    const layersToggle = page.getByRole("button", { name: "Layers" });
+    await expect(layersToggle).toBeVisible();
+    await expect(layersToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("list", { name: "Layers" })).toHaveCount(0);
   });
 
   test("images render on canvas", async ({ page }) => {
@@ -373,7 +374,11 @@ test.describe("desktop editor", () => {
     page,
   }) => {
     await openOwnEditor(page);
-    await page.locator("button[aria-label='Add']").click();
+    await page.getByRole("button", { name: "Layers" }).click();
+    await page
+      .locator("[data-editor-add]")
+      .getByRole("button", { name: "Add" })
+      .click();
     await expect(
       page.getByRole("menuitem", { name: "Text box" }),
     ).toBeVisible();
@@ -387,17 +392,18 @@ test.describe("desktop editor", () => {
     );
     expect(border).not.toBe("0px");
     await page.keyboard.press("Escape");
-    const headingRow = page.getByRole("button", { name: "Heading" });
+    const layersTree = page.getByRole("list", { name: "Layers" });
+    const headingRow = layersTree.getByRole("button", { name: "Heading" });
     await expect(headingRow.locator("[data-icon='text']")).toBeVisible();
     const textIcon = await headingRow.locator("svg").first().boundingBox();
     expect(textIcon!.width).toBeGreaterThanOrEqual(15);
     expect(textIcon!.height).toBeGreaterThanOrEqual(15);
     await expect(
-      page
+      layersTree
         .getByRole("button", { name: "Hero image" })
         .locator("[data-icon='image']"),
     ).toBeVisible();
-    const sectionIcon = page.locator("[data-icon='chevron-down']").first();
+    const sectionIcon = layersTree.locator("[data-icon='chevron-down']").first();
     const sectionBox = await sectionIcon.boundingBox();
     expect(textIcon!.x).toBeGreaterThan(sectionBox!.x);
     await page.locator("[data-element='Heading']").click();
@@ -465,6 +471,7 @@ test.describe("desktop editor", () => {
       .locator("input[type=file]")
       .setInputFiles(path.join(FIXTURES, "sample.jpg"));
     await expect(page.getByText("Saved")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "More" }).click();
     await page
       .getByRole("button", { name: "Delete from both layouts" })
       .click();

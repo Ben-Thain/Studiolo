@@ -133,6 +133,7 @@ test.describe("free canvas", () => {
       .locator('input[type="file"]')
       .setInputFiles(path.join(FIXTURES, "photo-1600.jpg"));
     await image.click();
+    await page.getByRole("button", { name: "More" }).click();
     const height = page.getByRole("textbox", { name: "H" });
     await height.fill("320");
     await height.blur();
@@ -364,25 +365,32 @@ test.describe("free canvas", () => {
     async function rejectOverHeader(name: string, alt: boolean) {
       const before = await place(name);
       const element = elementByName(page, name);
+      const header = page.locator('[data-element="Navigation"]');
+      await header.scrollIntoViewIfNeeded();
       await page.evaluate((elementName) => {
-        const header = document.querySelector("[data-section='Header']");
         const node = document.querySelector(`[data-element="${elementName}"]`);
-        header?.scrollIntoView({ block: "start" });
-        if (!(node instanceof HTMLElement)) return;
-        const cap = node.getBoundingClientRect();
-        if (cap.top > window.innerHeight - 48) {
-          const scroller =
-            document.scrollingElement ?? document.documentElement;
-          scroller.scrollTop += cap.bottom - window.innerHeight + 24;
+        const nav = document.querySelector('[data-element="Navigation"]');
+        if (!(node instanceof HTMLElement) || !(nav instanceof HTMLElement))
+          return;
+        let scroller: HTMLElement | null = node.parentElement;
+        while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) {
+          scroller = scroller.parentElement;
         }
+        if (!scroller) return;
+        const scrollerRect = scroller.getBoundingClientRect();
+        const nodeRect = node.getBoundingClientRect();
+        const headerRect = nav.getBoundingClientRect();
+        const need = nodeRect.bottom - scrollerRect.bottom + 24;
+        if (need <= 0) return;
+        const headroom = headerRect.top - scrollerRect.top - 72;
+        scroller.scrollTop += Math.min(need, Math.max(0, headroom) + need);
       }, name);
-      const header = page.locator('[data-section="Header"]').first();
       const headerBox = await header.boundingBox();
       const start = await element.boundingBox();
-      if (!headerBox || headerBox.y < -8 || headerBox.y > 700) {
+      if (!headerBox || headerBox.y < -32 || headerBox.y > 700) {
         throw new Error(`header offscreen ${headerBox?.y}`);
       }
-      if (!start || start.y < 0 || start.y > 852) {
+      if (!start || start.y < 0 || start.y > 860) {
         throw new Error(
           `${name} offscreen start=${JSON.stringify(start)} header=${JSON.stringify(headerBox)}`,
         );
