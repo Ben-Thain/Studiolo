@@ -208,6 +208,14 @@ export function EditorDesktop({
   const [mobileAskTab, setMobileAskTab] = useState(false);
   const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [askCompareCanvas, setAskCompareCanvas] = useState<{
+    comparing: boolean;
+    beforeDoc: EditorDoc | null;
+  }>({ comparing: false, beforeDoc: null });
+  const canvasDoc =
+    askCompareCanvas.comparing && askCompareCanvas.beforeDoc
+      ? askCompareCanvas.beforeDoc
+      : doc;
   const desktopStageRef = useRef<HTMLDivElement>(null);
   const askComposerRef = useRef<AskComposerFieldHandle>(null);
   const [shiftHeld, setShiftHeld] = useState(false);
@@ -985,13 +993,14 @@ export function EditorDesktop({
               endUndoGroup={endUndoGroup}
               undoLastGroup={undoLastGroup}
               canUndoLastGroup={undoEnabled}
+              onCompareCanvas={setAskCompareCanvas}
             />
           </div>
         ) : (
           <>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2">
           <EditorStage
-            doc={doc}
+            doc={canvasDoc}
             pageId={pageId}
             layout="mobile"
             navTitles={navTitles}
@@ -1227,11 +1236,14 @@ export function EditorDesktop({
       <div className="relative hidden min-h-0 min-w-0 flex-1 flex-col min-[900px]:flex">
       <div
         ref={desktopStageRef}
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F6F6F5] px-8 py-6 pb-36"
+        className={cn(
+          "min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F6F6F5] px-8 py-6 pb-36",
+          askCompareCanvas.comparing && "pointer-events-none select-none",
+        )}
         data-editor-canvas-scroll=""
       >
         <EditorStage
-          doc={doc}
+          doc={canvasDoc}
           pageId={pageId}
           layout={layout}
           navTitles={navTitles}
@@ -1363,6 +1375,7 @@ export function EditorDesktop({
               canUndoLastGroup={undoEnabled}
               composerRef={askComposerRef}
               shiftMentionHintActive={shiftHeld}
+              onCompareCanvas={setAskCompareCanvas}
             />
           </div>
         </div>

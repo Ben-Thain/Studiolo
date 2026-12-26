@@ -276,8 +276,87 @@
   }
 }
 
+@keyframes ask-reticle-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ask-perimeter-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ask-perimeter-fade {
+  0%,
+  63% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ask-kinetic-text {
+  from {
+    filter: blur(2.5px);
+    transform: translateY(4px);
+    opacity: 0.55;
+  }
+  to {
+    filter: blur(0);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ask-kinetic-image {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.03);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes ask-kinetic-other {
+  from {
+    transform: scale(0.992);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.ask-kinetic-text {
+  animation: ask-kinetic-text 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ask-kinetic-image {
+  animation: ask-kinetic-image 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ask-kinetic-other {
+  animation: ask-kinetic-other 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ask-motion-sensitive {
+    animation: none !important;
+  }
+
+  .ask-kinetic-text,
+  .ask-kinetic-image,
+  .ask-kinetic-other {
     animation: none !important;
   }
 }

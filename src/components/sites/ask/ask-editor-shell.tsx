@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,6 +28,12 @@ import { AskCompletionHighlights } from "./ask-completion-highlights";
 import type { AskComposerFieldHandle } from "./ask-composer-field";
 import { useAskAttachments } from "./use-ask-attachments";
 import { useAskController } from "./use-ask-controller";
+import {
+  kineticKindForAction,
+  measureElementTarget,
+  primaryElementId,
+  runKineticMaterialisation,
+} from "./ask-motion-dom";
 
 const TESTING_OVERRIDE_KEY = "studiolo:ask-testing-override";
 
@@ -51,7 +58,29 @@ export type AskEditorShellProps = {
   onHandTarget?: (actionIndex: number) => AskHandTarget;
   composerRef?: React.RefObject<AskComposerFieldHandle | null>;
   shiftMentionHintActive?: boolean;
+  onCompareCanvas?: (payload: {
+    comparing: boolean;
+    beforeDoc: EditorDoc | null;
+  }) => void;
 };
+
+function cloneEditorDoc(doc: EditorDoc): EditorDoc {
+  return structuredClone(doc);
+}
+
+function isTextEntryFocused(): boolean {
+  if (typeof document === "undefined") return false;
+  const el = document.activeElement;
+  if (!el) return false;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    return true;
+  }
+  return (
+    el instanceof HTMLElement &&
+    el.getAttribute("role") === "textbox" &&
+    el.isContentEditable
+  );
+}
 
 function readTestingOverride(): boolean {
   if (typeof sessionStorage === "undefined") return false;
@@ -95,6 +124,7 @@ export function AskEditorShell({
   onHandTarget,
   composerRef,
   shiftMentionHintActive,
+  onCompareCanvas,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -110,11 +140,15 @@ export function AskEditorShell({
     readTestingOverride(),
   );
   const [placedPhotoCount, setPlacedPhotoCount] = useState(0);
+  const [undoPreview, setUndoPreview] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [hasBeforeSnapshot, setHasBeforeSnapshot] = useState(false);
   const motionEpoch = useRef(0);
+  const beforeDocRef = useRef<EditorDoc | null>(null);
+  const [sendFocusId, setSendFocusId] = useState<string | null>(null);
+  const [thinkingRect, setThinkingRect] = useState<AskHandTarget>(null);
 
   const attachments = useAskAttachments(siteId);
-
-  const handRect = motionHandRect ?? targetRect;
 
   const appendMotion = useCallback(
     (item: Omit<AskMotionItem, "id">) => {
@@ -140,12 +174,32 @@ export function AskEditorShell({
         ...appliedElementsRef.current,
         ...elementIdsFromCommands(commands),
       ];
-      const nextRect = onHandTarget?.(meta.index) ?? targetRect;
+      const elementId = primaryElementId(commands, action);
+      const nextRect =
+        (elementId ? measureElementTarget(elementId) : null) ??
+        onHandTarget?.(meta.index) ??
+        targetRect;
       setMotionHandRect(nextRect);
       await runCommands(commands);
+      if (elementId) {
+        runKineticMaterialisation(
+          elementId,
+          kineticKindForAction(action),
+          reducedMotion,
+        );
+      }
+      if (!reducedMotion) {
+        await new Promise((resolve) => window.setTimeout(resolve, 160));
+      }
       appendMotion({ action, commands: [] });
     },
-    [appendMotion, onHandTarget, runCommands, targetRect],
+    [
+      appendMotion,
+      onHandTarget,
+      reducedMotion,
+      runCommands,
+      targetRect,
+    ],
   );
 
   const controller = useAskController({
@@ -162,6 +216,57 @@ export function AskEditorShell({
       attachments.clear();
     },
   });
+
+  useLayoutEffect(() => {
+    if (controller.state !== "sending" || motionHandRect || !sendFocusId) {
+      const id = window.requestAnimationFrame(() => setThinkingRect(null));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const id = window.requestAnimationFrame(() => {
+      setThinkingRect(measureElementTarget(sendFocusId));
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [controller.state, motionHandRect, sendFocusId]);
+
+  const handRect = motionHandRect ?? thinkingRect ?? targetRect;
+  const handBreathing =
+    controller.state === "sending" && !motionHandRect && Boolean(thinkingRect);
+
+  const setCompareActive = useCallback(
+    (active: boolean) => {
+      setComparing(active);
+      if (!onCompareCanvas) return;
+      if (active && beforeDocRef.current) {
+        onCompareCanvas({
+          comparing: true,
+          beforeDoc: beforeDocRef.current,
+        });
+      } else {
+        onCompareCanvas({ comparing: false, beforeDoc: null });
+      }
+    },
+    [onCompareCanvas],
+  );
+
+  useEffect(() => {
+    const done =
+      controller.state === "done" && controller.lastDoneApplied > 0;
+    if (!done || !beforeDocRef.current) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Alt" || isTextEntryFocused()) return;
+      event.preventDefault();
+      setCompareActive(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Alt") setCompareActive(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [controller.state, controller.lastDoneApplied, setCompareActive]);
 
   useEffect(() => {
     if (
@@ -250,9 +355,20 @@ export function AskEditorShell({
       setLimitOpen(true);
       return;
     }
+    beforeDocRef.current = cloneEditorDoc(doc);
+    setHasBeforeSnapshot(true);
+    setSendFocusId(
+      mentionIds.length > 0
+        ? mentionIds[0]!
+        : selection
+          ? selection
+          : null,
+    );
     setLimitDismissed(false);
     setPlacedPhotoCount(0);
     setMotionQueue([]);
+    setComparing(false);
+    onCompareCanvas?.({ comparing: false, beforeDoc: null });
     restoreDraftRef.current = segments;
     setSegments(createEmptyComposer());
     const selectionIds =
@@ -268,6 +384,8 @@ export function AskEditorShell({
     runSend,
     segments,
     selection,
+    doc,
+    onCompareCanvas,
     testingOverride,
   ]);
 
@@ -295,9 +413,11 @@ export function AskEditorShell({
       <AskHand
         targetRect={handRect}
         reducedMotion={reducedMotion}
+        breathing={handBreathing}
       />
       <AskCompletionHighlights
         elementIds={highlightIds}
+        previewUndoIds={undoPreview ? highlightIds : []}
         reducedMotion={reducedMotion}
       />
       <AskMotionPlayer
@@ -340,6 +460,18 @@ export function AskEditorShell({
         shiftMentionHintActive={shiftMentionHintActive}
         reducedMotion={reducedMotion}
         testingOverride={testingOverride}
+        comparing={comparing}
+        canCompare={hasBeforeSnapshot}
+        onCompareActive={setCompareActive}
+        onDismissDone={() => {
+          setHighlightIds([]);
+          setComparing(false);
+          setHasBeforeSnapshot(false);
+          beforeDocRef.current = null;
+          onCompareCanvas?.({ comparing: false, beforeDoc: null });
+          controller.resetTurn();
+        }}
+        onUndoHoverChange={setUndoPreview}
       />
       <AskLimitDialog
         open={
