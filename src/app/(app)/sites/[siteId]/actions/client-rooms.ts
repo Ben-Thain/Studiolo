@@ -35,6 +35,20 @@ const FILE_MAX = 26_214_400;
 export type RoomActionResult<T> =
   { ok: true; data: T } | { ok: false; code: string };
 
+async function ownedRoomLink(siteId: string, linkId: string) {
+  const ctx = await ownedLiveSite(siteId);
+  if (!ctx || !UUID.test(linkId)) return null;
+  const admin = createAdminClient();
+  const { data: link } = await admin
+    .from("client_links")
+    .select("id")
+    .eq("id", linkId)
+    .eq("site_id", siteId)
+    .maybeSingle();
+  if (!link) return null;
+  return ctx;
+}
+
 async function ownedLiveSite(siteId: string) {
   const user = await requireUser();
   if (!UUID.test(siteId)) return null;
@@ -345,7 +359,7 @@ export async function addRoomTodo(
   linkId: string,
   label: string,
 ): Promise<RoomActionResult<{ id: string }>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const trimmed = label.trim();
   if (!trimmed || trimmed.length > 140) return { ok: false, code: "invalid" };
@@ -374,7 +388,7 @@ export async function toggleRoomTodo(
   todoId: string,
   done: boolean,
 ): Promise<RoomActionResult<null>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const admin = createAdminClient();
   const { error } = await admin
@@ -395,7 +409,7 @@ export async function deleteRoomTodo(
   linkId: string,
   todoId: string,
 ): Promise<RoomActionResult<null>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const admin = createAdminClient();
   const { error } = await admin
@@ -414,7 +428,7 @@ export async function addRoomDeliverable(
   title: string,
   note?: string | null,
 ): Promise<RoomActionResult<{ id: string }>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const trimmed = title.trim();
   if (!trimmed || trimmed.length > 120) return { ok: false, code: "invalid" };
@@ -450,7 +464,7 @@ export async function setCurrentDeliverable(
   linkId: string,
   deliverableId: string,
 ): Promise<RoomActionResult<null>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const admin = createAdminClient();
   await admin
@@ -474,7 +488,7 @@ export async function uploadRoomFile(
   file: File,
   deliverableId?: string | null,
 ): Promise<RoomActionResult<{ id: string }>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   if (file.size <= 0 || file.size > FILE_MAX)
     return { ok: false, code: "file_too_large" };
@@ -516,7 +530,7 @@ export async function deleteRoomFile(
   linkId: string,
   fileId: string,
 ): Promise<RoomActionResult<null>> {
-  const ctx = await ownedLiveSite(siteId);
+  const ctx = await ownedRoomLink(siteId, linkId);
   if (!ctx) return { ok: false, code: "failed" };
   const admin = createAdminClient();
   const { data: row } = await admin
@@ -530,7 +544,8 @@ export async function deleteRoomFile(
   const { error } = await admin
     .from("client_room_files")
     .delete()
-    .eq("id", fileId);
+    .eq("id", fileId)
+    .eq("link_id", linkId);
   if (error) return { ok: false, code: "failed" };
   revalidateRoom(siteId, linkId);
   return { ok: true, data: null };

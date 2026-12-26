@@ -38,12 +38,18 @@ export function beginHistoryGroup(history: HistoryState): HistoryState {
   return {
     ...history,
     groupDepth: history.groupDepth + 1,
-    groupHasEntry: false,
+    groupHasEntry:
+      history.groupDepth === 0 ? false : history.groupHasEntry,
   };
 }
 
 export function endHistoryGroup(history: HistoryState): HistoryState {
-  return { ...history, groupDepth: Math.max(0, history.groupDepth - 1) };
+  const groupDepth = Math.max(0, history.groupDepth - 1);
+  return {
+    ...history,
+    groupDepth,
+    groupHasEntry: groupDepth === 0 ? false : history.groupHasEntry,
+  };
 }
 
 /** Merge into the top undo step while a group is open (one undo for the batch). */
@@ -54,7 +60,7 @@ export function extendHistoryGroup(
   if (history.groupDepth === 0) {
     return pushHistory(history, inverse);
   }
-  if (!history.groupHasEntry) {
+  if (!history.groupHasEntry || history.past.length === 0) {
     return { ...pushHistory(history, inverse), groupHasEntry: true };
   }
   const past = [...history.past];

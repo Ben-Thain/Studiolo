@@ -47,10 +47,9 @@ export async function listRoomMessages(
   siteId: string,
   linkId: string,
 ): Promise<ClientRoomMessageRow[]> {
-  if (!UUID.test(siteId) || !UUID.test(linkId)) return [];
-  await getSite(siteId);
-  const admin = createAdminClient();
-  const { data } = await admin
+  const ctx = await ownedRoom(siteId, linkId);
+  if (!ctx) return [];
+  const { data } = await ctx.admin
     .from("client_room_messages")
     .select("*")
     .eq("link_id", linkId)

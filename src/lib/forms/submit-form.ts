@@ -251,18 +251,22 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
   }
 
   const page = live.snapshot.pages.find((p) => p.id === input.pageId);
-  void sendSubmissionOwnerEmail({
-    ownerId: siteRow.data.owner_id,
-    siteId: input.siteId,
-    siteName: live.snapshot.name,
-    submissionId: insert.data.id,
-    visitorName: input.name,
-    visitorEmail: input.email,
-    message: input.message,
-    answers: answersResult.answers,
-    pageTitle: page?.title ?? "Contact",
-    clientLinkLabel,
-  });
+  try {
+    await sendSubmissionOwnerEmail({
+      ownerId: siteRow.data.owner_id,
+      siteId: input.siteId,
+      siteName: live.snapshot.name,
+      submissionId: insert.data.id,
+      visitorName: input.name,
+      visitorEmail: input.email,
+      message: input.message,
+      answers: answersResult.answers,
+      pageTitle: page?.title ?? "Contact",
+      clientLinkLabel,
+    });
+  } catch (error) {
+    console.error("[submit-form] owner notification failed", error);
+  }
 
   return fakeSuccess(
     wantsJson,

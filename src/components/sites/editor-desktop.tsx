@@ -476,6 +476,7 @@ export function EditorDesktop({
 
   const amend = useCallback(
     (command: EditorCommand) => {
+      const prevDoc = snapshotDoc(docRef.current);
       const before = beforeLast.current;
       const result = applyCommand(docRef.current, command);
       docRef.current = result.doc;
@@ -489,7 +490,7 @@ export function EditorDesktop({
           future: [],
         };
       } else {
-        beforeLast.current = snapshotDoc(result.doc);
+        beforeLast.current = prevDoc;
         historyRef.current = {
           ...historyRef.current,
           past: [...historyRef.current.past, { inverse: result.inverse }].slice(

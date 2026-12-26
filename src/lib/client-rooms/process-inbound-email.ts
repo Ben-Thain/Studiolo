@@ -74,6 +74,7 @@ export async function processInboundRoomEmail(
       "id, site_id, name, client_email, reply_code, project_label, token",
     )
     .eq("reply_code", replyCode)
+    .eq("active", true)
     .maybeSingle();
   if (!link) return "ignored";
 
@@ -88,6 +89,8 @@ export async function processInboundRoomEmail(
     .from("sites")
     .select("id, name, owner_id, slug")
     .eq("id", link.site_id)
+    .is("deleted_at", null)
+    .not("live_publish_id", "is", null)
     .maybeSingle();
   if (!site) return "ignored";
 

@@ -48,17 +48,23 @@ export function mapAction(
 ): EditorCommand[] {
   const view: AskView = ctx.view;
   switch (action.a) {
-    case "setText":
+    case "setText": {
+      const element = ctx.doc.elements.find((item) => item.id === action.id);
+      const base =
+        element?.type === "text"
+          ? { ...element.content }
+          : { ...defaultContent("text") };
       return [
         {
           type: "updateContent",
           elementId: action.id,
           content: parseTextContent({
-            ...defaultContent("text"),
+            ...base,
             text: action.text,
           }),
         },
       ];
+    }
     case "setImage": {
       const assetId = resolveAsset(ctx, action.asset);
       if (!assetId) return [];

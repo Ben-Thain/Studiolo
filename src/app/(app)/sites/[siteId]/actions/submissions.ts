@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth/session";
 import { getSite } from "@/lib/sites/data";
 
 async function requireOwner(siteId: string) {
+  await requireUser();
   await getSite(siteId);
 }
 
@@ -105,6 +107,11 @@ export async function loadClientLinkDisplay(
   linkIds: string[],
 ): Promise<Record<string, ClientLinkDisplay>> {
   if (!linkIds.length) return {};
+  try {
+    await requireOwner(siteId);
+  } catch {
+    return {};
+  }
   const admin = createAdminClient();
   const { data } = await admin
     .from("client_links")

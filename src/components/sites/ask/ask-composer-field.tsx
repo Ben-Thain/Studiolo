@@ -45,6 +45,15 @@ function mentionClass(theme: "light" | "obsidian") {
   return theme === "obsidian" ? MENTION_OBSIDIAN : MENTION_LIGHT;
 }
 
+export function escapeMentionLabelHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function mergeTextParts(segments: ComposerSegment[]): ComposerSegment[] {
   const out: ComposerSegment[] = [];
   for (const part of segments) {
@@ -92,7 +101,8 @@ function segmentsToHtml(
           doc && theme === "light"
             ? mentionIconMarkup(mentionIconKind(doc, part.elementId))
             : "";
-        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${mention}${chipEnter}">${icon}<span>@${part.label}</span></span>`;
+        const safeLabel = escapeMentionLabelHtml(part.label);
+        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${safeLabel}" class="${mention}${chipEnter}">${icon}<span>@${safeLabel}</span></span>`;
       }
       return part.value
         .replace(/&/g, "&amp;")
