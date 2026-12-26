@@ -19,17 +19,18 @@ export default async function SiteLayout({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
-  const [pages, account, unreadEnquiries] = await Promise.all([
+  const [pages, account, unreadEnquiries, clientLinks] = await Promise.all([
     getSitePages(siteId),
     getAccountLine(),
     countClientsSidebarBadge(siteId),
+    site.status === "live" ? listClientLinks(siteId) : Promise.resolve([]),
   ]);
   const home = homePageOf(pages);
   if (!home) notFound();
   const env = getPublicEnv();
   const linkRows =
     site.status === "live"
-      ? (await listClientLinks(siteId)).map((row) => ({
+      ? clientLinks.map((row) => ({
           id: row.id,
           name: row.name,
           token: row.token,

@@ -11,6 +11,15 @@ import type { Database } from "@/types/database";
 /** Request header carrying the current path to server components. */
 export const PATH_HEADER = "x-studiolo-path";
 
+const SUPABASE_AUTH_COOKIE = /^sb-.*-auth-token(?:\.\d+)?$/;
+
+/** True when the request may carry a Supabase session worth refreshing. */
+export function hasSupabaseAuthCookie(
+  cookies: { name: string }[],
+): boolean {
+  return cookies.some((cookie) => SUPABASE_AUTH_COOKIE.test(cookie.name));
+}
+
 export async function updateSession(
   request: NextRequest,
 ): Promise<{ response: NextResponse; user: User | null }> {
@@ -25,6 +34,11 @@ export async function updateSession(
   let response = NextResponse.next({ request: { headers } });
   const config = supabasePublicConfig();
   if (!config) return { response, user: null };
+
+  const cookieJar = request.cookies.getAll();
+  if (!hasSupabaseAuthCookie(cookieJar)) {
+    return { response, user: null };
+  }
 
   const supabase = createServerClient<Database>(config.url, config.anonKey, {
     cookies: {

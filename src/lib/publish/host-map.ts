@@ -12,6 +12,12 @@ type HostIdentity = {
   canonicalHost: string | null;
 };
 
+type IdentityResolution = {
+  identity: HostIdentity | null;
+  /** Gate fields from the same `resolve_host` RPC as identity, when not cache-served. */
+  freshGate: { passwordEnabled: boolean; gateVersion: number } | null;
+};
+
 type CachedHost = { hit: HostIdentity | null };
 
 function cacheKey(hostKey: string) {
@@ -36,14 +42,14 @@ function runtimeCache() {
 
 async function resolveHostIdentity(
   hostKey: string,
-): Promise<HostIdentity | null> {
+): Promise<IdentityResolution> {
   const key = cacheKey(hostKey);
   const cache = runtimeCache();
   if (cache) {
     try {
       const stored = (await cache.get(key)) as CachedHost | null;
       if (stored && typeof stored === "object" && "hit" in stored) {
-        return stored.hit;
+        return { identity: stored.hit, freshGate: null };
       }
     } catch {
       /* fall through to the RPC */
@@ -58,6 +64,12 @@ async function resolveHostIdentity(
         canonicalHost: value.canonicalHost,
       }
     : null;
+  const freshGate = value
+    ? {
+        passwordEnabled: value.passwordEnabled,
+        gateVersion: value.gateVersion,
+      }
+    : null;
   if (cache) {
     const tags = identity ? [`site:${identity.siteId}`, key] : [key];
     try {
@@ -69,7 +81,7 @@ async function resolveHostIdentity(
       /* RPC result still valid */
     }
   }
-  return identity;
+  return { identity, freshGate };
 }
 
 /**
@@ -79,8 +91,9 @@ async function resolveHostIdentity(
 export async function resolveHost(
   hostKey: string,
 ): Promise<ResolvedHost | null> {
-  const identity = await resolveHostIdentity(hostKey);
+  const { identity, freshGate } = await resolveHostIdentity(hostKey);
   if (!identity) return null;
-  const gate = await resolveSiteGate(identity.siteId, identity.slug);
+  const gate =
+    freshGate ?? (await resolveSiteGate(identity.siteId, identity.slug));
   return { ...identity, ...gate };
 }

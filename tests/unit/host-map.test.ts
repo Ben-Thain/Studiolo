@@ -35,11 +35,11 @@ describe("resolveHost", () => {
     resolve.mockResolvedValue(site);
     expect(await resolveHost("north-light")).toEqual(site);
     expect(await resolveHost("north-light")).toEqual(site);
-    expect(resolve).toHaveBeenCalledTimes(4);
+    expect(resolve).toHaveBeenCalledTimes(2);
 
     resolve.mockResolvedValue(null);
     expect(await resolveHost("missing.example")).toBeNull();
     expect(await resolveHost("missing.example")).toBeNull();
-    expect(resolve).toHaveBeenCalledTimes(6);
+    expect(resolve).toHaveBeenCalledTimes(4);
   });
 });

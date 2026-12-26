@@ -12,7 +12,6 @@ import {
   verifyGateCookieValue,
 } from "@/lib/publish/gate-cookie";
 import { readGateSecret } from "@/lib/publish/gate-secret";
-import { resolveSiteGate } from "@/lib/publish/gate-state";
 import { resolveHost } from "@/lib/publish/host-map";
 import {
   applyClientLinkHeaders,
@@ -181,8 +180,7 @@ async function gateCookieValid(
     passwordEnabled: boolean;
   },
 ): Promise<boolean> {
-  const gate = await resolveSiteGate(resolved.siteId, resolved.slug);
-  if (!gate.passwordEnabled) return false;
+  if (!resolved.passwordEnabled) return false;
   const secret = readGateSecret();
   if (!secret) return false;
   const fromJar = request.cookies.get(gateCookieName(resolved.siteId))?.value;
@@ -193,7 +191,7 @@ async function gateCookieValid(
   return await verifyGateCookieValue(
     raw,
     resolved.siteId,
-    Number(gate.gateVersion),
+    Number(resolved.gateVersion),
     secret,
   );
 }

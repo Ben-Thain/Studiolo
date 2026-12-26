@@ -32,6 +32,7 @@ export type SiteSummary = {
   lastPublishedAt: string | null;
   desktopLayoutSeenAt: string | null;
   mobileLayoutSeenAt: string | null;
+  draftRevision: number;
   /** Studiolo address, e.g. riverton-house.studiolo.page */
   studioloAddress: string;
   /** Connected custom domain, else the Studiolo address. */
@@ -50,6 +51,7 @@ type SiteRow = {
   last_published_at: string | null;
   desktop_layout_seen_at: string | null;
   mobile_layout_seen_at: string | null;
+  draft_revision: number;
 };
 
 /** One of the user's own non-deleted sites, once per request, or 404. */
@@ -57,20 +59,24 @@ export const getSite = cache(async (siteId: string): Promise<SiteSummary> => {
   await requireUser();
   if (!isUuid(siteId)) notFound();
   const supabase = await createClient();
-  const { data: site, error } = await supabase
-    .from("sites")
-    .select(SITE_OWNER_SELECT)
-    .eq("id", siteId)
-    .is("deleted_at", null)
-    .returns<SiteRow[]>()
-    .maybeSingle();
+  const [siteResult, domainResult] = await Promise.all([
+    supabase
+      .from("sites")
+      .select(SITE_OWNER_SELECT)
+      .eq("id", siteId)
+      .is("deleted_at", null)
+      .returns<SiteRow[]>()
+      .maybeSingle(),
+    supabase
+      .from("domains")
+      .select("hostname, status")
+      .eq("site_id", siteId)
+      .maybeSingle(),
+  ]);
+  const { data: site, error } = siteResult;
   if (error) throw new Error("Could not load this site.");
   if (!site) notFound();
-  const { data: domainRow, error: domainError } = await supabase
-    .from("domains")
-    .select("hostname, status")
-    .eq("site_id", siteId)
-    .maybeSingle();
+  const { data: domainRow, error: domainError } = domainResult;
   if (domainError) throw new Error("Could not load this site.");
   const domain: SiteDomain = domainRow
     ? { hostname: domainRow.hostname, status: domainRow.status }
@@ -86,6 +92,7 @@ export const getSite = cache(async (siteId: string): Promise<SiteSummary> => {
     lastPublishedAt: site.last_published_at,
     desktopLayoutSeenAt: site.desktop_layout_seen_at,
     mobileLayoutSeenAt: site.mobile_layout_seen_at,
+    draftRevision: site.draft_revision,
     studioloAddress: studioloAddress(site.slug),
     address,
     url: addressUrl(address),

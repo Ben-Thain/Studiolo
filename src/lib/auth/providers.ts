@@ -23,7 +23,7 @@ export async function isGoogleEnabled(): Promise<boolean> {
   try {
     const response = await fetch(`${config.url}/auth/v1/settings`, {
       headers: { apikey: config.anonKey },
-      cache: "no-store",
+      next: { revalidate: 60 },
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return true;
