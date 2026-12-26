@@ -5,8 +5,28 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/sites/:siteId/settings/client-links",
-        destination: "/sites/:siteId/submissions",
+        destination: "/sites/:siteId/clients",
         permanent: true,
+      },
+      {
+        source: "/sites/:siteId/submissions",
+        destination: "/sites/:siteId/clients",
+        permanent: false,
+      },
+      {
+        source: "/sites/:siteId/submissions/:submissionId",
+        destination: "/sites/:siteId/clients/enquiries/:submissionId",
+        permanent: false,
+      },
+      {
+        source: "/sites/:siteId/rooms/:linkId",
+        destination: "/sites/:siteId/clients/:linkId",
+        permanent: false,
+      },
+      {
+        source: "/sites/:siteId/settings/contact-form",
+        destination: "/sites/:siteId/clients/form",
+        permanent: false,
       },
     ];
   },

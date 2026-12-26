@@ -104,7 +104,8 @@ export const PUBLISH_COPY = {
 export const AREA_COPY = {
   pagesTitle: "Pages",
   pagesLead: "Drag to reorder. The order here is the order of your site menu.",
-  pagesNote: "Set a different home page, rename or delete from a page's menu.",
+  pagesNote:
+    "Move a page, make it the home page or take it out of the menu from its ⋯ menu.",
   page: "Page",
   pageAddress: "Address",
   inMenu: "In menu",

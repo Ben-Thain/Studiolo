@@ -14,6 +14,10 @@ import { useToast } from "@/components/ui/toast";
 import { extrasLine, openedLine } from "@/lib/client-links/copy-lines";
 import { formatLastEdited } from "@/lib/dates";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
+import {
+  siteClientFormPath,
+  siteClientRoomPath,
+} from "@/lib/sites/client-routes";
 import { CLIENT_COPY } from "@/lib/sites/copy";
 import type { ClientRoomStage } from "@/lib/client-rooms/types";
 import { ROOM_COPY, SUBMISSIONS_COPY } from "@/lib/sites/copy";
@@ -70,51 +74,116 @@ export function ClientsHub({
   linkNames: Record<string, string>;
   rooms: RoomRow[];
 }) {
-  const router = useRouter();
-  const [createOpen, setCreateOpen] = useState(false);
+  const enquiriesBlock = (
+    <div className="mb-10 min-[900px]:mb-10">
+      <div className="mb-4 hidden min-[900px]:block">
+        <h2 className="text-sm font-medium leading-5 text-ink">
+          {SUBMISSIONS_COPY.enquiriesTitle}
+        </h2>
+      </div>
+      {initialRows.length === 0 ? (
+        <EnquiriesEmpty />
+      ) : (
+        <>
+          <SubmissionsList
+            siteId={siteId}
+            initialRows={initialRows}
+            linkNames={linkNames}
+          />
+          <p className="mt-6 hidden max-w-[944px] text-xs leading-4 text-ink-3 min-[900px]:block">
+            {SUBMISSIONS_COPY.waitingFootnote}
+          </p>
+        </>
+      )}
+    </div>
+  );
+
+  const roomsBlock = (
+    <div className="mb-10 min-[900px]:mb-0">
+      <SectionHeader
+        title={ROOM_COPY.sectionTitle}
+        lead={ROOM_COPY.sectionLead}
+        className="hidden min-[900px]:block"
+      />
+      {rooms.length === 0 ? (
+        <RoomsEmpty />
+      ) : (
+        <>
+          <RoomsTable siteId={siteId} rooms={rooms} />
+          <RoomsMobile siteId={siteId} rooms={rooms} />
+          <p className="mt-6 hidden max-w-[944px] text-xs leading-4 text-ink-3 min-[900px]:block">
+            {ROOM_COPY.clientsSidebarFootnote}
+          </p>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <>
-      <div className="mb-10">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-sm font-medium leading-5 text-ink">
-            {SUBMISSIONS_COPY.enquiriesTitle}
-          </h2>
-        </div>
-        {initialRows.length === 0 ? (
-          <EnquiriesEmpty />
-        ) : (
-          <>
-            <SubmissionsList
-              siteId={siteId}
-              initialRows={initialRows}
-              linkNames={linkNames}
-            />
-            <p className="mt-6 max-w-[944px] text-xs leading-4 text-ink-3">
-              {SUBMISSIONS_COPY.waitingFootnote}
-            </p>
-          </>
-        )}
+      <div className="min-[900px]:hidden">
+        {roomsBlock}
+        {enquiriesBlock}
+        <MobileClientsFooter siteId={siteId} siteName={siteName} siteLive={siteLive} />
       </div>
-
-      <div>
-        <SectionHeader
-          title={ROOM_COPY.sectionTitle}
-          lead={ROOM_COPY.sectionLead}
-        />
-        {rooms.length === 0 ? (
-          <RoomsEmpty />
-        ) : (
-          <>
-            <RoomsTable siteId={siteId} rooms={rooms} />
-            <RoomsMobile siteId={siteId} rooms={rooms} />
-            <p className="mt-6 max-w-[944px] text-xs leading-4 text-ink-3">
-              {ROOM_COPY.clientsSidebarFootnote}
-            </p>
-          </>
-        )}
+      <div className="hidden min-[900px]:block">
+        {enquiriesBlock}
+        {roomsBlock}
       </div>
+    </>
+  );
+}
 
+function SectionHeader({
+  title,
+  lead,
+  className,
+}: {
+  title: string;
+  lead: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("mb-4", className)}>
+      <h2 className="text-sm font-medium leading-5 text-ink">{title}</h2>
+      <p className="mt-1 text-sm leading-5 text-ink-3">{lead}</p>
+    </div>
+  );
+}
+
+function MobileClientsFooter({
+  siteId,
+  siteName,
+  siteLive,
+}: {
+  siteId: string;
+  siteName: string;
+  siteLive: boolean;
+}) {
+  const [createOpen, setCreateOpen] = useState(false);
+  const router = useRouter();
+  return (
+    <>
+      <div className="mt-6 flex flex-col gap-2 border-t border-line pt-4">
+        <Button
+          variant="secondary"
+          size="touch"
+          className="w-full"
+          href={siteClientFormPath(siteId)}
+        >
+          {SUBMISSIONS_COPY.formSettings}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="touch"
+          className="w-full"
+          disabled={!siteLive}
+          onClick={() => setCreateOpen(true)}
+        >
+          + {ROOM_COPY.newRoom}
+        </Button>
+      </div>
       <ClientLinkFormDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -128,15 +197,6 @@ export function ClientsHub({
         }}
       />
     </>
-  );
-}
-
-function SectionHeader({ title, lead }: { title: string; lead: string }) {
-  return (
-    <div className="mb-4">
-      <h2 className="text-sm font-medium leading-5 text-ink">{title}</h2>
-      <p className="mt-1 text-sm leading-5 text-ink-3">{lead}</p>
-    </div>
   );
 }
 
@@ -196,27 +256,37 @@ function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
 }
 
 function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   return (
     <ul className="divide-y divide-line min-[900px]:hidden">
       {rooms.map((room) => {
         const pill = roomStatusPill(room.stage, room.active);
+        const preview = room.last_email_reply_at
+          ? `${ROOM_COPY.repliedViaEmail} ${formatLastEdited(new Date(room.last_email_reply_at))}`
+          : extrasLine(room, today);
         return (
           <li key={room.id}>
             <Link
-              href={`/sites/${siteId}/rooms/${room.id}`}
-              className="flex min-h-[52px] items-center justify-between gap-3 py-3 text-sm"
+              href={siteClientRoomPath(siteId, room.id)}
+              className="flex min-h-11 items-start gap-2 py-3"
             >
-              <span>
-                <span className="font-medium text-ink">{room.name}</span>
-                {room.project_label ? (
-                  <span className="mt-0.5 block text-xs text-ink-3">
-                    {room.project_label}
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-ink">{room.name}</span>
+                  {(room.unread_count ?? 0) > 0 ? (
+                    <span className="rounded-full bg-[#F4F4F4] px-2 py-0.5 text-[11.5px] font-medium tabular text-ink">
+                      {ROOM_COPY.unreadPill(room.unread_count!)}
+                    </span>
+                  ) : null}
+                </span>
+                {preview ? (
+                  <span className="mt-1 block line-clamp-2 text-[13px] leading-5 text-ink-3">
+                    {preview}
                   </span>
                 ) : null}
               </span>
-              <span className="inline-flex items-center gap-2 text-[13px] text-ink-2">
+              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[13px] text-ink-2">
                 <span className={cn("size-2 rounded-full", pill.dotClass)} />
-                {pill.label}
                 <Icon name="chevron-right" size={16} className="text-ink-3" />
               </span>
             </Link>
@@ -260,7 +330,7 @@ function RoomRow({
       <td className="py-3 pr-4 align-top">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/sites/${siteId}/rooms/${room.id}`}
+            href={siteClientRoomPath(siteId, room.id)}
             className={cn(
               "font-medium hover:text-ink-hover",
               !room.active && "text-ink-3",
@@ -336,7 +406,7 @@ export function ClientsHubHeaderActions({
     <>
       <div className="flex flex-wrap items-center justify-end gap-3">
         <RowActionLink
-          href={`/sites/${siteId}/settings/contact-form`}
+          href={siteClientFormPath(siteId)}
           variant="secondary"
           className="text-[13.5px]"
         >

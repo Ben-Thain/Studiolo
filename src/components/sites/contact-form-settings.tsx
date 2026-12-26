@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { saveContactFormSettings } from "@/app/(app)/sites/[siteId]/actions/contact-form";
@@ -23,9 +24,11 @@ import { cn } from "@/lib/utils";
 export function ContactFormSettings({
   siteId,
   initialQuestions,
+  backTo,
 }: {
   siteId: string;
   initialQuestions: CustomQuestion[];
+  backTo?: { href: string; label: string };
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -110,6 +113,15 @@ export function ContactFormSettings({
 
   return (
     <PageColumn>
+      {backTo ? (
+        <Link
+          href={backTo.href}
+          className="mb-2 inline-flex min-h-11 items-center gap-0.5 text-base leading-6 text-ink min-[900px]:hidden"
+        >
+          <Icon name="chevron-left" size={20} aria-hidden />
+          {backTo.label}
+        </Link>
+      ) : null}
       <PageHead
         title={FORM_COPY.title}
         lead={FORM_COPY.lead}

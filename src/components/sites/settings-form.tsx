@@ -33,6 +33,12 @@ import type { AddressParts } from "@/lib/addresses";
 import { AREA_COPY, SITES_COPY } from "@/lib/sites/copy";
 import { passwordIssue, settingsIssue } from "@/lib/sites/settings";
 import { checkSlug } from "@/app/(app)/sites/actions";
+import {
+  SettingsMobileHome,
+  SettingsMobilePassword,
+  SettingsMobileSharing,
+  type SettingsMobilePanel,
+} from "@/components/sites/settings-mobile";
 export type SettingsFormProps = {
   siteId: string;
   name: string;
@@ -97,6 +103,7 @@ export function SettingsForm(props: SettingsFormProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [discardHref, setDiscardHref] = useState<string | null>(null);
+  const [mobilePanel, setMobilePanel] = useState<SettingsMobilePanel>(null);
   const ogInput = useRef<HTMLInputElement>(null);
   const faviconInput = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState({
@@ -312,8 +319,9 @@ export function SettingsForm(props: SettingsFormProps) {
           size="responsive"
           title={AREA_COPY.settingsTitle}
           lead={AREA_COPY.settingsLead}
+          className={mobilePanel ? "hidden min-[900px]:flex" : undefined}
           action={
-            <div className="flex items-center">
+            <div className="hidden items-center min-[900px]:flex">
               <SaveDirtyNote show={dirty} />
               <Button
                 type="submit"
@@ -327,7 +335,84 @@ export function SettingsForm(props: SettingsFormProps) {
             </div>
           }
         />
-        <div className="grid min-w-0 w-full max-w-full gap-x-14 gap-y-6 min-[900px]:grid-cols-2">
+        {mobilePanel === "password" ? (
+          <SettingsMobilePassword
+            passwordOn={passwordOn}
+            hasPassword={hasPassword}
+            password={password}
+            setPassword={setPassword}
+            showPassword={showPassword}
+            passwordError={passwordError}
+            busy={busy}
+            onToggle={(checked) => void onToggle(checked)}
+            onChangePassword={() => {
+              if (hasPassword) {
+                setPassword("");
+                setPasswordError(null);
+                setPasswordOpen(true);
+                return;
+              }
+              void turnOn();
+            }}
+            onBack={() => setMobilePanel(null)}
+          />
+        ) : null}
+        {mobilePanel === "sharing" ? (
+          <SettingsMobileSharing
+            seoTitle={seoTitle}
+            setSeoTitle={setSeoTitle}
+            titleError={titleError}
+            seoDescription={seoDescription}
+            setSeoDescription={setSeoDescription}
+            descriptionError={descriptionError}
+            previewTitle={previewTitle}
+            host={props.host}
+            ogUrl={ogUrl}
+            faviconUrl={faviconUrl}
+            letter={letter}
+            ogInput={ogInput}
+            faviconInput={faviconInput}
+            dirty={dirty}
+            busy={busy}
+            onSave={() => void save()}
+            onBack={() => setMobilePanel(null)}
+            onClearOg={() => {
+              setOgUrl(null);
+              setOgAssetId(null);
+            }}
+            onClearFavicon={() => {
+              setFaviconUrl(null);
+              setFaviconAssetId(null);
+            }}
+          />
+        ) : null}
+        {!mobilePanel ? (
+          <SettingsMobileHome
+            siteId={props.siteId}
+            name={name}
+            setName={setName}
+            nameError={nameError}
+            slug={slug}
+            setSlug={setSlug}
+            slugLocked={props.slugLocked}
+            addressParts={props.addressParts}
+            slugError={slugError}
+            domainHostname={props.domain?.hostname ?? ""}
+            passwordOn={passwordOn}
+            dirty={dirty}
+            busy={busy}
+            live={props.live}
+            setPanel={setMobilePanel}
+            onSave={() => void save()}
+            onUnpublish={() => setUnpublishOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
+        ) : null}
+        <div
+          className="hidden min-w-0 w-full max-w-full gap-x-14 gap-y-6 min-[900px]:grid min-[900px]:grid-cols-2"
+          data-settings-desktop=""
+          aria-hidden={mobilePanel ? true : undefined}
+        >
           <div className="min-w-0 max-w-full">
             <section aria-labelledby="settings-general">
               <h2

@@ -25,9 +25,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
+import { IconButton } from "@/components/ui/icon-button";
 import { Menu } from "@/components/ui/menu";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
+import { Sheet } from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -68,6 +70,7 @@ export function PagesBoard({
     | { kind: "delete"; pageId: string }
     | null
   >(null);
+  const [sheetPageId, setSheetPageId] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const retry = useRef<(() => Promise<void>) | null>(null);
   const orderBeforeLift = useRef<string[] | null>(null);
@@ -284,14 +287,39 @@ export function PagesBoard({
     if (ok) router.push(`/sites/${doc.siteId}/editor/${page.id}`);
   }
 
-  const newButton = (
-    <Button
-      size="form"
-      icon={<Icon name="plus" size={14} />}
-      onClick={() => setDialog({ kind: "new" })}
-    >
-      New page
-    </Button>
+  async function movePage(pageId: string, delta: number) {
+    const current = orderRef.current;
+    const index = current.indexOf(pageId);
+    const nextIndex = index + delta;
+    if (index < 0 || nextIndex < 0 || nextIndex >= current.length) return;
+    const copy = [...current];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(nextIndex, 0, moved);
+    orderRef.current = copy;
+    setOrder(copy);
+    await run({ type: "reorderPages", pageId, sortOrder: nextIndex });
+  }
+
+  const newPageAction = (
+    <>
+      <IconButton
+        label="New page"
+        size="touch"
+        className="min-[900px]:hidden"
+        disabled={saving}
+        onClick={() => setDialog({ kind: "new" })}
+      >
+        <Icon name="plus" size={20} />
+      </IconButton>
+      <Button
+        size="form"
+        className="hidden min-[900px]:inline-flex"
+        icon={<Icon name="plus" size={14} />}
+        onClick={() => setDialog({ kind: "new" })}
+      >
+        New page
+      </Button>
+    </>
   );
 
   return (
@@ -301,9 +329,8 @@ export function PagesBoard({
           size="responsive"
           title={AREA_COPY.pagesTitle}
           lead={AREA_COPY.pagesLead}
-          action={newButton}
+          action={newPageAction}
         />
-        <div className="mb-4 min-[900px]:hidden">{newButton}</div>
         <p data-pages-live="" aria-live="polite" className="sr-only">
           {live}
         </p>
@@ -413,51 +440,71 @@ export function PagesBoard({
             <li
               key={page.id}
               data-page-row={page.id}
-              className="flex min-h-16 items-center gap-3 border-b border-line py-2"
+              className="flex h-16 items-center gap-2 border-b border-line"
             >
-              <Grip
-                page={page}
-                lifted={lifted === page.id}
-                disabled={saving}
-                onKeyDown={(event) => onGripKey(page, event)}
-                onPointerDown={(event) => onGripPointerDown(page.id, event)}
-                onPointerMove={onGripPointerMove}
-                onPointerUp={() => void onGripPointerUp()}
-              />
               <div className="min-w-0 flex-1">
-                <div className="text-base leading-6 font-medium text-ink">
+                <div className="truncate text-base leading-6 font-medium text-ink">
                   {page.title}
                   {page.isHome ? <HomeBadge /> : null}
                 </div>
-                <div className="text-[13px] leading-4 text-ink-3">
-                  {pagePath(page)}
+                <div className="truncate text-[13px] leading-5 text-ink-3">
+                  {pagePath(page)} · {page.inNav ? "In menu" : "Not in menu"}
                 </div>
               </div>
-              <Toggle
-                checked={page.inNav}
-                label={`${page.title} in menu`}
+              <button
+                type="button"
+                aria-label={`Menu for ${page.title}`}
                 disabled={saving}
-                onChange={(checked) =>
-                  void run({
-                    type: "setInNav",
-                    pageId: page.id,
-                    inNav: checked,
-                  })
-                }
-              />
-              <PageMenu
-                page={page}
-                disabled={saving}
-                onOpen={() =>
-                  router.push(`/sites/${doc.siteId}/editor/${page.id}`)
-                }
-                onRename={() => setDialog({ kind: "rename", pageId: page.id })}
-                onHome={() => void run({ type: "setHome", pageId: page.id })}
-                onDelete={() => setDialog({ kind: "delete", pageId: page.id })}
-              />
+                className="icon-row-action inline-flex size-11 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-ink-2 hover:bg-[#F4F4F4]"
+                onClick={() => setSheetPageId(page.id)}
+              >
+                <Icon name="ellipsis" size={16} />
+              </button>
             </li>
           ))}
         </ul>
+        {sheetPageId && pages.find((item) => item.id === sheetPageId) ? (
+          <PageActionsSheet
+            page={pages.find((item) => item.id === sheetPageId)!}
+            index={pages.findIndex((item) => item.id === sheetPageId)}
+            total={pages.length}
+            disabled={saving}
+            onClose={() => setSheetPageId(null)}
+            onOpen={() => {
+              const id = sheetPageId;
+              setSheetPageId(null);
+              router.push(`/sites/${doc.siteId}/editor/${id}`);
+            }}
+            onRename={() => {
+              const id = sheetPageId;
+              setSheetPageId(null);
+              setDialog({ kind: "rename", pageId: id });
+            }}
+            onHome={async () => {
+              const id = sheetPageId;
+              setSheetPageId(null);
+              await run({ type: "setHome", pageId: id });
+            }}
+            onMoveUp={async () => {
+              const id = sheetPageId;
+              await movePage(id, -1);
+            }}
+            onMoveDown={async () => {
+              const id = sheetPageId;
+              await movePage(id, 1);
+            }}
+            onToggleMenu={async (inNav) => {
+              const id = sheetPageId;
+              setSheetPageId(null);
+              await run({ type: "setInNav", pageId: id, inNav });
+            }}
+            onDelete={() => {
+              const id = sheetPageId;
+              setSheetPageId(null);
+              setDialog({ kind: "delete", pageId: id });
+            }}
+          />
+        ) : null}
         <p className="mt-4 text-xs leading-4 text-ink-3">
           {AREA_COPY.pagesNote}
         </p>
@@ -550,6 +597,99 @@ function Grip({
     >
       <Icon name="grip" size={16} />
     </button>
+  );
+}
+
+function PageActionsSheet({
+  page,
+  index,
+  total,
+  disabled,
+  onClose,
+  onOpen,
+  onRename,
+  onHome,
+  onMoveUp,
+  onMoveDown,
+  onToggleMenu,
+  onDelete,
+}: {
+  page: EditorPage;
+  index: number;
+  total: number;
+  disabled: boolean;
+  onClose: () => void;
+  onOpen: () => void;
+  onRename: () => void;
+  onHome: () => void | Promise<void>;
+  onMoveUp: () => void | Promise<void>;
+  onMoveDown: () => void | Promise<void>;
+  onToggleMenu: (inNav: boolean) => void | Promise<void>;
+  onDelete: () => void;
+}) {
+  const items: {
+    id: string;
+    label: string;
+    destructive?: boolean;
+    disabled?: boolean;
+    onSelect: () => void;
+  }[] = [
+    { id: "open", label: "Open in editor", onSelect: onOpen },
+    { id: "rename", label: "Rename", onSelect: onRename },
+    {
+      id: "home",
+      label: "Set as home",
+      disabled: page.isHome,
+      onSelect: () => void onHome(),
+    },
+    {
+      id: "up",
+      label: "Move up",
+      disabled: index <= 0 || disabled,
+      onSelect: () => void onMoveUp(),
+    },
+    {
+      id: "down",
+      label: "Move down",
+      disabled: index >= total - 1 || disabled,
+      onSelect: () => void onMoveDown(),
+    },
+    {
+      id: "menu",
+      label: page.inNav ? "Hide from menu" : "Show in menu",
+      onSelect: () => void onToggleMenu(!page.inNav),
+    },
+    {
+      id: "delete",
+      label: "Delete",
+      destructive: true,
+      disabled: page.isHome,
+      onSelect: onDelete,
+    },
+  ];
+
+  return (
+    <Sheet open onClose={onClose} title={page.title}>
+      <ul className="mt-2 -mx-2">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              disabled={item.disabled}
+              className={`flex min-h-11 w-full items-center px-2 text-left text-base leading-6 disabled:opacity-40 ${
+                item.destructive ? "text-destructive" : "text-ink"
+              }`}
+              onClick={() => {
+                if (item.disabled) return;
+                item.onSelect();
+              }}
+            >
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }
 

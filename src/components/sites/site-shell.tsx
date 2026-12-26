@@ -73,6 +73,7 @@ function editorPageOf(pathname: string, siteId: string): string | null {
 function navArea(pathname: string, siteId: string): NavId {
   const base = pathname.slice(`/sites/${siteId}/`.length);
   if (
+    base.startsWith("clients") ||
     base.startsWith("submissions") ||
     base.startsWith("rooms/") ||
     base.startsWith("settings/client-links") ||
@@ -93,11 +94,14 @@ function breadcrumbSegments(
   tail: string | null,
 ): BreadcrumbSegment[] {
   const rest = pathname.slice(`/sites/${siteId}/`.length);
-  if (rest.startsWith("settings/contact-form")) {
+  if (
+    rest.startsWith("settings/contact-form") ||
+    rest.startsWith("clients/form")
+  ) {
     return [
       {
         label: SITES_COPY.nav.clients,
-        href: `/sites/${siteId}/submissions`,
+        href: `/sites/${siteId}/clients`,
       },
       { label: FORM_COPY.title },
     ];
@@ -106,9 +110,33 @@ function breadcrumbSegments(
     return [
       {
         label: SITES_COPY.nav.clients,
-        href: `/sites/${siteId}/submissions`,
+        href: `/sites/${siteId}/clients`,
       },
       { label: CLIENT_COPY.clientLinks },
+    ];
+  }
+  const clientRoomMatch = rest.match(/^clients\/([^/]+)(?:\/|$)/);
+  if (
+    clientRoomMatch &&
+    clientRoomMatch[1] !== "enquiries" &&
+    clientRoomMatch[1] !== "form"
+  ) {
+    return [
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/clients`,
+      },
+      { label: tail?.trim() || "Room" },
+    ];
+  }
+  const clientEnquiryMatch = rest.match(/^clients\/enquiries\/([^/]+)/);
+  if (clientEnquiryMatch) {
+    return [
+      {
+        label: SITES_COPY.nav.clients,
+        href: `/sites/${siteId}/clients`,
+      },
+      { label: tail?.trim() || "Enquiry" },
     ];
   }
   if (rest.startsWith("settings/domain")) {
@@ -122,7 +150,7 @@ function breadcrumbSegments(
     return [
       {
         label: SITES_COPY.nav.clients,
-        href: `/sites/${siteId}/submissions`,
+        href: `/sites/${siteId}/clients`,
       },
       { label: tail?.trim() || "Room" },
     ];
@@ -132,7 +160,7 @@ function breadcrumbSegments(
     return [
       {
         label: SITES_COPY.nav.clients,
-        href: `/sites/${siteId}/submissions`,
+        href: `/sites/${siteId}/clients`,
       },
       { label: tail?.trim() || "Enquiry" },
     ];
@@ -196,7 +224,7 @@ function SiteShellLayout({
 
   const hrefOf = (id: NavId) => {
     if (id === "editor") return editorHref;
-    if (id === "clients") return `/sites/${site.id}/submissions`;
+    if (id === "clients") return `/sites/${site.id}/clients`;
     return `/sites/${site.id}/${id}`;
   };
 

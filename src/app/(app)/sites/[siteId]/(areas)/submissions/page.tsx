@@ -58,11 +58,13 @@ export default async function SubmissionsPage({
         title={SUBMISSIONS_COPY.title}
         lead={lead}
         action={
-          <ClientsHubHeaderActions
-            siteId={siteId}
-            siteName={site.name}
-            siteLive={site.status === "live"}
-          />
+          <div className="hidden min-[900px]:block">
+            <ClientsHubHeaderActions
+              siteId={siteId}
+              siteName={site.name}
+              siteLive={site.status === "live"}
+            />
+          </div>
         }
       />
       <ClientsHub
