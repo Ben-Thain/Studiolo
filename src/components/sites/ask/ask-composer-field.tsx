@@ -191,7 +191,8 @@ export const AskComposerField = forwardRef<
       span.dataset.mentionLabel = label;
       span.className = `${mentionClass(theme)} studio-mention-chip-enter`;
       if (doc && theme === "light") {
-        span.innerHTML = `${mentionIconMarkup(mentionIconKind(doc, elementId))}<span>@${label}</span>`;
+        const safe = escapeMentionLabelHtml(label);
+        span.innerHTML = `${mentionIconMarkup(mentionIconKind(doc, elementId))}<span>@${safe}</span>`;
       } else {
         span.textContent = `@${label}`;
       }
@@ -243,8 +244,7 @@ export const AskComposerField = forwardRef<
       {empty ? (
         <span
           className={cn(
-            "pointer-events-none absolute left-0 top-0 text-[14px]",
-            compactTypography ? "leading-[22px]" : "leading-[22px]",
+            "pointer-events-none absolute inset-y-0 left-0 flex items-center text-[14px] leading-[22px]",
             theme === "obsidian" ? "text-[#8A8A86]" : "text-[#737373]",
           )}
           aria-hidden

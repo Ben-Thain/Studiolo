@@ -535,6 +535,8 @@ export function AskEditorShell({
       />
       <AskBar
         variant={variant}
+        pageId={pageId}
+        view={view}
         doc={doc}
         segments={segments}
         onSegmentsChange={setSegments}

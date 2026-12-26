@@ -2,7 +2,7 @@
 
 import { createHash, randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { clientLinkUrl } from "@/lib/client-links/urls";
+import { roomUrl } from "@/lib/client-rooms/room-url";
 import { newClientLinkToken } from "@/lib/client-links/token";
 import { newReplyCode } from "@/lib/client-rooms/reply-code";
 import { validateClientLinkInput } from "@/lib/client-links/validate";
@@ -21,7 +21,6 @@ import type {
   ClientRoomWorkspace,
 } from "@/lib/client-rooms/types";
 import { parseSiteSnapshot } from "@/lib/publish/parse-snapshot";
-import { getPublicEnv } from "@/lib/env";
 import { getServerEnv } from "@/lib/env.server";
 import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -73,29 +72,6 @@ async function ownedLiveSite(siteId: string) {
     : null;
   if (!snapshot) return null;
   return { user, site, snapshot };
-}
-
-export async function roomUrl(siteId: string, token: string) {
-  const admin = createAdminClient();
-  const { data: site } = await admin
-    .from("sites")
-    .select("slug")
-    .eq("id", siteId)
-    .maybeSingle();
-  const { data: domain } = await admin
-    .from("domains")
-    .select("hostname")
-    .eq("site_id", siteId)
-    .eq("status", "connected")
-    .maybeSingle();
-  const env = getPublicEnv();
-  if (!site) throw new Error("site");
-  return clientLinkUrl({
-    slug: site.slug,
-    token,
-    canonicalHost: domain?.hostname ?? null,
-    appOrigin: env.NEXT_PUBLIC_APP_URL,
-  });
 }
 
 function revalidateRoom(siteId: string, linkId: string) {

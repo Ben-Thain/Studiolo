@@ -47,13 +47,13 @@ export function useAskAttachments(siteId: string) {
   );
   const removedUploadIds = useRef(new Set<string>());
 
-  const updateByRef = useCallback(
+  const updateByUploadId = useCallback(
     (
-      ref: string,
+      uploadId: string,
       patch: (row: AskAttachmentItem) => AskAttachmentItem,
     ) => {
       setItems((prev) => {
-        const index = prev.findIndex((row) => row.ref === ref);
+        const index = prev.findIndex((row) => row.uploadId === uploadId);
         if (index < 0) return prev;
         const copy = [...prev];
         copy[index] = patch(copy[index]!);
@@ -66,18 +66,18 @@ export function useAskAttachments(siteId: string) {
   const clear = useCallback(() => {
     setItems((prev) => {
       for (const item of prev) {
+        removedUploadIds.current.add(item.uploadId);
         if (!item.fromLibrary) URL.revokeObjectURL(item.previewUrl);
       }
       return [];
     });
-    removedUploadIds.current.clear();
     setBannerError(null);
   }, []);
 
   const uploadOne = useCallback(
     async (uploadId: string, ref: string, file: File) => {
       if (removedUploadIds.current.has(uploadId)) return;
-      updateByRef(ref, (row) => ({
+      updateByUploadId(uploadId, (row) => ({
         ...row,
         state: "uploading",
         progress: 0,
@@ -92,7 +92,7 @@ export function useAskAttachments(siteId: string) {
         if (!ticket.ok) throw new Error("upload_failed");
         await uploadWithProgress(ticket.signedUrl, prepared.blob, (pct) => {
           if (removedUploadIds.current.has(uploadId)) return;
-          updateByRef(ref, (row) => ({ ...row, progress: pct }));
+          updateByUploadId(uploadId, (row) => ({ ...row, progress: pct }));
         });
         if (removedUploadIds.current.has(uploadId)) return;
         const confirmed = await confirmAssetUpload({
@@ -102,7 +102,7 @@ export function useAskAttachments(siteId: string) {
         });
         if (!confirmed.ok) throw new Error("upload_failed");
         if (removedUploadIds.current.has(uploadId)) return;
-        updateByRef(ref, (row) => ({
+        updateByUploadId(uploadId, (row) => ({
           ...row,
           assetId: ticket.assetId,
           state: "ready",
@@ -119,7 +119,7 @@ export function useAskAttachments(siteId: string) {
               : error instanceof Error && error.message === UNSUPPORTED_PHOTO
                 ? "wrong_type"
                 : "upload_failed";
-        updateByRef(ref, (row) => ({
+        updateByUploadId(uploadId, (row) => ({
           ...row,
           state: "failed",
           errorCode: code,
@@ -127,7 +127,7 @@ export function useAskAttachments(siteId: string) {
         setBannerError(code);
       }
     },
-    [siteId, updateByRef],
+    [siteId, updateByUploadId],
   );
 
   const addFiles = useCallback(

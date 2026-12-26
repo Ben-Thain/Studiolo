@@ -153,6 +153,7 @@ export function useAskController(options: UseAskControllerOptions) {
       optionsRef.current.endUndoGroup();
       groupOpenRef.current = false;
     }
+    setPartialMessage(null);
     setState("idle");
   }, []);
 
@@ -374,7 +375,12 @@ export function useAskController(options: UseAskControllerOptions) {
             setLastDoneApplied(0);
             setState("idle");
           }
-        } else if (!streamDone && streamApplied > 0 && !streamErrored) {
+        } else if (
+          !controller.signal.aborted &&
+          !streamDone &&
+          streamApplied > 0 &&
+          !streamErrored
+        ) {
           setPartialMessage(ASK_COPY.partialConnection);
         }
       } catch (err) {

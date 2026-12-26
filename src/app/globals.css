@@ -493,26 +493,14 @@
   }
 }
 
-.studio-paper-sheen-bar {
-  position: absolute;
-  inset-block: 0;
-  width: 50%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.55),
-    transparent
-  );
-  transform: translateX(-120%);
-  animation: studio-paper-sheen 450ms ease-out forwards;
-}
-
-@keyframes studio-paper-sheen {
+@keyframes ask-dock-state-in {
   from {
-    transform: translateX(-120%);
+    opacity: 0;
+    transform: translateY(4px);
   }
   to {
-    transform: translateX(120%);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
