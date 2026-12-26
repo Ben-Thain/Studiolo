@@ -160,8 +160,7 @@ export function AskBar({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
 
-  const busy =
-    state === "sending" || state === "streaming" || state === "asking";
+  const busy = state === "sending" || state === "streaming";
   const showStop = state === "streaming" || state === "sending";
   const requestText = composerRequestText(segments);
   const suggestionsEligible =

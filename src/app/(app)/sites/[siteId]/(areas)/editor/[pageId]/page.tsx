@@ -27,6 +27,7 @@ export default async function EditorPage({
         {site.name}: {page.title}
       </h1>
       <EditorDesktop
+        key={page.id}
         siteId={siteId}
         pageId={page.id}
         initialDoc={doc}

@@ -17,7 +17,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
 import { Segmented } from "@/components/ui/segmented";
-import { inverseChanges, snapshotDoc } from "@/editor/changes";
+import { inverseChanges, mergeChanges, snapshotDoc } from "@/editor/changes";
 import { applyCommand } from "@/editor/commands";
 import { arrangeFromCode } from "@/editor/arrange-shortcuts";
 import { orderedSectionsForPage } from "@/editor/section-order";
@@ -34,6 +34,7 @@ import {
   createHistory,
   endHistoryGroup,
   extendHistoryGroup,
+  pushHistory,
   redo as redoHistory,
   undo as undoHistory,
   type HistoryState,
@@ -176,6 +177,7 @@ export function EditorDesktop({
     null,
   );
   const docRef = useRef(doc);
+  const localEditEpoch = useRef(0);
 
   useEffect(() => {
     docRef.current = doc;
@@ -183,6 +185,7 @@ export function EditorDesktop({
 
   useEffect(() => {
     let active = true;
+    const hydrateEpoch = localEditEpoch.current;
     const handle = createEditorPersist({
       siteId,
       doc: initialDoc,
@@ -199,13 +202,14 @@ export function EditorDesktop({
     void restoreCrashDraft(siteId)
       .then(() => hydrateDraft(handle.persister, initialDoc))
       .then((next) => {
-        if (!active) return;
+        if (!active || localEditEpoch.current !== hydrateEpoch) return;
         docRef.current = next;
         setDoc(next);
       });
     registerEditorFlush(() => handle.flush());
     return () => {
       active = false;
+      void handle.flush().catch(() => undefined);
       unsub();
       handle.dispose();
       registerEditorFlush(null);
@@ -340,9 +344,20 @@ export function EditorDesktop({
     historyRef.current = endHistoryGroup(historyRef.current);
   }, []);
 
+  const beforeLast = useRef<ReturnType<typeof snapshotDoc> | null>(null);
+
+  const bumpLocalEdits = useCallback(() => {
+    localEditEpoch.current += 1;
+  }, []);
+
   const runCommands = useCallback(
     async (commands: import("@/editor/command-types").EditorCommand[]) => {
+      bumpLocalEdits();
       for (const command of commands) {
+        const historyBefore = historyRef.current;
+        if (historyBefore.groupDepth > 0 && !historyBefore.groupHasEntry) {
+          beforeLast.current = snapshotDoc(docRef.current);
+        }
         const result = applyCommand(docRef.current, command);
         docRef.current = result.doc;
         historyRef.current = extendHistoryGroup(
@@ -354,7 +369,7 @@ export function EditorDesktop({
       setDoc(docRef.current);
       syncHistoryUi();
     },
-    [syncHistoryUi],
+    [bumpLocalEdits, syncHistoryUi],
   );
 
   useEffect(() => {
@@ -364,16 +379,25 @@ export function EditorDesktop({
       ?.setAttribute("hidden", "");
   }, [layersHost]);
 
-  const beforeLast = useRef<ReturnType<typeof snapshotDoc> | null>(null);
-
   const run = useCallback(
     (command: EditorCommand, options?: { coalesce?: boolean }) => {
+      bumpLocalEdits();
+      const current = historyRef.current;
+      if (current.groupDepth > 0 && !current.groupHasEntry) {
+        beforeLast.current = snapshotDoc(docRef.current);
+      }
       const before = snapshotDoc(docRef.current);
       const result = applyCommand(docRef.current, command);
       docRef.current = result.doc;
       setDoc(result.doc);
-      const current = historyRef.current;
       if (options?.coalesce && current.past.length > 0) {
+        const top = current.past[current.past.length - 1]!;
+        const past = [...current.past];
+        past[past.length - 1] = {
+          inverse: mergeChanges(result.inverse, top.inverse),
+        };
+        historyRef.current = { ...current, past, future: [] };
+        syncHistoryUi();
         persistRef.current?.queue(result.changes);
         return;
       }
@@ -381,15 +405,11 @@ export function EditorDesktop({
       historyRef.current =
         current.groupDepth > 0
           ? extendHistoryGroup(current, result.inverse)
-          : {
-              past: [...current.past, { inverse: result.inverse }].slice(-50),
-              future: [],
-              groupDepth: current.groupDepth,
-            };
+          : pushHistory(current, result.inverse);
       syncHistoryUi();
       persistRef.current?.queue(result.changes);
     },
-    [syncHistoryUi],
+    [bumpLocalEdits, syncHistoryUi],
   );
 
   const amend = useCallback(
@@ -402,18 +422,18 @@ export function EditorDesktop({
         const inverse = inverseChanges(result.doc, before);
         const past = historyRef.current.past.slice(0, -1);
         historyRef.current = {
+          ...historyRef.current,
           past: [...past, { inverse }],
           future: [],
-          groupDepth: historyRef.current.groupDepth,
         };
       } else {
         beforeLast.current = snapshotDoc(result.doc);
         historyRef.current = {
+          ...historyRef.current,
           past: [...historyRef.current.past, { inverse: result.inverse }].slice(
             -50,
           ),
           future: [],
-          groupDepth: historyRef.current.groupDepth,
         };
       }
       persistRef.current?.queue(result.changes);
@@ -430,6 +450,7 @@ export function EditorDesktop({
     historyRef.current = result.history;
     docRef.current = result.doc;
     setDoc(result.doc);
+    beforeLast.current = null;
     if (inverse) persistRef.current?.queue(inverse);
     syncHistoryUi();
   }, [syncHistoryUi]);
@@ -446,6 +467,7 @@ export function EditorDesktop({
     historyRef.current = result.history;
     docRef.current = result.doc;
     setDoc(result.doc);
+    beforeLast.current = null;
     persistRef.current?.queue(forward);
     syncHistoryUi();
   }, [syncHistoryUi]);
@@ -600,21 +622,40 @@ export function EditorDesktop({
         !target?.closest("button") &&
         (target?.closest("[data-editor-canvas]") || target === document.body);
       const meta = event.metaKey || event.ctrlKey;
+      if (inField) {
+        if (event.key === "Escape" && editingId) {
+          event.preventDefault();
+          setEditingId(null);
+        }
+        return;
+      }
       if (meta && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redo();
         else undo();
         return;
       }
-      if (inField) return;
       if (event.key === "Escape") {
         setSelectedId(null);
         setEditingId(null);
         setConfirmDelete(false);
       }
-      if ((event.key === "t" || event.key === "T") && onCanvas) addText();
-      if ((event.key === "i" || event.key === "I") && onCanvas)
+      if (
+        !meta &&
+        !event.altKey &&
+        (event.key === "t" || event.key === "T") &&
+        onCanvas
+      ) {
+        addText();
+      }
+      if (
+        !meta &&
+        !event.altKey &&
+        (event.key === "i" || event.key === "I") &&
+        onCanvas
+      ) {
         startImage(false);
+      }
       if (event.key === "F2" && selectedId) {
         event.preventDefault();
         setRenameId(selectedId);
@@ -694,7 +735,7 @@ export function EditorDesktop({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [addText, layout, redo, run, selectedId, startImage, undo]);
+  }, [addText, editingId, layout, redo, run, selectedId, startImage, undo]);
 
   const page = doc.pages.find((item) => item.id === pageId);
   const selected = doc.elements.find((item) => item.id === selectedId) ?? null;
@@ -708,6 +749,8 @@ export function EditorDesktop({
 
   const switchLayout = (next: string) => {
     const value: LayoutName = next === "mobile" ? "mobile" : "desktop";
+    setEditingId(null);
+    setConfirmDelete(false);
     setLayout(value);
     const url = new URL(window.location.href);
     url.searchParams.set("layout", value);
@@ -776,9 +819,12 @@ export function EditorDesktop({
             icon:
               item.id === pageId ? <Icon name="check" size={14} /> : undefined,
             onSelect: () => {
-              router.push(
-                `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
-              );
+              void (async () => {
+                await persistRef.current?.flush();
+                router.push(
+                  `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
+                );
+              })();
             },
           }))}
       />
@@ -1007,6 +1053,7 @@ export function EditorDesktop({
         {mobileAskTab ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#F7F7F7] px-4 pt-3 pb-2">
             <AskEditorShell
+              getDoc={() => docRef.current}
               variant="mobile"
               siteId={siteId}
               pageId={pageId}
@@ -1092,7 +1139,14 @@ export function EditorDesktop({
               });
             }}
             onMoveToSection={(elementId, sectionId, col, row) => {
-              run({ type: "moveToSection", elementId, sectionId, col, row });
+              run({
+                type: "moveToSection",
+                elementId,
+                sectionId,
+                breakpoint: "mobile",
+                col,
+                row,
+              });
               setUndoChip(true);
             }}
           />
@@ -1338,7 +1392,14 @@ export function EditorDesktop({
             });
           }}
           onMoveToSection={(elementId, sectionId, col, row) =>
-            run({ type: "moveToSection", elementId, sectionId, col, row })
+            run({
+              type: "moveToSection",
+              elementId,
+              sectionId,
+              breakpoint: layout,
+              col,
+              row,
+            })
           }
           shiftMentionMode={!phone && shiftHeld}
           mentionHoverId={mentionHoverId}
@@ -1387,6 +1448,7 @@ export function EditorDesktop({
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6">
           <div className="pointer-events-auto w-full max-w-[580px]">
             <AskEditorShell
+              getDoc={() => docRef.current}
               variant="desktop"
               siteId={siteId}
               pageId={pageId}

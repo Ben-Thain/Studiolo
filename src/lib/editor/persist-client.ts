@@ -1,5 +1,6 @@
 "use client";
 
+import { applyDraftToDoc } from "@/editor/doc";
 import type { DraftChanges } from "@/editor/schema";
 import {
   AuthExpiredError,
@@ -209,7 +210,12 @@ export function createEditorPersist(args: {
 
         if (result.code === "stale") {
           if (staleRetries === 0) {
-            doc = await fetchDoc(siteId);
+            const serverDoc = await fetchDoc(siteId);
+            doc =
+              Object.keys(changes).length > 0
+                ? applyDraftToDoc(serverDoc, changes)
+                : serverDoc;
+            doc.revision = serverDoc.revision;
             persister.setDoc(doc);
             args.onDocRebased?.(doc);
             revision = doc.revision;

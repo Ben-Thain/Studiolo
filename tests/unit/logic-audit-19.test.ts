@@ -127,42 +127,44 @@ describe("logic audit 19 — useAskController", () => {
     const { useAskController } = await import(
       "@/components/sites/ask/use-ask-controller"
     );
+    const hookDoc = {
+      siteId: "site",
+      revision: 1,
+      pages: [
+        {
+          id: "00000000-0000-4000-8000-000000000020",
+          title: "Home",
+          slug: "home",
+          sortOrder: 0,
+          inNav: true,
+          isHome: true,
+        },
+      ],
+      sections: [
+        {
+          id: "00000000-0000-4000-8000-000000000021",
+          pageId: "00000000-0000-4000-8000-000000000020",
+          name: "Main",
+          sortOrder: 0,
+        },
+      ],
+      elements: [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          pageId: "00000000-0000-4000-8000-000000000020",
+          sectionId: "00000000-0000-4000-8000-000000000021",
+          name: "T",
+          type: "text",
+          sortOrder: 0,
+          content: { text: "a" },
+        },
+      ],
+      layouts: [],
+    } as never;
     const { result } = renderHook(() =>
       useAskController({
-        doc: {
-          siteId: "site",
-          revision: 1,
-          pages: [
-            {
-              id: "00000000-0000-4000-8000-000000000020",
-              title: "Home",
-              slug: "home",
-              sortOrder: 0,
-              inNav: true,
-              isHome: true,
-            },
-          ],
-          sections: [
-            {
-              id: "00000000-0000-4000-8000-000000000021",
-              pageId: "00000000-0000-4000-8000-000000000020",
-              name: "Main",
-              sortOrder: 0,
-            },
-          ],
-          elements: [
-            {
-              id: "00000000-0000-4000-8000-000000000001",
-              pageId: "00000000-0000-4000-8000-000000000020",
-              sectionId: "00000000-0000-4000-8000-000000000021",
-              name: "T",
-              type: "text",
-              sortOrder: 0,
-              content: { text: "a" },
-            },
-          ],
-          layouts: [],
-        } as never,
+        doc: hookDoc,
+        getDoc: () => hookDoc,
         getSaveStatus: () => "saved",
         beginUndoGroup: () => {
           order.push("begin");
@@ -211,16 +213,18 @@ describe("logic audit 19 — useAskController", () => {
     const { useAskController } = await import(
       "@/components/sites/ask/use-ask-controller"
     );
+    const emptyDoc = {
+      siteId: "site",
+      revision: 1,
+      pages: [],
+      sections: [],
+      elements: [],
+      layouts: [],
+    };
     const { result } = renderHook(() =>
       useAskController({
-        doc: {
-          siteId: "site",
-          revision: 1,
-          pages: [],
-          sections: [],
-          elements: [],
-          layouts: [],
-        },
+        doc: emptyDoc,
+        getDoc: () => emptyDoc,
         getSaveStatus: () => "saved",
         beginUndoGroup: () => {},
         endUndoGroup: () => {},
