@@ -48,7 +48,6 @@ export const ASK_COPY = {
     "Shorten the intro",
     "Make the tone warmer",
     "Swap the hero photos",
-    "Tidy this page",
   ] as const,
   statusSaving: "Saving your page…",
   statusSending: "Sending…",

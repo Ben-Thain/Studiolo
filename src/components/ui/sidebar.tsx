@@ -4,7 +4,9 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils";
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
-  return <div className="shrink-0 border-t border-line pt-2">{children}</div>;
+  return (
+    <div className="shrink-0 border-t border-black/[0.07] pt-3">{children}</div>
+  );
 }
 
 /** Shared sidebar brand lockup (11b2 / site shell). Link keeps /sites reachable from Main. */
@@ -55,7 +57,7 @@ export function SidebarShell({
   return (
     <div
       className={cn(
-        "flex h-full w-[224px] shrink-0 flex-col border-r border-line bg-bg px-3 pt-5 pb-[18px]",
+        "flex h-full w-[224px] shrink-0 flex-col border-r border-black/[0.07] bg-[#FFFFFF] px-3 pt-5 pb-[18px]",
         className,
       )}
     >
@@ -73,7 +75,7 @@ export function SidebarShell({
 
 export function SidebarGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="px-2 pt-0 pb-1.5 text-[11px] leading-4 font-medium text-ink-3">
+    <p className="px-2 pt-0 pb-1.5 text-[11px] font-medium tracking-[0.02em] text-[#8A8A86]">
       {children}
     </p>
   );
@@ -138,10 +140,10 @@ export function SidebarRow({
   badge?: ReactNode;
 }) {
   const className = cn(
-    "flex h-[34px] w-full items-center gap-2 rounded-lg px-2 text-left text-[13.5px] text-[#555555]",
+    "flex h-[34px] w-full items-center gap-2 rounded-[8px] px-2 text-left text-[13.5px] text-[#525252]",
     selected
-      ? "bg-fill-selected font-medium text-ink"
-      : "font-normal hover:bg-fill-hover active:bg-fill-selected",
+      ? "bg-[#F4F4F3] font-medium text-[#0A0A0A]"
+      : "font-normal hover:bg-black/[0.04] active:bg-[#F4F4F3]",
   );
   const content = (
     <>

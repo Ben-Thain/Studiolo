@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -669,19 +670,19 @@ export function EditorDesktop({
     router.replace(`${url.pathname}?${url.searchParams.toString()}`);
   };
 
+  const ghostControl =
+    "inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-medium text-[#525252] transition-colors hover:bg-black/[0.04] hover:text-[#0A0A0A]";
+
   const addMenu = (
     <Menu
       align="start"
       panelClassName="w-[248px]"
       boxedKbd
       trigger={
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Icon name="plus" size={14} />}
-        >
+        <button type="button" className={cn(ghostControl, "gap-2")}>
+          <Icon name="plus" size={16} />
           Add
-        </Button>
+        </button>
       }
       items={[
         {
@@ -709,17 +710,17 @@ export function EditorDesktop({
   );
 
   const pageToolbar = (
-    <div className="flex h-8 w-fit items-center rounded-control border border-[#E2E2E2] bg-bg">
+    <div className="flex items-center gap-2">
       <Menu
         align="start"
         trigger={
           <button
             type="button"
             data-page-picker=""
-            className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
+            className={ghostControl}
           >
             {page?.title}
-            <Icon name="chevron-down" size={12} />
+            <Icon name="chevron-down" size={16} />
           </button>
         }
         items={doc.pages
@@ -737,20 +738,18 @@ export function EditorDesktop({
             },
           }))}
       />
-      <span className="h-4 w-px bg-line" />
-      <div className="px-1">
-        <Segmented
-          bare
-          compact
-          label="Layout"
-          value={layout}
-          options={[
-            { value: "desktop", label: "Desktop" },
-            { value: "mobile", label: "Mobile" },
-          ]}
-          onChange={switchLayout}
-        />
-      </div>
+      <Segmented
+        bare
+        compact
+        quiet
+        label="Layout"
+        value={layout}
+        options={[
+          { value: "desktop", label: "Desktop" },
+          { value: "mobile", label: "Mobile" },
+        ]}
+        onChange={switchLayout}
+      />
     </div>
   );
 
@@ -874,51 +873,52 @@ export function EditorDesktop({
   );
 
   const toolbarRight = (
-    <div data-editor-status="" className="flex items-center gap-2">
+    <div data-editor-status="" className="flex items-center gap-1">
       <IconButton
         label="Undo"
         size="desktop"
         disabled={!undoEnabled}
         className={cn(
-          "rounded-md border-0 bg-transparent text-ink hover:bg-[#F4F4F4]",
-          !undoEnabled && "text-[#A3A3A3]",
+          "size-8 rounded-[8px] border-0 bg-transparent text-[#525252] hover:bg-black/[0.04] hover:text-[#0A0A0A]",
+          !undoEnabled && "text-[#A3A3A3] hover:bg-transparent",
         )}
         onClick={() => undo()}
       >
-        <span className="text-xs font-medium">↶</span>
+        <span className="text-[13px] font-medium leading-none">↶</span>
       </IconButton>
       <IconButton
         label="Redo"
         size="desktop"
         disabled={!redoEnabled}
         className={cn(
-          "rounded-md border-0 bg-transparent text-ink hover:bg-[#F4F4F4]",
-          !redoEnabled && "text-[#A3A3A3]",
+          "size-8 rounded-[8px] border-0 bg-transparent text-[#525252] hover:bg-black/[0.04] hover:text-[#0A0A0A]",
+          !redoEnabled && "text-[#A3A3A3] hover:bg-transparent",
         )}
         onClick={() => redo()}
       >
-        <span className="text-xs font-medium">↷</span>
+        <span className="text-[13px] font-medium leading-none">↷</span>
       </IconButton>
-      <span className="text-xs leading-4 text-ink-3">{statusCopy(status)}</span>
+      <span className="px-1 text-[12px] tabular-nums leading-4 text-[#737373]">
+        {statusCopy(status)}
+      </span>
       {status === "error" ? (
-        <Button
-          variant="ghost"
-          size="sm"
+        <button
+          type="button"
+          className={ghostControl}
           onClick={() => void persistRef.current?.flush()}
         >
           Retry
-        </Button>
+        </button>
       ) : null}
       <div ref={addTriggerRef} data-editor-add="">
         {addMenu}
       </div>
-      <Button
-        variant="secondary"
-        size="sm"
+      <Link
         href={`/sites/${siteId}/preview/${pageId}?layout=${layout}`}
+        className={ghostControl}
       >
         Preview
-      </Button>
+      </Link>
     </div>
   );
 
@@ -1216,14 +1216,9 @@ export function EditorDesktop({
       <div className="relative hidden min-h-0 min-w-0 flex-1 flex-col min-[900px]:flex">
       <div
         ref={desktopStageRef}
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4 pb-36"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F6F6F5] px-8 py-6 pb-36"
         data-editor-canvas-scroll=""
       >
-        {!selected ? (
-          <p className="pointer-events-none mb-3 text-center text-[12.5px] leading-[18px] text-[#666666]">
-            Click any text or image to edit
-          </p>
-        ) : null}
         <EditorStage
           doc={doc}
           pageId={pageId}
@@ -1334,7 +1329,7 @@ export function EditorDesktop({
         ) : null}
       </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6">
-          <div className="pointer-events-auto w-full max-w-[600px]">
+          <div className="pointer-events-auto w-full max-w-[580px]">
             <AskEditorShell
               variant="desktop"
               siteId={siteId}

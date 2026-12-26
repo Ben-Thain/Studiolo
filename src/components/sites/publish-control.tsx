@@ -426,6 +426,11 @@ export function PublishControl({
               variant={triggerVariant}
               size={size}
               chevron
+              className={
+                tone === "primary" && size === "sm"
+                  ? "h-8 rounded-[8px] px-3.5 text-[13px] font-medium hover:bg-[#262626]"
+                  : undefined
+              }
               onClick={() => {
                 setLiveFlash(false);
                 setOpen((value) => !value);
