@@ -7,9 +7,8 @@ import { LocalDate } from "@/components/home/local-date";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { submissionMetaLine } from "@/lib/forms/submission-meta";
-import { siteClientEnquiryPath, siteClientFormPath } from "@/lib/sites/client-routes";
+import { siteClientEnquiryPath } from "@/lib/sites/client-routes";
 import { SUBMISSIONS_COPY } from "@/lib/sites/copy";
-import { cn } from "@/lib/utils";
 
 export type SubmissionListRow = {
   id: string;
@@ -193,22 +192,6 @@ export function SubmissionsList({
           </Button>
         </div>
       ) : null}
-
-      <div
-        className={cn(
-          "mt-6 flex min-h-11 items-center border-t border-line pt-3 min-[900px]:hidden",
-          rows.length === 0 && "mt-0 border-t-0 pt-0",
-        )}
-      >
-        <Button
-          variant="secondary"
-          size="touch"
-          className="w-full"
-          href={siteClientFormPath(siteId)}
-        >
-          {SUBMISSIONS_COPY.formSettings}
-        </Button>
-      </div>
     </>
   );
 }

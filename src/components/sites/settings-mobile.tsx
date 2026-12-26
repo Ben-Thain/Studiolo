@@ -52,7 +52,14 @@ function DrillRow({
   ) : null;
   const inner = (
     <>
-      <span className={destructive ? "" : "font-normal"}>{label}</span>
+      <span
+        className={cn(
+          "shrink-0 whitespace-nowrap",
+          destructive ? "" : "font-normal",
+        )}
+      >
+        {label}
+      </span>
       <span className="flex min-w-0 items-center gap-2 text-[15px] text-ink-3">
         {value ? <span className="truncate">{value}</span> : null}
         {chevron}
