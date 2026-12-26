@@ -210,7 +210,7 @@ export function SubmissionDetail({
 
   const mobileStickyActions = (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg px-6 py-4 min-[900px]:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-bg px-6 py-4 min-[900px]:hidden">
         <div className="mx-auto flex max-w-[880px] flex-col gap-2">
           <Button
             type="button"
@@ -316,7 +316,7 @@ export function SubmissionDetail({
           </p>
         ) : null}
 
-        <div className="my-6 border-t border-line min-[900px]:my-8" />
+        <div className="my-6 border-t border-black/[0.06] min-[900px]:my-8" />
 
         <section aria-labelledby="submission-message">
           <h2 id="submission-message" className="sr-only">
@@ -327,7 +327,7 @@ export function SubmissionDetail({
           </p>
         </section>
 
-        <div className="my-8 border-t border-line" />
+        <div className="my-8 border-t border-black/[0.06]" />
 
         {submission.answers.length > 0 ? (
           <section aria-labelledby="submission-answers">
@@ -349,7 +349,7 @@ export function SubmissionDetail({
                 </div>
               ))}
             </dl>
-            <div className="my-8 border-t border-line" />
+            <div className="my-8 border-t border-black/[0.06]" />
           </section>
         ) : null}
 

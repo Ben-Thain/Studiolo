@@ -25,6 +25,12 @@ import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
 import type { AskComposerFieldHandle } from "./ask/ask-composer-field";
+import {
+  askReticleElementId,
+  resolveAskScopeId,
+  shouldClearChipDismissal,
+  shouldKeepAskDockExpanded,
+} from "@/lib/editor/ask-selection";
 import { mentionLabelById } from "@/lib/ask/mention-label";
 import { EditorStage } from "./editor-stage";
 import {
@@ -288,7 +294,7 @@ export function EditorDesktop({
 
   const { toolbarLeftHost, toolbarRightHost, layersHost, mobileSaveHost } =
     useEditorShellSlots();
-  const [layersOpen, setLayersOpen] = useState(false);
+  const [layersPanelOpen, setLayersPanelOpen] = useState(false);
   const [layersSheet, setLayersSheet] = useState(false);
   const [addSheet, setAddSheet] = useState(false);
   const [fontSheet, setFontSheet] = useState(false);
@@ -328,17 +334,30 @@ export function EditorDesktop({
     setRedoEnabled(canRedo(historyRef.current));
   }, []);
 
-  const askScopeId =
-    selectedId && chipDismissedFor === selectedId ? null : selectedId;
+  const askScopeId = resolveAskScopeId(selectedId, chipDismissedFor);
 
   const askScopeElement = askScopeId
     ? doc.elements.find((item) => item.id === askScopeId)
     : null;
 
+  const selectCanvasElement = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setChipDismissedFor((dismissed) =>
+      shouldClearChipDismissal(id, dismissed) ? null : dismissed,
+    );
+  }, []);
+
+  const reticleElementId = askReticleElementId(askScopeId, {
+    shiftMentionMode: !phone && shiftHeld,
+    askBusy: askActivity,
+    highlightActive: false,
+  });
+
   const handTarget = useMemo((): import("./ask/ask-hand").AskHandTarget => {
-    const id = askScopeId ?? selectedId;
-    if (!id || typeof document === "undefined") return null;
-    const node = document.querySelector(`[data-element-id="${id}"]`);
+    if (!reticleElementId || typeof document === "undefined") return null;
+    const node = document.querySelector(
+      `[data-element-id="${reticleElementId}"]`,
+    );
     if (!node) return null;
     const rect = node.getBoundingClientRect();
     return {
@@ -347,7 +366,13 @@ export function EditorDesktop({
       width: rect.width,
       height: rect.height,
     };
-  }, [askScopeId, selectedId, doc]);
+  }, [reticleElementId, doc]);
+
+  const askDockPinExpanded = shouldKeepAskDockExpanded({
+    selectedId,
+    shiftMentionHintActive: shiftHeld,
+    showSelectionChip: Boolean(askScopeElement),
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -865,17 +890,17 @@ export function EditorDesktop({
   );
 
   const pageToolbar = (
-    <div className="flex items-center gap-2">
+    <div className="inline-flex max-w-full items-center rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
       <Menu
         align="start"
         trigger={
           <button
             type="button"
             data-page-picker=""
-            className={ghostControl}
+            className="inline-flex h-8 max-w-[min(100%,180px)] items-center gap-1 rounded-full px-3 text-[13px] font-medium text-[#0A0A0A] hover:bg-black/[0.04]"
           >
-            {page?.title}
-            <Icon name="chevron-down" size={16} />
+            <span className="truncate">{page?.title}</span>
+            <Icon name="chevron-down" size={14} className="shrink-0 text-[#737373]" />
           </button>
         }
         items={doc.pages
@@ -896,6 +921,7 @@ export function EditorDesktop({
             },
           }))}
       />
+      <div className="mx-0.5 h-5 w-px shrink-0 bg-black/[0.06]" aria-hidden />
       <Segmented
         bare
         compact
@@ -911,24 +937,9 @@ export function EditorDesktop({
     </div>
   );
 
-  const layers = (
+  const layersTree = (
     <div>
-      <button
-        type="button"
-        className="flex h-[34px] w-full items-center justify-between rounded-lg px-2 text-sm text-ink hover:bg-[#F4F4F4] focus-visible:bg-[#F4F4F4]"
-        aria-expanded={layersOpen}
-        aria-controls="editor-layers-tree"
-        onClick={() => setLayersOpen((open) => !open)}
-      >
-        <span>Layers</span>
-        <Icon
-          name={layersOpen ? "chevron-down" : "chevron-right"}
-          size={16}
-          className="text-ink-3"
-        />
-      </button>
-      {layersOpen ? (
-        <ul id="editor-layers-tree" aria-label="Layers" className="pb-2">
+      <ul id="editor-layers-tree" aria-label="Layers" className="max-h-[min(60vh,480px)] overflow-y-auto py-1">
           {orderedSectionsForPage(doc, pageId).map((section) => (
             <li key={section.id}>
               <div
@@ -988,7 +999,7 @@ export function EditorDesktop({
                           "flex h-8 w-full items-center gap-2 rounded-control py-0 pr-2 pl-6 text-left text-sm text-ink",
                           element.id === selectedId && "bg-fill-selected",
                         )}
-                        onClick={() => setSelectedId(element.id)}
+                        onClick={() => selectCanvasElement(element.id)}
                         onDoubleClick={() => setRenameId(element.id)}
                       >
                         <Icon
@@ -1026,7 +1037,6 @@ export function EditorDesktop({
             </li>
           ))}
         </ul>
-      ) : null}
     </div>
   );
 
@@ -1069,12 +1079,28 @@ export function EditorDesktop({
           Retry
         </button>
       ) : null}
-      <div ref={addTriggerRef} data-editor-add="">
+      <div ref={addTriggerRef} data-editor-add="" className="shrink-0">
         {addMenu}
       </div>
       <button
         type="button"
-        className={ghostControl}
+        className={cn(
+          "inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors",
+          layersPanelOpen
+            ? "bg-[#FFFFFF] text-[#0A0A0A] shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+            : "bg-[#F3F3F5] text-[#525252] hover:text-[#0A0A0A]",
+        )}
+        aria-expanded={layersPanelOpen}
+        aria-controls="editor-layers-floating"
+        onClick={() => setLayersPanelOpen((open) => !open)}
+      >
+        Layers
+      </button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="hidden rounded-full bg-[#F3F3F5] px-3 text-[13px] font-medium text-[#525252] hover:bg-[#EFEFF1] hover:text-[#0A0A0A] min-[900px]:inline-flex"
         onClick={() => {
           void (async () => {
             await persistRef.current?.flush();
@@ -1085,7 +1111,7 @@ export function EditorDesktop({
         }}
       >
         Preview
-      </button>
+      </Button>
     </div>
   );
 
@@ -1145,6 +1171,7 @@ export function EditorDesktop({
               onCompareCanvas={setAskCompareCanvas}
               onAskActivityChange={setAskActivity}
               onComposerMentionHover={setComposerMentionHoverId}
+              pinAskDockExpanded={askDockPinExpanded}
             />
           </div>
         ) : (
@@ -1159,7 +1186,7 @@ export function EditorDesktop({
             selectedId={selectedId}
             editingId={editingId}
             focusedId={focusedId}
-            onSelect={setSelectedId}
+            onSelect={selectCanvasElement}
             onFocus={setFocusedId}
             onEdit={setEditingId}
             onCommitText={(elementId, text) => {
@@ -1401,6 +1428,28 @@ export function EditorDesktop({
         )}
         data-editor-canvas-scroll=""
       >
+        {layersPanelOpen ? (
+          <div
+            id="editor-layers-floating"
+            className="pointer-events-none absolute left-6 top-5 z-30 w-[248px]"
+          >
+            <div className="pointer-events-auto studio-popover-enter overflow-hidden rounded-[14px] border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_28px_rgba(0,0,0,0.08)]">
+              <div className="flex items-center justify-between border-b border-black/[0.06] px-3 py-2">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
+                  Layers
+                </span>
+                <button
+                  type="button"
+                  className="rounded-full px-2 py-0.5 text-[12px] text-[#525252] hover:bg-black/[0.04]"
+                  onClick={() => setLayersPanelOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+              {layersTree}
+            </div>
+          </div>
+        ) : null}
         <div
           key={askCompareCanvas.comparing ? "compare" : "live"}
           data-compare-active={askCompareCanvas.comparing ? "" : undefined}
@@ -1417,7 +1466,7 @@ export function EditorDesktop({
           focusedId={focusedId}
           showCompareOriginalPill={askCompareCanvas.comparing}
           onDragActiveChange={setCanvasDragActive}
-          onSelect={setSelectedId}
+          onSelect={selectCanvasElement}
           onFocus={setFocusedId}
           onEdit={setEditingId}
           onCommitText={(elementId, text) => {
@@ -1533,7 +1582,7 @@ export function EditorDesktop({
           />
         ) : null}
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6 pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="pointer-events-auto w-full max-w-[580px]">
+          <div className="pointer-events-auto w-full max-w-[520px]">
             <AskEditorShell
               getDoc={() => docRef.current}
               variant="desktop"
@@ -1542,7 +1591,7 @@ export function EditorDesktop({
               view={layout}
               doc={doc}
               selection={askScopeId}
-              showSelectionChip={Boolean(askScopeElement) && !selected}
+              showSelectionChip={Boolean(askScopeElement)}
               selectionLabel={askScopeElement?.name}
               onClearSelection={() => {
                 if (selectedId) setChipDismissedFor(selectedId);
@@ -1560,6 +1609,7 @@ export function EditorDesktop({
               onCompareCanvas={setAskCompareCanvas}
               onAskActivityChange={setAskActivity}
               onComposerMentionHover={setComposerMentionHoverId}
+              pinAskDockExpanded={askDockPinExpanded}
             />
           </div>
         </div>
@@ -1581,7 +1631,9 @@ export function EditorDesktop({
       {toolbarRightHost && !phone
         ? createPortal(toolbarRight, toolbarRightHost)
         : null}
-      {layersHost && !phone ? createPortal(layers, layersHost) : null}
+      {layersHost && !phone
+        ? createPortal(<span className="sr-only" aria-hidden />, layersHost)
+        : null}
       </div>
       <Dialog
         open={reAuthOpen}

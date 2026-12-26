@@ -248,23 +248,12 @@ function SiteShellLayout({
             header={<SidebarBrandHeader />}
             extra={
               area === "editor" ? (
-                <div
+                <span
                   ref={(node) => slots.bindLayersRef(node)}
                   data-layers-slot=""
-                  className="mt-4 border-t border-line pt-3"
-                >
-                  <div
-                    data-layers-fallback=""
-                    className="flex h-[34px] items-center justify-between px-2 text-[13px] leading-4 text-ink-2"
-                  >
-                    <span>Layers</span>
-                    <Icon
-                      name="chevron-right"
-                      size={14}
-                      className="text-ink-3"
-                    />
-                  </div>
-                </div>
+                  className="sr-only"
+                  aria-hidden
+                />
               ) : null
             }
           >
@@ -413,7 +402,9 @@ function SiteShellLayout({
                 "min-w-0 flex-1",
                 area === "editor"
                   ? "flex min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0"
-                  : "",
+                  : pathname.match(/\/clients\/[^/]+/)
+                    ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                    : "",
               )}
             >
               {children}

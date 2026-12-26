@@ -13,7 +13,6 @@ import { RowAction, RowActionLink } from "@/components/ui/row-action";
 import { useToast } from "@/components/ui/toast";
 import { extrasLine, openedLine } from "@/lib/client-links/copy-lines";
 import { formatLastEdited } from "@/lib/dates";
-import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import {
   siteClientFormPath,
   siteClientRoomPath,
@@ -164,12 +163,13 @@ function MobileClientsFooter({
   const router = useRouter();
   return (
     <>
-      <div className="mt-6 flex flex-col gap-2 border-t border-line pt-4">
+      <div className="mt-6 flex flex-col gap-2 border-t border-black/[0.06] pt-4">
         <Button
           variant="secondary"
           size="touch"
           className="w-full"
           href={siteClientFormPath(siteId)}
+          icon={<Icon name="gear" size={16} aria-hidden />}
         >
           {SUBMISSIONS_COPY.formSettings}
         </Button>
@@ -232,7 +232,7 @@ function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   return (
     <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
       <thead>
-        <tr className="h-10 border-b border-line text-left text-xs leading-4 text-ink-3">
+        <tr className="h-10 border-b border-black/[0.06] text-left text-xs leading-4 text-ink-3">
           <th className="font-normal">{ROOM_COPY.columnClient}</th>
           <th className="w-[232px] font-normal">{CLIENT_COPY.columnOpened}</th>
           <th className="font-normal">{ROOM_COPY.columnStage}</th>
@@ -258,9 +258,8 @@ function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
 function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   return (
-    <ul className="divide-y divide-line min-[900px]:hidden">
+    <ul className="divide-y divide-black/[0.06] min-[900px]:hidden">
       {rooms.map((room) => {
-        const pill = roomStatusPill(room.stage, room.active);
         const preview = room.last_email_reply_at
           ? `${ROOM_COPY.repliedViaEmail} ${formatLastEdited(new Date(room.last_email_reply_at))}`
           : extrasLine(room, today);
@@ -285,8 +284,8 @@ function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
                   </span>
                 ) : null}
               </span>
-              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[13px] text-ink-2">
-                <span className={cn("size-2 rounded-full", pill.dotClass)} />
+              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ink-2">
+                <StageChip stage={room.stage} active={room.active} />
                 <Icon name="chevron-right" size={16} className="text-ink-3" />
               </span>
             </Link>
@@ -310,8 +309,6 @@ function RoomRow({
   onRefresh: () => void;
   toast: ReturnType<typeof useToast>["toast"];
 }) {
-  const pill = roomStatusPill(room.stage, room.active);
-
   async function toggleActive() {
     const result = await setClientLinkActive(siteId, room.id, !room.active);
     if (!result.ok) {
@@ -326,7 +323,7 @@ function RoomRow({
   }
 
   return (
-    <tr className="border-b border-line text-sm leading-5 text-ink">
+    <tr className="border-b border-black/[0.06] text-sm leading-5 text-ink">
       <td className="py-3 pr-4 align-top">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -359,13 +356,7 @@ function RoomRow({
         {openedLine(room.opens_count, room.last_opened_at)}
       </td>
       <td className="py-3">
-        <span className="inline-flex items-center gap-2 text-[13px] text-ink-2">
-          <span
-            className={cn("size-2 rounded-full", pill.dotClass)}
-            aria-hidden
-          />
-          {pill.label}
-        </span>
+        <StageChip stage={room.stage} active={room.active} />
       </td>
       <td className="py-3 text-right align-top">
         <Menu
@@ -391,6 +382,31 @@ function RoomRow({
   );
 }
 
+function StageChip({
+  stage,
+  active,
+}: {
+  stage: ClientRoomStage;
+  active: boolean;
+}) {
+  const label =
+    stage === "pitch"
+      ? ROOM_COPY.stagePitch
+      : stage === "active"
+        ? ROOM_COPY.stageActive
+        : ROOM_COPY.stageDone;
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
+        active ? "bg-[#111111] text-white" : "bg-[#F3F3F5] text-ink-3",
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 export function ClientsHubHeaderActions({
   siteId,
   siteName,
@@ -408,8 +424,9 @@ export function ClientsHubHeaderActions({
         <RowActionLink
           href={siteClientFormPath(siteId)}
           variant="secondary"
-          className="text-[13.5px]"
+          className="gap-1.5 text-[13.5px]"
         >
+          <Icon name="gear" size={14} aria-hidden />
           {SUBMISSIONS_COPY.formSettings}
         </RowActionLink>
         <Button

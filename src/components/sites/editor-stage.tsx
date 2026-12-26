@@ -32,6 +32,7 @@ import { Icon } from "@/components/ui/icons";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { lineHeightForSizeStep } from "@/lib/editor/typography";
 import type { EditorDoc, EditorElement } from "@/editor/types";
+import { shouldFocusCanvasItemOnPointerDown } from "@/lib/editor/ask-selection";
 import { cn } from "@/lib/utils";
 
 const MOBILE_WIDTH = 393;
@@ -717,7 +718,7 @@ export function EditorStage({
           data-editor-canvas=""
           tabIndex={-1}
           className={cn(
-            "studio-stage-frame relative rounded-[12px] bg-[#FFFFFF]",
+            "studio-stage-frame relative rounded-[16px] bg-[#FFFFFF]",
             layout === "mobile" ? "w-[393px]" : "origin-top-left",
           )}
           style={
@@ -787,7 +788,15 @@ export function EditorStage({
                     navTitles={navTitles}
                     onSelect={() => {
                       onSelect(element.id);
-                      onFocus(element.id);
+                      if (
+                        shouldFocusCanvasItemOnPointerDown(
+                          typeof document !== "undefined"
+                            ? document.activeElement
+                            : null,
+                        )
+                      ) {
+                        onFocus(element.id);
+                      }
                     }}
                     onEdit={() => onEdit(element.id)}
                     onCommitText={(text) => onCommitText(element.id, text)}
@@ -1082,8 +1091,8 @@ function CanvasItem({
       tabIndex={focused ? 0 : -1}
       className={cn(
         "relative min-w-0 outline-none transition-[transform,box-shadow] duration-150",
-        selected && "outline outline-1 outline-ink",
-        focused && "ring-1 ring-brand",
+        selected && "outline outline-[1.5px] outline-[#0A84FF]",
+        focused && !selected && "ring-1 ring-[#0A84FF]/35",
         dragging &&
           "z-20 scale-[1.015] shadow-[0_8px_24px_rgba(10,10,10,0.10),0_2px_6px_rgba(10,10,10,0.06)]",
         shiftMentionMode &&

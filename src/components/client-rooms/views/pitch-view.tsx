@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ROOM_COPY } from "@/lib/sites/copy";
 import type { ClientRoomLinkRow } from "@/lib/client-rooms/types";
+import { cn } from "@/lib/utils";
+
+const PRIMARY_PILL =
+  "inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-5 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:opacity-95";
+const SECONDARY_PILL =
+  "inline-flex h-10 items-center justify-center rounded-full bg-[#F3F3F5] px-5 text-[15px] font-medium text-[#111111] hover:bg-[#EFEFF1]";
 
 export function PitchView({
   link,
@@ -33,57 +38,95 @@ export function PitchView({
     window.location.reload();
   }
 
+  const hasIncluded = Boolean(link.proposal_summary?.trim());
+  const hasFee = Boolean(link.price_text?.trim());
+  const hasReference = Boolean(link.reference_notes?.trim());
+
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-3">
-          {ROOM_COPY.stagePitch}
-        </p>
-        <h1 className="mt-1 text-2xl font-medium leading-8">
+    <div className="space-y-8">
+      <header className="space-y-3">
+        <h1 className="text-[28px] font-semibold leading-8 tracking-[-0.02em] text-[#111111]">
           {link.project_label ?? link.name}
         </h1>
       </header>
-      {link.proposal_summary ? (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium">{ROOM_COPY.proposalSummary}</h2>
-          <p className="whitespace-pre-wrap text-sm leading-6 text-ink-2">
-            {link.proposal_summary}
+
+      {hasIncluded || hasFee ? (
+        <section className="overflow-hidden rounded-[14px] border border-black/[0.06] bg-white">
+          {hasIncluded ? (
+            <div className={cn("px-5 py-5", hasFee && "border-b border-black/[0.06]")}>
+              <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
+                What&apos;s included
+              </h2>
+              <p className="mt-2 whitespace-pre-wrap text-[15px] leading-6 text-[#525252]">
+                {link.proposal_summary}
+              </p>
+            </div>
+          ) : null}
+          {hasFee ? (
+            <div className="px-5 py-5">
+              <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
+                Fee
+              </h2>
+              <p className="mt-2 text-xl font-medium tabular-nums text-[#111111]">
+                {link.price_text}
+              </p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {hasReference ? (
+        <section className="space-y-2">
+          <h2 className="text-[11px] font-medium uppercase tracking-wide text-[#737373]">
+            {ROOM_COPY.referenceNotes}
+          </h2>
+          <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#525252]">
+            {link.reference_notes}
           </p>
-        </div>
+        </section>
       ) : null}
-      {link.price_text ? (
-        <p className="text-lg font-medium tabular-nums">{link.price_text}</p>
-      ) : null}
-      <div className="flex flex-col gap-2 text-sm">
-        {link.stripe_url ? (
-          <a href={link.stripe_url} className="underline" target="_blank" rel="noreferrer">
-            {ROOM_COPY.paymentLink}
-          </a>
-        ) : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {link.accepted_at ? (
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-[#111111]">
+              {ROOM_COPY.proposalAccepted}
+            </p>
+            <p className="text-sm text-[#737373]">
+              {ROOM_COPY.proposalAcceptedThanks}
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={PRIMARY_PILL}
+            disabled={busy}
+            onClick={() => void accept()}
+          >
+            {busy ? "…" : ROOM_COPY.accept}
+          </button>
+        )}
         {link.booking_url ? (
-          <a href={link.booking_url} className="underline" target="_blank" rel="noreferrer">
-            {ROOM_COPY.booking}
+          <a href={link.booking_url} className={SECONDARY_PILL} target="_blank" rel="noreferrer">
+            Book a call
           </a>
         ) : null}
-        {link.phone ? (
-          <a href={link.phone}>{ROOM_COPY.phone}</a>
+        {link.stripe_url ? (
+          <a href={link.stripe_url} className={SECONDARY_PILL} target="_blank" rel="noreferrer">
+            Pay deposit
+          </a>
         ) : null}
-        {link.whatsapp ? (
-          <a href={link.whatsapp} target="_blank" rel="noreferrer">
-            {ROOM_COPY.whatsapp}
+        {link.phone || link.whatsapp ? (
+          <a
+            href={link.whatsapp ?? link.phone ?? "#"}
+            className={SECONDARY_PILL}
+            target={link.whatsapp ? "_blank" : undefined}
+            rel={link.whatsapp ? "noreferrer" : undefined}
+          >
+            Call or WhatsApp
           </a>
         ) : null}
       </div>
-      {link.accepted_at ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">{ROOM_COPY.proposalAccepted}</p>
-          <p className="text-sm text-ink-3">{ROOM_COPY.proposalAcceptedThanks}</p>
-        </div>
-      ) : (
-        <Button type="button" loading={busy} onClick={() => void accept()}>
-          {ROOM_COPY.accept}
-        </Button>
-      )}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </div>
   );

@@ -10,15 +10,15 @@ export function roomStatusPill(
   active: boolean,
 ): RoomStatusPill {
   if (!active) {
-    return { label: "Off", dotClass: "bg-ink-3" };
+    return { label: "Off", dotClass: "bg-[#C7C7CC]" };
   }
   switch (stage) {
     case "pitch":
-      return { label: "Pitch", dotClass: "bg-amber-500" };
+      return { label: "Pitch", dotClass: "bg-[#111111]" };
     case "active":
-      return { label: "Active", dotClass: "bg-emerald-500" };
+      return { label: "Active", dotClass: "bg-[#111111]" };
     case "done":
-      return { label: "Done", dotClass: "bg-ink-2" };
+      return { label: "Done", dotClass: "bg-[#111111]" };
     default:
       return { label: stage, dotClass: "bg-ink-3" };
   }

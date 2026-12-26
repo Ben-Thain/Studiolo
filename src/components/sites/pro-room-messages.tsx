@@ -26,6 +26,7 @@ export function ProRoomMessages({
   replyCode,
   messages: initial,
   emailConfigured,
+  embedded = false,
 }: {
   siteId: string;
   linkId: string;
@@ -35,6 +36,7 @@ export function ProRoomMessages({
   replyCode: string;
   messages: ClientRoomMessageRow[];
   emailConfigured: boolean;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -90,7 +92,12 @@ export function ProRoomMessages({
   }
 
   return (
-    <section className="space-y-4 min-[1100px]:sticky min-[1100px]:top-24">
+    <section
+      className={cn(
+        "space-y-4",
+        !embedded && "min-[1100px]:sticky min-[1100px]:top-24",
+      )}
+    >
       <div>
         <h2 className="text-sm font-medium leading-5 text-ink">
           {ROOM_COPY.messagesTitle}
@@ -149,7 +156,7 @@ export function ProRoomMessages({
         ))}
       </ul>
 
-      <div className="space-y-2 border-t border-line pt-4">
+      <div className="space-y-2 border-t border-black/[0.06] pt-4">
         {!clientEmail && !emailDraft.trim() ? (
           <label className="block text-xs text-ink-2">
             {ROOM_COPY.clientEmailLabel}
@@ -176,7 +183,7 @@ export function ProRoomMessages({
           placeholder={ROOM_COPY.proComposerPlaceholder(
             emailDraft || clientEmail || "your client",
           )}
-          className="w-full rounded-control border border-line px-3 py-2 text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 py-2 text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20"
         />
         <p className="text-xs text-ink-3">{ROOM_COPY.proComposerHint}</p>
         {!emailConfigured ? (

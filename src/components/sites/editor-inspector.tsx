@@ -105,7 +105,7 @@ export function EditorInspector({
   return (
     <aside
       key={element.id}
-      className="studio-popover-enter hidden w-[288px] shrink-0 flex-col border-l border-line bg-bg motion-reduce:transition-none transition-[width] min-[900px]:flex"
+      className="studio-popover-enter hidden w-[272px] shrink-0 flex-col border-l border-black/[0.06] bg-[#FFFFFF] motion-reduce:transition-none transition-[width] min-[900px]:flex"
     >
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <>
@@ -148,7 +148,7 @@ export function EditorInspector({
               <label className="text-xs text-ink-3">
                 Font
                 <select
-                  className="mt-1 h-8 w-full rounded-control border border-line px-2 text-sm"
+                  className="mt-1 h-8 w-full rounded-control border-0 bg-[#F3F3F5] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] px-2 text-sm"
                   value={String(element.content.fontFamily ?? "Inter")}
                   onFocus={() =>
                     FONT_FAMILIES.forEach((family) => ensureFontFace(family))
@@ -170,7 +170,7 @@ export function EditorInspector({
               <label className="text-xs text-ink-3">
                 Size
                 <select
-                  className="mt-1 h-8 w-full rounded-control border border-line px-2 text-sm"
+                  className="mt-1 h-8 w-full rounded-control border-0 bg-[#F3F3F5] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] px-2 text-sm"
                   value={String(element.content.fontSize ?? 18)}
                   onChange={(event) =>
                     onRun({
@@ -214,7 +214,7 @@ export function EditorInspector({
             <label className="block text-xs text-ink-3">
               Button label
               <input
-                className="mt-1 h-8 w-full rounded-control border border-line px-2 text-sm"
+                className="mt-1 h-8 w-full rounded-control border-0 bg-[#F3F3F5] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] px-2 text-sm"
                 defaultValue={String(element.content.buttonLabel ?? "")}
                 onBlur={(event) =>
                   onRun({
@@ -228,11 +228,11 @@ export function EditorInspector({
           ) : null}
           {element.type === "text" || element.type === "image" ? (
             <>
-              <hr className="my-4 border-line" />
+              <hr className="my-4 border-black/[0.06]" />
               <label className="block text-xs text-ink-3">
                 Link
                 <input
-                  className="mt-1 h-8 w-full rounded-control border border-line px-2 text-sm"
+                  className="mt-1 h-8 w-full rounded-control border-0 bg-[#F3F3F5] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] px-2 text-sm"
                   placeholder="Add a link"
                   defaultValue={linkValue}
                   onBlur={(event) => {
@@ -286,7 +286,7 @@ export function EditorInspector({
           {element.type === "text" ||
           element.type === "image" ||
           element.type === "form" ? (
-            <div className="mt-6 border-t border-line pt-4">
+            <div className="mt-6 border-t border-black/[0.06] pt-4">
               <button
                 type="button"
                 className="flex w-full items-center justify-between text-sm font-medium text-ink"
@@ -444,7 +444,7 @@ function PositionFields({
             <input
               aria-label={field}
               inputMode="numeric"
-              className="mt-1 h-8 w-full rounded-control border border-line px-1.5 text-xs text-ink"
+              className="mt-1 h-8 w-full rounded-control border-0 bg-[#F3F3F5] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] px-1.5 text-xs text-ink"
               value={draft[field]}
               onChange={(event) =>
                 setDraft((current) => ({

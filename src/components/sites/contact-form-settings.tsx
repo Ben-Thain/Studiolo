@@ -144,7 +144,7 @@ export function ContactFormSettings({
 
       {questions.length === 0 ? (
         <>
-          <div className="border-b border-line py-8 min-[900px]:max-w-[448px]">
+          <div className="border-b border-black/[0.06] py-8 min-[900px]:max-w-[448px]">
             <p className="text-base leading-6 font-medium text-ink">
               {FORM_COPY.emptyTitle}
             </p>
@@ -182,7 +182,7 @@ export function ContactFormSettings({
         </div>
       )}
 
-      <div className="mt-8 border-t border-line pt-4 min-[900px]:hidden">
+      <div className="mt-8 border-t border-black/[0.06] pt-4 min-[900px]:hidden">
         <button
           type="button"
           className="flex min-h-11 w-full items-center justify-between text-base leading-6 text-ink"
@@ -219,7 +219,7 @@ export function ContactFormSettings({
           {questions.map((question, index) => (
             <div
               key={question.id}
-              className={cn("py-8", index > 0 && "border-t border-line")}
+              className={cn("py-8", index > 0 && "border-t border-black/[0.06]")}
             >
               <div className="flex items-start justify-between gap-4">
                 <p className="text-sm leading-5 font-medium text-ink">
@@ -289,7 +289,7 @@ export function ContactFormSettings({
           </button>
         ) : null}
 
-        <div className="mt-6 border-t border-line pt-4">
+        <div className="mt-6 border-t border-black/[0.06] pt-4">
           <p className="text-xs leading-[18px] text-ink-3">
             {FORM_COPY.publishHint}
           </p>
@@ -314,7 +314,7 @@ function PreviewPanel({
       <p className="mt-1 text-xs leading-4 text-ink-3">
         {FORM_COPY.previewHint}
       </p>
-      <div className="mt-4 rounded-popover border border-line px-6 py-5">
+      <div className="mt-4 rounded-[12px] border border-black/[0.06] bg-white px-6 py-5">
         {children}
       </div>
     </div>
@@ -333,7 +333,7 @@ function AnswerTypeControl({
       <span className="text-xs leading-4 font-medium text-ink-2">
         {FORM_COPY.answerType}
       </span>
-      <div className="mt-2 grid grid-cols-2 overflow-hidden rounded-control border border-line">
+      <div className="mt-2 inline-flex w-full rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
         {(
           [
             ["short", FORM_COPY.short],
@@ -344,10 +344,10 @@ function AnswerTypeControl({
             key={kind}
             type="button"
             className={cn(
-              "h-8 text-[13px] font-medium",
+              "h-8 flex-1 rounded-full text-[13px] font-medium",
               value === kind
-                ? "bg-fill-selected text-ink"
-                : "bg-bg text-ink-2 hover:bg-fill-hover",
+                ? "bg-[#111111] text-white shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                : "text-[#525252] hover:text-[#0A0A0A]",
             )}
             onClick={() => onChange(kind)}
           >
