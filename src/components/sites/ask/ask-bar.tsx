@@ -4,10 +4,14 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   useCallback,
+  useMemo,
   useRef,
   useState,
+  type FocusEvent,
   type FormEvent,
 } from "react";
+import type { AskView } from "@/lib/ask/types";
+import { mentionLabelForElement } from "@/lib/ask/mention-label";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
 import { ASK_COPY } from "@/lib/ask/copy";
@@ -43,8 +47,24 @@ const LIGHT_SURFACE =
 const ICON_BTN =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-white text-[#525252] transition-colors hover:border-black/[0.14] hover:text-[#0A0A0A]";
 
+const DONE_ROW =
+  "h-7 inline-flex items-center leading-none text-[13px] font-medium tracking-[-0.01em]";
+
+const KINETIC_EASE = "ease-[cubic-bezier(0.2,0.9,0.2,1)]";
+
+function gridReveal(open: boolean, reducedMotion: boolean) {
+  return cn(
+    "grid transition-[grid-template-rows,opacity] duration-200",
+    KINETIC_EASE,
+    open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+    reducedMotion && "!transition-none",
+  );
+}
+
 export type AskBarProps = {
   variant?: "desktop" | "mobile";
+  pageId: string;
+  view: AskView;
   doc: EditorDoc;
   segments: ComposerSegment[];
   onSegmentsChange: (segments: ComposerSegment[]) => void;
@@ -127,6 +147,8 @@ function SendArrow({ active }: { active: boolean }) {
 
 export function AskBar({
   variant = "desktop",
+  pageId,
+  view,
   doc,
   segments,
   onSegmentsChange,
@@ -174,6 +196,9 @@ export function AskBar({
   const fileRef = useRef<HTMLInputElement>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  const [dockFocused, setDockFocused] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [mentionMenuOpen, setMentionMenuOpen] = useState(false);
 
   const busy = state === "sending" || state === "streaming";
   const showStop = state === "streaming" || state === "sending";
@@ -228,9 +253,16 @@ export function AskBar({
     state === "asking" ||
     Boolean(question);
 
+  const dockExpanded =
+    dockFocused ||
+    attachMenuOpen ||
+    mentionMenuOpen ||
+    libraryOpen;
+
   const compactResting =
     !isMobile &&
     state === "idle" &&
+    !dockExpanded &&
     !inputFocused &&
     isComposerEmpty(segments) &&
     attachments.length === 0 &&
@@ -245,24 +277,61 @@ export function AskBar({
         : "expanded";
 
   const showSuggestionShelf =
-    suggestionsEligible && inputFocused && shellMode === "expanded";
+    suggestionsEligible &&
+    shellMode === "expanded" &&
+    (inputFocused || dockFocused);
 
-  const morphTransition =
-    "transition-[max-width,border-radius,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]";
-  const innerMorph =
-    "transition-[transform,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
+  const morphTransition = cn(
+    "transition-[width,border-radius,box-shadow,padding] duration-250",
+    KINETIC_EASE,
+    reducedMotion && "!transition-none",
+  );
+  const stateEnter = cn(
+    !reducedMotion &&
+      "animate-[ask-dock-state-in_160ms_ease-out_both]",
+  );
 
   const composerPlaceholder =
     shellMode === "compact" ? ASK_COPY.placeholderCompact : placeholderFull;
 
   const shellSizeClass =
     shellMode === "compact"
-      ? "h-11 max-w-[400px] rounded-full px-4"
+      ? "flex h-11 w-[360px] max-w-full items-center rounded-full px-4"
       : shellMode === "working"
-        ? "h-11 max-w-[320px] rounded-full px-4"
+        ? "flex h-11 w-[320px] max-w-full items-center rounded-full px-4"
         : shellMode === "done"
-          ? "h-11 w-fit max-w-[min(100%,580px)] rounded-full px-4"
-          : "max-w-[580px] rounded-[20px] p-2";
+          ? "flex h-11 w-fit max-w-[min(100%,580px)] items-center rounded-full px-4"
+          : cn(
+              "flex max-w-full flex-col rounded-[20px] p-2",
+              isMobile ? "w-full" : "w-[540px]",
+            );
+
+  const mentionMenuItems = useMemo(() => {
+    const breakpoint = view;
+    const onPage = new Set(
+      doc.layouts
+        .filter((row) => row.breakpoint === breakpoint)
+        .map((row) => row.elementId),
+    );
+    return doc.elements
+      .filter(
+        (element) =>
+          (element.pageId === null || element.pageId === pageId) &&
+          onPage.has(element.id),
+      )
+      .map((element) => ({
+        id: element.id,
+        label: mentionLabelForElement(element, doc),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [doc, pageId, view]);
+
+  const handleDockBlurCapture = useCallback((event: FocusEvent<HTMLFormElement>) => {
+    const next = event.relatedTarget as Node | null;
+    if (!next || !event.currentTarget.contains(next)) {
+      setDockFocused(false);
+    }
+  }, []);
 
   const composerField = (
     <AskComposerField
@@ -270,31 +339,39 @@ export function AskBar({
       segments={segments}
       onChange={onSegmentsChange}
       placeholder={composerPlaceholder}
-      disabled={!available || disabled || (busy && shellMode === "working")}
+      disabled={!available || disabled || busy}
       onSubmit={() => canSend && onSend()}
       highlightMentionHint={shiftMentionHintActive}
       theme="light"
       compactTypography={shellMode === "compact"}
-      className={cn(shellMode === "compact" && "flex-1 min-w-0")}
-      onFocus={() => setInputFocused(true)}
+      className="min-w-0 flex-1"
+      onFocus={() => {
+        setInputFocused(true);
+        setDockFocused(true);
+      }}
       onBlur={() => setInputFocused(false)}
       onComposerMentionHover={onComposerMentionHover}
       doc={doc}
     />
   );
 
-  const sendButton = canSend ? (
+  const sendButton = (
     <button
       type="submit"
       aria-label={ASK_COPY.send}
+      aria-hidden={!canSend}
+      tabIndex={canSend ? 0 : -1}
       className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] transition-opacity duration-200 hover:opacity-90",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] transition-[transform,opacity] duration-150 ease-out active:scale-[0.92]",
+        canSend
+          ? "scale-100 translate-y-0 opacity-100 hover:opacity-90"
+          : "pointer-events-none scale-[0.8] translate-y-0.5 opacity-0",
         isMobile && "min-h-11 min-w-11",
       )}
     >
-      <SendArrow active />
+      <SendArrow active={canSend} />
     </button>
-  ) : null;
+  );
 
   return (
     <>
@@ -305,14 +382,21 @@ export function AskBar({
         )}
       >
         <form
+          data-ask-dock
           aria-label={ASK_COPY.landmark}
           onSubmit={onSubmit}
+          onPointerDownCapture={() => {
+            if (state === "idle") setDockFocused(true);
+          }}
+          onFocusCapture={() => setDockFocused(true)}
+          onBlurCapture={handleDockBlurCapture}
           className={cn(
             "relative w-full overflow-hidden font-[family-name:var(--font-inter)] text-[#0A0A0A]",
             LIGHT_SURFACE,
             morphTransition,
             shellSizeClass,
-            isMobile && "max-w-none rounded-[20px] p-2",
+            isMobile &&
+              "flex max-w-none w-full flex-col rounded-[20px] p-2",
           )}
         >
           {shellMode === "done" ? (
@@ -331,7 +415,10 @@ export function AskBar({
               }
             />
             <div
-              className={cn("flex w-fit max-w-full items-center gap-2", innerMorph)}
+              className={cn(
+                "flex h-full w-fit max-w-full items-center gap-2",
+                stateEnter,
+              )}
               role="status"
               onPointerEnter={() => onDoneCapsuleInteraction?.(true)}
               onPointerLeave={() => onDoneCapsuleInteraction?.(false)}
@@ -344,7 +431,12 @@ export function AskBar({
               }}
             >
               <AskDoneCheck reducedMotion={reducedMotion} />
-              <span className="whitespace-nowrap text-[13px] font-medium leading-[22px] tracking-[-0.01em] text-[#0A0A0A]">
+              <span
+                className={cn(
+                  DONE_ROW,
+                  "whitespace-nowrap text-[#0A0A0A]",
+                )}
+              >
                 {ASK_COPY.changedThings(lastDoneApplied)}
               </span>
               {canCompare && onCompareActive ? (
@@ -356,7 +448,8 @@ export function AskBar({
                   <button
                     type="button"
                     className={cn(
-                      "rounded-md px-2 py-1 text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A] transition-colors hover:bg-black/[0.05]",
+                      DONE_ROW,
+                      "rounded-md px-2 transition-colors hover:bg-black/[0.05] active:scale-[0.96]",
                       comparing && "bg-black/[0.05]",
                     )}
                     onPointerDown={(event) => {
@@ -379,7 +472,10 @@ export function AskBar({
                   />
                   <button
                     type="button"
-                    className="rounded-md px-2 py-1 text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A] transition-colors hover:bg-black/[0.05]"
+                    className={cn(
+                      DONE_ROW,
+                      "rounded-md px-2 transition-colors hover:bg-black/[0.05] active:scale-[0.96]",
+                    )}
                     onClick={onUndo}
                     onPointerEnter={() => onUndoHoverChange?.(true)}
                     onPointerLeave={() => onUndoHoverChange?.(false)}
@@ -398,7 +494,7 @@ export function AskBar({
                   />
                   <button
                     type="button"
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[#737373] hover:bg-black/[0.05] hover:text-[#0A0A0A]"
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[#737373] hover:bg-black/[0.05] hover:text-[#0A0A0A] active:scale-[0.96]"
                     aria-label={ASK_COPY.close}
                     onClick={onDismissDone}
                   >
@@ -409,7 +505,10 @@ export function AskBar({
             </div>
             </>
           ) : shellMode === "working" ? (
-            <div className={cn("flex items-center gap-2.5", innerMorph)} role="status">
+            <div
+              className={cn("flex w-full items-center gap-2.5", stateEnter)}
+              role="status"
+            >
               <StudioAperture working reducedMotion={reducedMotion} />
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium tracking-[-0.01em] text-[#0A0A0A]">
                 {statusLine ?? ASK_COPY.statusUpdating}
@@ -427,52 +526,61 @@ export function AskBar({
                 </button>
               ) : null}
             </div>
-          ) : shellMode === "compact" ? (
-            <div
-              className={cn(
-                "group flex h-11 translate-y-0 items-center gap-3",
-                innerMorph,
-              )}
-            >
-              <StudioAperture
-                active={inputFocused}
-                reducedMotion={reducedMotion}
-              />
-              {composerField}
-              <span className="ml-auto shrink-0 text-[12px] text-black/[0.32] tabular-nums">
-                ⌘K
-              </span>
-            </div>
           ) : (
-            <div className={cn("flex flex-col gap-2", innerMorph, "translate-y-0")}>
-              {showSuggestionShelf ? (
-                <div className="flex gap-1.5 overflow-x-auto border-b border-black/[0.06] pb-2">
-                  {ASK_COPY.suggestions.map((suggestion, index) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] bg-[#FAFAF9] px-2.5 py-1 text-[12px] font-normal text-[#404040] transition-colors hover:border-black/[0.12] hover:text-[#0A0A0A]",
-                        !reducedMotion && "studio-suggestion-enter",
-                      )}
-                      style={
-                        reducedMotion
-                          ? undefined
-                          : { animationDelay: `${index * 40}ms` }
-                      }
-                      onClick={() =>
-                        onSegmentsChange(
-                          applySuggestionText(segments, suggestion),
-                        )
-                      }
-                    >
-                      <SuggestionIntentIcon suggestion={suggestion} />
-                      {suggestion}
-                    </button>
-                  ))}
+            <>
+              <div
+                className={gridReveal(showSuggestionShelf, reducedMotion)}
+                aria-hidden={!showSuggestionShelf}
+              >
+                <div
+                  className={cn(
+                    "overflow-hidden",
+                    !showSuggestionShelf && "pointer-events-none",
+                  )}
+                >
+                  {showSuggestionShelf ? (
+                    <div className="flex gap-1.5 overflow-x-auto border-b border-black/[0.06] pb-2">
+                      {ASK_COPY.suggestions.map((suggestion, index) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          className={cn(
+                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.08] bg-[#FAFAF9] px-2.5 py-1 text-[12px] font-normal text-[#404040] transition-colors hover:border-black/[0.12] hover:text-[#0A0A0A] active:scale-[0.96]",
+                            !reducedMotion && "studio-suggestion-enter",
+                          )}
+                          style={
+                            reducedMotion
+                              ? undefined
+                              : { animationDelay: `${index * 40}ms` }
+                          }
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() =>
+                            onSegmentsChange(
+                              applySuggestionText(segments, suggestion),
+                            )
+                          }
+                        >
+                          <SuggestionIntentIcon suggestion={suggestion} />
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="h-0" aria-hidden />
+                  )}
                 </div>
-              ) : null}
-              {(showSelectionChip || attachments.length > 0) && (
+              </div>
+
+              <div
+                className={gridReveal(
+                  Boolean(
+                    (showSelectionChip || attachments.length > 0) &&
+                      shellMode === "expanded",
+                  ),
+                  reducedMotion,
+                )}
+              >
+                <div className="overflow-hidden">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {showSelectionChip ? (
                     <span className="inline-flex h-8 max-w-full items-center gap-1 rounded-md bg-[#F3F3F1] px-2 text-[13px] text-[#0A0A0A] ring-1 ring-black/[0.08]">
@@ -517,7 +625,8 @@ export function AskBar({
                     </span>
                   ))}
                 </div>
-              )}
+                </div>
+              </div>
 
               {question && state === "asking" ? (
                 <p className="text-[14px] leading-5 text-[#0A0A0A]">
@@ -541,93 +650,160 @@ export function AskBar({
                 </div>
               ) : null}
 
-              {composerField}
+              <div className="flex w-full min-w-0 flex-col">
+                <div className="flex w-full min-w-0 items-center gap-3">
+                  <StudioAperture
+                    active={inputFocused || dockFocused}
+                    reducedMotion={reducedMotion}
+                  />
+                  <div
+                    className={cn(
+                      "min-w-0 flex-1",
+                      shellMode === "expanded" && "px-2.5 pt-1.5 pb-1",
+                    )}
+                  >
+                    {composerField}
+                  </div>
+                  {shellMode === "compact" ? (
+                    <span className="ml-auto shrink-0 text-[12px] text-black/[0.32] tabular-nums">
+                      ⌘K
+                    </span>
+                  ) : null}
+                </div>
+
+                <div
+                  className={gridReveal(
+                    shellMode === "expanded",
+                    reducedMotion,
+                  )}
+                >
+                  <div className="overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <input
+                          ref={fileRef}
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          multiple
+                          onChange={(event) => {
+                            const files = event.target.files;
+                            if (files?.length) onAddFiles(files);
+                            event.target.value = "";
+                          }}
+                        />
+                        <Menu
+                          align="start"
+                          onOpenChange={setAttachMenuOpen}
+                          trigger={
+                            <button
+                              type="button"
+                              aria-label={ASK_COPY.addMenu}
+                              disabled={
+                                !canAddAttachments || !available || busy
+                              }
+                              onMouseDown={(event) => event.preventDefault()}
+                              className={cn(
+                                ICON_BTN,
+                                isMobile && "min-h-11 min-w-11",
+                              )}
+                            >
+                              <Icon name="plus" size={16} />
+                            </button>
+                          }
+                          items={[
+                            {
+                              id: "photos",
+                              label: ASK_COPY.attachPhotos,
+                              icon: <Icon name="image" size={16} />,
+                              onSelect: () => fileRef.current?.click(),
+                              disabled: !canAddAttachments,
+                            },
+                            {
+                              id: "library",
+                              label: ASK_COPY.attachLibrary,
+                              icon: <Icon name="layers" size={16} />,
+                              onSelect: () => setLibraryOpen(true),
+                              disabled: !canAddAttachments,
+                            },
+                          ]}
+                        />
+                        {!isMobile ? (
+                          <Menu
+                            align="start"
+                            onOpenChange={setMentionMenuOpen}
+                            trigger={
+                              <button
+                                type="button"
+                                aria-label="Insert an @mention from the page"
+                                title="Shift and click an element to mention on canvas"
+                                onMouseDown={(event) =>
+                                  event.preventDefault()
+                                }
+                                className={cn(
+                                  ICON_BTN,
+                                  shiftMentionHintActive &&
+                                    "border-black/[0.18] text-[#0A0A0A]",
+                                )}
+                              >
+                                <span className="text-[13px] font-medium leading-none">
+                                  @
+                                </span>
+                              </button>
+                            }
+                            items={
+                              mentionMenuItems.length > 0
+                                ? mentionMenuItems.map((row) => ({
+                                    id: row.id,
+                                    label: row.label,
+                                    onSelect: () => {
+                                      composerRef?.current?.insertMention(
+                                        row.id,
+                                        row.label,
+                                      );
+                                      composerRef?.current?.focus();
+                                    },
+                                  }))
+                                : [
+                                    {
+                                      id: "empty",
+                                      label: "No named elements on this page",
+                                      disabled: true,
+                                    },
+                                  ]
+                            }
+                          />
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {showToolbarUsage && state === "idle" ? (
+                          <span className="text-[12px] tabular-nums text-[#737373]">
+                            {ASK_COPY.usageLeft(left!)}
+                          </span>
+                        ) : null}
+                        {showStop ? (
+                          <button
+                            type="button"
+                            className="min-h-11 rounded-full bg-black/[0.06] px-4 text-[14px] text-[#0A0A0A] hover:bg-black/[0.11]"
+                            onClick={onStop}
+                          >
+                            {ASK_COPY.stop}
+                          </button>
+                        ) : (
+                          sendButton
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
               {error || partialMessage || attachmentError ? (
                 <p className="text-[13px] text-[#F87171]" role="alert">
                   {error ?? partialMessage ?? attachmentError}
                 </p>
               ) : null}
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    multiple
-                    onChange={(event) => {
-                      const files = event.target.files;
-                      if (files?.length) onAddFiles(files);
-                      event.target.value = "";
-                    }}
-                  />
-                  <Menu
-                    align="start"
-                    trigger={
-                      <button
-                        type="button"
-                        aria-label={ASK_COPY.addMenu}
-                        disabled={!canAddAttachments || !available || busy}
-                        className={cn(ICON_BTN, isMobile && "min-h-11 min-w-11")}
-                      >
-                        <Icon name="plus" size={16} />
-                      </button>
-                    }
-                    items={[
-                      {
-                        id: "photos",
-                        label: ASK_COPY.attachPhotos,
-                        icon: <Icon name="image" size={16} />,
-                        onSelect: () => fileRef.current?.click(),
-                        disabled: !canAddAttachments,
-                      },
-                      {
-                        id: "library",
-                        label: ASK_COPY.attachLibrary,
-                        icon: <Icon name="layers" size={16} />,
-                        onSelect: () => setLibraryOpen(true),
-                        disabled: !canAddAttachments,
-                      },
-                    ]}
-                  />
-                  {!isMobile ? (
-                    <button
-                      type="button"
-                      aria-label="Shift and click an element to mention"
-                      title="Shift and click an element to mention"
-                      className={cn(
-                        ICON_BTN,
-                        shiftMentionHintActive && "border-black/[0.18] text-[#0A0A0A]",
-                      )}
-                    >
-                      <span className="text-[13px] font-medium leading-none">
-                        @
-                      </span>
-                    </button>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {showToolbarUsage && state === "idle" ? (
-                    <span className="text-[12px] tabular-nums text-[#737373]">
-                      {ASK_COPY.usageLeft(left!)}
-                    </span>
-                  ) : null}
-                  {showStop ? (
-                    <button
-                      type="button"
-                      className="min-h-11 rounded-full bg-black/[0.06] px-4 text-[14px] text-[#0A0A0A] hover:bg-black/[0.11]"
-                      onClick={onStop}
-                    >
-                      {ASK_COPY.stop}
-                    </button>
-                  ) : (
-                    sendButton
-                  )}
-                </div>
-              </div>
-            </div>
+            </>
           )}
 
         </form>

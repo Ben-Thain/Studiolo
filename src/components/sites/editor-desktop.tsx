@@ -685,6 +685,11 @@ export function EditorDesktop({
         !target?.closest("button") &&
         (target?.closest("[data-editor-canvas]") || target === document.body);
       const meta = event.metaKey || event.ctrlKey;
+      if (meta && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        askComposerRef.current?.focus();
+        return;
+      }
       if (inField) {
         if (event.key === "Escape" && editingId) {
           event.preventDefault();

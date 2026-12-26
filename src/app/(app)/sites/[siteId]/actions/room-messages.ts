@@ -41,7 +41,7 @@ async function ownedRoom(siteId: string, linkId: string) {
   return { user, link, site, admin };
 }
 
-import { roomUrl } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
+import { roomUrl } from "@/lib/client-rooms/room-url";
 
 export async function listRoomMessages(
   siteId: string,

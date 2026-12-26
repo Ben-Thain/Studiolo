@@ -46,6 +46,7 @@ type MenuProps = {
   inline?: boolean;
   panelClassName?: string;
   boxedKbd?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 function isItem(entry: MenuEntry): entry is MenuItem {
@@ -68,8 +69,13 @@ export function Menu({
   inline = false,
   panelClassName,
   boxedKbd = false,
+  onOpenChange,
 }: MenuProps) {
   const [open, setOpen] = useState(defaultOpen);
+  const setOpenState = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
   const mounted = useClient();
   const skipFocus = useRef(defaultOpen);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -87,7 +93,7 @@ export function Menu({
     if (restore) {
       rootRef.current?.querySelector<HTMLElement>("button")?.focus();
     }
-    setOpen(false);
+    setOpenState(false);
   }
 
   function move(delta: number) {
@@ -115,7 +121,7 @@ export function Menu({
     );
     const index = itemsInPage.indexOf(triggerButton);
     const next = itemsInPage[index + (backward ? -1 : 1)];
-    setOpen(false);
+    setOpenState(false);
     next?.focus();
   }
 
@@ -235,11 +241,11 @@ export function Menu({
     onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
       trigger.props.onClick?.(event);
       if (open) {
-        setOpen(false);
+        setOpenState(false);
         return;
       }
       setActiveId(enabled[0]?.id ?? null);
-      setOpen(true);
+      setOpenState(true);
     },
   });
 
