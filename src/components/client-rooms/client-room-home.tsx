@@ -16,6 +16,7 @@ export function ClientRoomHome({
   todos,
   deliverables,
   files,
+  hasContentBelow = false,
 }: {
   slug: string;
   token: string;
@@ -23,11 +24,12 @@ export function ClientRoomHome({
   todos: ClientRoomTodoRow[];
   deliverables: ClientRoomDeliverableRow[];
   files: ClientRoomFileRow[];
+  hasContentBelow?: boolean;
 }) {
   const current = deliverables.find((d) => d.is_current) ?? null;
 
   return (
-    <ClientRoomShell slug={slug} link={link}>
+    <ClientRoomShell slug={slug} link={link} hasContentBelow={hasContentBelow}>
       {link.stage === "pitch" ? (
         <PitchView link={link} token={token} slug={slug} />
       ) : link.stage === "active" ? (

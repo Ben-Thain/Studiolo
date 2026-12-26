@@ -229,9 +229,10 @@ export async function renderClientLinkPage({
         todos={todos}
         deliverables={deliverables}
         files={files}
+        hasContentBelow={stage === "pitch"}
       />
     );
-  if (stage === "pitch") {
+    if (stage === "pitch") {
       return (
         <>
           {roomHome}
@@ -239,7 +240,7 @@ export async function renderClientLinkPage({
             snapshot={snapshot}
             pageId={page.id}
             basePath={clientBase}
-            creditHref={undefined}
+            creditHref={studioloCreditHref(live.slug)}
             services={link.show_prices ? services : undefined}
           />
         </>

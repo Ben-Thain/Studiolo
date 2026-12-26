@@ -79,7 +79,7 @@ export function ClientsHub({
           </h2>
         </div>
         {initialRows.length === 0 ? (
-          <EnquiriesEmpty siteId={siteId} />
+          <EnquiriesEmpty />
         ) : (
           <>
             <SubmissionsList
@@ -100,7 +100,7 @@ export function ClientsHub({
           lead={ROOM_COPY.sectionLead}
         />
         {rooms.length === 0 ? (
-          <RoomsEmpty siteLive={siteLive} onNew={() => setCreateOpen(true)} />
+          <RoomsEmpty />
         ) : (
           <>
             <RoomsTable siteId={siteId} rooms={rooms} />
@@ -140,7 +140,7 @@ function SectionHeader({
   );
 }
 
-function EnquiriesEmpty({ siteId }: { siteId: string }) {
+function EnquiriesEmpty() {
   return (
     <div className="flex max-w-[944px] flex-col items-start gap-3 py-6">
       <Icon name="inbox" size={24} className="text-ink-3" aria-hidden />
@@ -150,33 +150,17 @@ function EnquiriesEmpty({ siteId }: { siteId: string }) {
       <p className="text-sm leading-5 text-ink-3">
         {SUBMISSIONS_COPY.emptyLead}
       </p>
-      <RowActionLink
-        href={`/sites/${siteId}/settings/contact-form`}
-        variant="secondary"
-        className="text-[13.5px]"
-      >
-        {SUBMISSIONS_COPY.formSettings}
-      </RowActionLink>
     </div>
   );
 }
 
-function RoomsEmpty({
-  siteLive,
-  onNew,
-}: {
-  siteLive: boolean;
-  onNew: () => void;
-}) {
+function RoomsEmpty() {
   return (
     <div className="flex max-w-[944px] flex-col items-start gap-3 py-6">
       <h3 className="text-sm font-medium leading-5 text-ink">
         {ROOM_COPY.emptyRoomsTitle}
       </h3>
       <p className="text-sm leading-5 text-ink-3">{ROOM_COPY.emptyRoomsLead}</p>
-      <Button type="button" disabled={!siteLive} onClick={onNew}>
-        + {ROOM_COPY.newRoom}
-      </Button>
     </div>
   );
 }

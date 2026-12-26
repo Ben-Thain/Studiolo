@@ -3,11 +3,13 @@ import { ClientLinkNoteBand } from "@/components/client-links/client-link-note-b
 import { StudioloCredit } from "@/components/ui/credit";
 import { studioloCreditHref } from "@/lib/addresses";
 import type { ClientRoomLinkRow } from "@/lib/client-rooms/types";
+import { cn } from "@/lib/utils";
 
 export function ClientRoomShell({
   link,
   slug,
   children,
+  hasContentBelow = false,
 }: {
   slug: string;
   link: Pick<
@@ -15,9 +17,11 @@ export function ClientRoomShell({
     "name" | "note" | "hold_text" | "hold_until" | "stage"
   >;
   children: ReactNode;
+  /** Pitch + live site stack: no full-page height or mid-page credit. */
+  hasContentBelow?: boolean;
 }) {
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className={cn("bg-bg text-ink", !hasContentBelow && "min-h-screen")}>
       <ClientLinkNoteBand
         name={link.name}
         note={link.note}
@@ -25,9 +29,13 @@ export function ClientRoomShell({
         holdUntil={link.hold_until}
       />
       <main className="mx-auto max-w-[640px] px-4 py-8 sm:px-6">{children}</main>
-      <footer className="pb-8">
-        <StudioloCredit href={studioloCreditHref(slug)} />
-      </footer>
+      {hasContentBelow ? (
+        <div className="border-b border-line" aria-hidden />
+      ) : (
+        <footer className="pb-8">
+          <StudioloCredit href={studioloCreditHref(slug)} />
+        </footer>
+      )}
     </div>
   );
 }

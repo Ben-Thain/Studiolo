@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -21,7 +20,7 @@ import { CopyField } from "@/components/ui/copy-field";
 import { useToast } from "@/components/ui/toast";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import type { ClientRoomWorkspace } from "@/lib/client-rooms/types";
-import { ROOM_COPY, SUBMISSIONS_COPY } from "@/lib/sites/copy";
+import { ROOM_COPY } from "@/lib/sites/copy";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
 import { cn } from "@/lib/utils";
 
@@ -88,35 +87,42 @@ export function ProRoomWorkspace({
     <div className="grid max-w-[1200px] gap-10 min-[1100px]:grid-cols-[minmax(0,1fr)_280px]">
       <div className="min-w-0 space-y-10">
         <header className="space-y-2">
-          <Link
-            href={`/sites/${siteId}/submissions`}
-            className="text-[13px] text-ink-3 hover:text-ink"
-          >
-            ← {SUBMISSIONS_COPY.title}
-          </Link>
           <h1 className="text-xl font-medium leading-7 text-ink">{link.name}</h1>
           <p className="inline-flex items-center gap-2 text-[13px] text-ink-2">
             <span className={cn("size-2 rounded-full", pill.dotClass)} />
             {pill.label}
           </p>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {(["pitch", "active", "done"] as const).map((stage) => (
-              <Button
-                key={stage}
-                type="button"
-                size="sm"
-                variant={link.stage === stage ? "primary" : "secondary"}
-                disabled={link.stage === stage}
-                aria-busy={busy}
-                onClick={() => void changeStage(stage)}
-              >
-                {stage === "pitch"
+          <div
+            className="inline-flex max-w-full rounded-control border border-line bg-fill p-0.5"
+            role="group"
+            aria-label="Room stage"
+          >
+            {(["pitch", "active", "done"] as const).map((stage) => {
+              const label =
+                stage === "pitch"
                   ? ROOM_COPY.stagePitch
                   : stage === "active"
                     ? ROOM_COPY.stageActive
-                    : ROOM_COPY.stageDone}
-              </Button>
-            ))}
+                    : ROOM_COPY.stageDone;
+              const selected = link.stage === stage;
+              return (
+                <button
+                  key={stage}
+                  type="button"
+                  disabled={busy}
+                  aria-current={selected ? "step" : undefined}
+                  className={cn(
+                    "min-h-8 rounded-control px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                    selected
+                      ? "bg-ink text-white shadow-sm"
+                      : "text-ink-2 hover:text-ink",
+                  )}
+                  onClick={() => void changeStage(stage)}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
           <CopyField label="Client link" value={url} />
         </header>
@@ -147,7 +153,7 @@ export function ProRoomWorkspace({
               <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="https://wa.me/…" />
             </Field>
           </div>
-          <Field label={ROOM_COPY.referenceNotes}>
+          <Field label={ROOM_COPY.referenceNotes} hint={ROOM_COPY.referenceNotesHint}>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
           </Field>
           <Button type="button" size="sm" loading={busy} onClick={() => void savePitch()}>
