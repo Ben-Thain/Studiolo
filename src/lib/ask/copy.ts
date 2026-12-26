@@ -26,7 +26,13 @@ export const ASK_CLASSES = {
 
 export const ASK_COPY = {
   landmark: "Ask Studiolo",
-  placeholder: "Describe a change to your page…",
+  placeholder: "Ask Studiolo to change anything…",
+  mentionHint: "Shift + click to mention",
+  mentionHintKbd: "⇧ + click to mention",
+  statusUpdating: "Updating your page…",
+  usageLeft: (left: number) => `${left} left`,
+  changedThings: (n: number) =>
+    n === 1 ? "Changed 1 thing" : `Changed ${n} things`,
   placeholderSelection: "Describe a change to this…",
   placeholderAsking: "Choose an option or answer in your own words…",
   placeholderUnavailable: "Ask Studiolo isn’t available yet.",

@@ -27,6 +27,7 @@ import { resizeBoxPx, type ResizeHandleName } from "@/editor/resize";
 import { autofitRows } from "@/editor/textFit";
 import type { GridBox, SizeStep } from "@/editor/types";
 import { DESIGN_WIDTH, STAGE_PADDING_X } from "@/lib/editor/stage-coords";
+import { mentionLabelForElement } from "@/lib/ask/mention-label";
 import { Icon } from "@/components/ui/icons";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { lineHeightForSizeStep } from "@/lib/editor/typography";
@@ -142,6 +143,10 @@ export function EditorStage({
   onMoveToSection,
   onAutofit,
   onReplace,
+  shiftMentionMode,
+  mentionHoverId,
+  onMentionHover,
+  onShiftMentionPick,
 }: {
   doc: EditorDoc;
   pageId: string;
@@ -165,6 +170,10 @@ export function EditorStage({
     row: number,
   ) => void;
   onReplace?: () => void;
+  shiftMentionMode?: boolean;
+  mentionHoverId?: string | null;
+  onMentionHover?: (id: string | null) => void;
+  onShiftMentionPick?: (elementId: string) => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -812,6 +821,12 @@ export function EditorStage({
                       )
                     }
                     box={box}
+                    shiftMentionMode={shiftMentionMode}
+                    mentionHovered={
+                      shiftMentionMode && mentionHoverId === element.id
+                    }
+                    onMentionHover={onMentionHover}
+                    onShiftMentionPick={onShiftMentionPick}
                   />
                 );
               })}
@@ -940,6 +955,10 @@ function CanvasItem({
   onGestureEnd,
   onReplace,
   box,
+  shiftMentionMode,
+  mentionHovered,
+  onMentionHover,
+  onShiftMentionPick,
 }: {
   doc: EditorDoc;
   element: EditorElement;
@@ -967,6 +986,10 @@ function CanvasItem({
   onGestureEnd: () => void;
   onReplace?: () => void;
   box: GridBox;
+  shiftMentionMode?: boolean;
+  mentionHovered?: boolean;
+  onMentionHover?: (id: string | null) => void;
+  onShiftMentionPick?: (elementId: string) => void;
 }) {
   const moveOrigin = useRef<{
     x: number;
@@ -983,8 +1006,16 @@ function CanvasItem({
     if (element.type === "text") ensureFontFace(family);
   }, [element.type, family]);
 
+  const mentionLabel = mentionLabelForElement(element, doc);
+
   const onPointerDown = (event: ReactPointerEvent) => {
     if ((event.target as HTMLElement).closest("[data-resize-handle]")) return;
+    if (event.shiftKey && onShiftMentionPick) {
+      event.preventDefault();
+      event.stopPropagation();
+      onShiftMentionPick(element.id);
+      return;
+    }
     onSelect();
     moveOrigin.current = {
       x: event.clientX,
@@ -1026,9 +1057,19 @@ function CanvasItem({
         "relative min-w-0 outline-none",
         selected && "outline outline-1 outline-ink",
         focused && "ring-1 ring-brand",
+        shiftMentionMode &&
+          mentionHovered &&
+          "bg-[rgba(10,10,10,0.03)] outline outline-[1.5px] outline-[#0A0A0A]",
+        shiftMentionMode && "cursor-copy",
       )}
       style={{ ...style, touchAction: "none", zIndex: style.zIndex }}
       onPointerDown={onPointerDown}
+      onPointerEnter={() => {
+        if (shiftMentionMode) onMentionHover?.(element.id);
+      }}
+      onPointerLeave={() => {
+        if (shiftMentionMode) onMentionHover?.(null);
+      }}
       onPointerMove={onPointerMove}
       onPointerUp={endGesture}
       onPointerCancel={endGesture}
@@ -1043,6 +1084,11 @@ function CanvasItem({
         }
       }}
     >
+      {shiftMentionMode && mentionHovered ? (
+        <span className="pointer-events-none absolute -top-7 left-0 z-10 whitespace-nowrap rounded-md border border-[#E5E5E5] bg-white px-2 py-0.5 text-[11px] text-[#525252] shadow-[0_2px_8px_rgba(10,10,10,0.06)]">
+          + @{mentionLabel}
+        </span>
+      ) : null}
       {selected
         ? (["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const).map(
             (corner) => (

@@ -37,7 +37,7 @@ type RunArgs = {
   siteId: string;
   pageId: string;
   view: AskView;
-  selection: string | null;
+  selection: string[];
   request: string;
   attachments: { ref: string; assetId: string }[];
   previous?: AskPreviousTurn;
@@ -186,7 +186,7 @@ export function useAskController(options: UseAskControllerOptions) {
         optionsRef.current.doc,
         args.pageId,
         args.view,
-        args.selection ? { elementId: args.selection } : null,
+        args.selection[0] ? { elementId: args.selection[0] } : null,
       );
       const aliases = buildDocAssetAliases(
         optionsRef.current.doc,
@@ -217,7 +217,7 @@ export function useAskController(options: UseAskControllerOptions) {
             pageId: args.pageId,
             view: args.view,
             request: args.request,
-            selection: args.selection ? [args.selection] : [],
+            selection: args.selection.slice(0, 3),
             attachments: args.attachments,
             previous: args.previous,
             testingOverride: args.testingOverride ? true : undefined,
@@ -333,6 +333,9 @@ export function useAskController(options: UseAskControllerOptions) {
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
+          if (process.env.NODE_ENV === "development") {
+            console.error("[ask send]", err);
+          }
           setState("error");
           setError(askServerErrorMessage("provider"));
           if (streamApplied > 0) {

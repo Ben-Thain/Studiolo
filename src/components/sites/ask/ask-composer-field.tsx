@@ -1,0 +1,220 @@
+"use client";
+
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type KeyboardEvent,
+} from "react";
+import {
+  type ComposerSegment,
+  createEmptyComposer,
+  isComposerEmpty,
+} from "@/lib/ask/composer";
+import { cn } from "@/lib/utils";
+
+const MENTION_CLASS =
+  "inline-flex items-center gap-0.5 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-1.5 py-0.5 text-[13px] font-medium text-[#0A0A0A] align-baseline mx-0.5";
+
+type AskComposerFieldProps = {
+  segments: ComposerSegment[];
+  onChange: (segments: ComposerSegment[]) => void;
+  placeholder: string;
+  disabled?: boolean;
+  onSubmit?: () => void;
+  highlightMentionHint?: boolean;
+  className?: string;
+  onFocus?: () => void;
+  onBlur?: () => void;
+};
+
+function mergeTextParts(segments: ComposerSegment[]): ComposerSegment[] {
+  const out: ComposerSegment[] = [];
+  for (const part of segments) {
+    const prev = out[out.length - 1];
+    if (part.type === "text" && prev?.type === "text") {
+      prev.value += part.value;
+    } else {
+      out.push({ ...part });
+    }
+  }
+  return out.length ? out : createEmptyComposer();
+}
+
+function parseEditorNode(root: HTMLElement): ComposerSegment[] {
+  const parts: ComposerSegment[] = [];
+  root.childNodes.forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parts.push({ type: "text", value: node.textContent ?? "" });
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+    const id = node.dataset.mentionId;
+    const label = node.dataset.mentionLabel;
+    if (id && label) {
+      parts.push({ type: "mention", elementId: id, label });
+      return;
+    }
+    parts.push({ type: "text", value: node.textContent ?? "" });
+  });
+  return mergeTextParts(parts);
+}
+
+function segmentsToHtml(segments: ComposerSegment[]): string {
+  return segments
+    .map((part) => {
+      if (part.type === "mention") {
+        return `<span contenteditable="false" data-mention-id="${part.elementId}" data-mention-label="${part.label.replace(/"/g, "&quot;")}" class="${MENTION_CLASS}">@${part.label}</span>`;
+      }
+      return part.value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/\n/g, "<br>");
+    })
+    .join("");
+}
+
+export type AskComposerFieldHandle = {
+  focus: () => void;
+  insertMention: (elementId: string, label: string) => void;
+};
+
+export const AskComposerField = forwardRef<
+  AskComposerFieldHandle,
+  AskComposerFieldProps
+>(function AskComposerField(
+  {
+    segments,
+    onChange,
+    placeholder,
+    disabled,
+    onSubmit,
+    highlightMentionHint,
+    className,
+    onFocus,
+    onBlur,
+  },
+  forwardRef,
+) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const syncingRef = useRef(false);
+  const lastHtml = useRef("");
+
+  const syncFromSegments = useCallback(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    const html = segmentsToHtml(segments);
+    if (html === lastHtml.current) return;
+    syncingRef.current = true;
+    lastHtml.current = html;
+    el.innerHTML = html || "<br>";
+    syncingRef.current = false;
+  }, [segments]);
+
+  useEffect(() => {
+    syncFromSegments();
+  }, [syncFromSegments]);
+
+  const emitChange = useCallback(() => {
+    const el = editorRef.current;
+    if (!el || syncingRef.current) return;
+    const parsed = parseEditorNode(el);
+    lastHtml.current = segmentsToHtml(parsed);
+    onChange(parsed);
+  }, [onChange]);
+
+  const insertMention = useCallback(
+    (elementId: string, label: string) => {
+      const el = editorRef.current;
+      if (!el || disabled) return;
+      el.focus();
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range =
+        selection.rangeCount > 0
+          ? selection.getRangeAt(0)
+          : (() => {
+              const r = document.createRange();
+              r.selectNodeContents(el);
+              r.collapse(false);
+              return r;
+            })();
+      if (!el.contains(range.commonAncestorContainer)) {
+        range.selectNodeContents(el);
+        range.collapse(false);
+      }
+      const span = document.createElement("span");
+      span.contentEditable = "false";
+      span.dataset.mentionId = elementId;
+      span.dataset.mentionLabel = label;
+      span.className = MENTION_CLASS;
+      span.textContent = `@${label}`;
+      range.insertNode(span);
+      const space = document.createTextNode(" ");
+      range.setStartAfter(span);
+      range.insertNode(space);
+      range.setStartAfter(space);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      emitChange();
+    },
+    [disabled, emitChange],
+  );
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      onSubmit?.();
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      (event.target as HTMLElement).blur();
+    }
+  };
+
+  useImperativeHandle(
+    forwardRef,
+    () => ({
+      focus: () => editorRef.current?.focus(),
+      insertMention,
+    }),
+    [insertMention],
+  );
+
+  const empty = isComposerEmpty(segments);
+
+  return (
+    <div
+      className={cn("relative min-h-[28px] w-full", className)}
+      data-mention-hint={highlightMentionHint ? "active" : undefined}
+    >
+      {empty ? (
+        <span
+          className="pointer-events-none absolute left-0 top-0 text-[15px] leading-[1.45] text-[#737373]"
+          aria-hidden
+        >
+          {placeholder}
+        </span>
+      ) : null}
+      <div
+        ref={editorRef}
+        role="textbox"
+        aria-multiline="true"
+        contentEditable={!disabled}
+        suppressContentEditableWarning
+        className={cn(
+          "min-h-[28px] w-full text-[15px] leading-[1.45] text-[#0A0A0A] outline-none",
+          disabled && "opacity-60",
+        )}
+        onInput={emitChange}
+        onKeyDown={handleKeyDown}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
+    </div>
+  );
+});

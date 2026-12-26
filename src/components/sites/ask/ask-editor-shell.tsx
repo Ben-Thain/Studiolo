@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +11,11 @@ import type { EditorCommand } from "@/editor/command-types";
 import type { EditorDoc, SaveStatus } from "@/editor/types";
 import type { AskView } from "@/lib/ask/types";
 import { ASK_COPY } from "@/lib/ask/copy";
+import {
+  createEmptyComposer,
+  serializeComposer,
+  type ComposerSegment,
+} from "@/lib/ask/composer";
 import { AskBar } from "./ask-bar";
 import { AskHand, type AskHandTarget } from "./ask-hand";
 import { AskLimitDialog } from "./ask-limit-dialog";
@@ -17,6 +23,8 @@ import {
   AskMotionPlayer,
   type AskMotionItem,
 } from "./ask-motion-player";
+import { AskCompletionHighlights } from "./ask-completion-highlights";
+import type { AskComposerFieldHandle } from "./ask-composer-field";
 import { useAskAttachments } from "./use-ask-attachments";
 import { useAskController } from "./use-ask-controller";
 
@@ -41,6 +49,8 @@ export type AskEditorShellProps = {
   undoLastGroup?: () => void;
   canUndoLastGroup?: boolean;
   onHandTarget?: (actionIndex: number) => AskHandTarget;
+  composerRef?: React.RefObject<AskComposerFieldHandle | null>;
+  shiftMentionHintActive?: boolean;
 };
 
 function readTestingOverride(): boolean {
@@ -52,6 +62,16 @@ function writeTestingOverride(on: boolean) {
   if (typeof sessionStorage === "undefined") return;
   if (on) sessionStorage.setItem(TESTING_OVERRIDE_KEY, "1");
   else sessionStorage.removeItem(TESTING_OVERRIDE_KEY);
+}
+
+function elementIdsFromCommands(commands: EditorCommand[]): string[] {
+  const ids: string[] = [];
+  for (const command of commands) {
+    if ("elementId" in command && typeof command.elementId === "string") {
+      if (!ids.includes(command.elementId)) ids.push(command.elementId);
+    }
+  }
+  return ids;
 }
 
 export function AskEditorShell({
@@ -73,8 +93,15 @@ export function AskEditorShell({
   undoLastGroup,
   canUndoLastGroup,
   onHandTarget,
+  composerRef,
+  shiftMentionHintActive,
 }: AskEditorShellProps) {
-  const [request, setRequest] = useState("");
+  const [segments, setSegments] = useState<ComposerSegment[]>(
+    createEmptyComposer,
+  );
+  const restoreDraftRef = useRef<ComposerSegment[] | null>(null);
+  const appliedElementsRef = useRef<string[]>([]);
+  const [highlightIds, setHighlightIds] = useState<string[]>([]);
   const [motionQueue, setMotionQueue] = useState<AskMotionItem[]>([]);
   const [motionHandRect, setMotionHandRect] = useState<AskHandTarget>(null);
   const [limitOpen, setLimitOpen] = useState(false);
@@ -109,6 +136,10 @@ export function AskEditorShell({
       if (action.a === "addImage") {
         setPlacedPhotoCount((n) => n + 1);
       }
+      appliedElementsRef.current = [
+        ...appliedElementsRef.current,
+        ...elementIdsFromCommands(commands),
+      ];
       const nextRect = onHandTarget?.(meta.index) ?? targetRect;
       setMotionHandRect(nextRect);
       await runCommands(commands);
@@ -123,16 +154,34 @@ export function AskEditorShell({
     beginUndoGroup,
     endUndoGroup,
     onAction,
-    onAsk: () => {
-      // Keep attachments while a clarifying question is open.
-    },
+    onAsk: () => {},
     onNone: () => {
-      setRequest("");
+      setSegments(createEmptyComposer());
     },
     onAppliedSummary: () => {
       attachments.clear();
     },
   });
+
+  useEffect(() => {
+    if (
+      controller.state === "error" &&
+      controller.appliedCount === 0 &&
+      restoreDraftRef.current
+    ) {
+      setSegments(restoreDraftRef.current);
+      restoreDraftRef.current = null;
+    }
+  }, [controller.state, controller.error, controller.appliedCount]);
+
+  useEffect(() => {
+    if (controller.state === "done" && controller.lastDoneApplied > 0) {
+      const ids = [...new Set(appliedElementsRef.current)];
+      setHighlightIds(ids);
+      appliedElementsRef.current = [];
+      restoreDraftRef.current = null;
+    }
+  }, [controller.state, controller.lastDoneApplied]);
 
   const statusLine = useMemo(() => {
     if (controller.state === "sending") return ASK_COPY.statusSending;
@@ -140,9 +189,9 @@ export function AskEditorShell({
       if (controller.appliedCount > 0) {
         return ASK_COPY.statusApplyingN(controller.appliedCount);
       }
-      return ASK_COPY.statusThinking;
+      return ASK_COPY.statusUpdating;
     }
-  if (getSaveStatus() === "saving" && controller.state === "idle") {
+    if (getSaveStatus() === "saving" && controller.state === "idle") {
       return ASK_COPY.statusSaving;
     }
     if (controller.state === "done") {
@@ -163,7 +212,32 @@ export function AskEditorShell({
     placedPhotoCount,
   ]);
 
+  const runSend = useCallback(
+    (request: string, selectionIds: string[]) => {
+      appliedElementsRef.current = [];
+      void controller.send({
+        siteId,
+        pageId,
+        view,
+        selection: selectionIds,
+        request,
+        attachments: attachments.attachmentPayload,
+        previous: controller.buildPrevious(),
+        testingOverride,
+      });
+    },
+    [
+      attachments.attachmentPayload,
+      controller,
+      pageId,
+      siteId,
+      testingOverride,
+      view,
+    ],
+  );
+
   const handleSend = useCallback(() => {
+    const { request, selection: mentionIds } = serializeComposer(segments);
     const text = request.trim();
     if (!text) return;
     if (
@@ -179,53 +253,36 @@ export function AskEditorShell({
     setLimitDismissed(false);
     setPlacedPhotoCount(0);
     setMotionQueue([]);
-    void controller.send({
-      siteId,
-      pageId,
-      view,
-      selection,
-      request: text,
-      attachments: attachments.attachmentPayload,
-      previous: controller.buildPrevious(),
-      testingOverride,
-    });
+    restoreDraftRef.current = segments;
+    setSegments(createEmptyComposer());
+    attachments.clear();
+    const selectionIds =
+      mentionIds.length > 0
+        ? mentionIds
+        : selection
+          ? [selection]
+          : [];
+    runSend(text, selectionIds);
   }, [
-    attachments.attachmentPayload,
-    controller,
-    pageId,
-    request,
+    attachments,
+    controller.limit,
+    controller.used,
+    runSend,
+    segments,
     selection,
-    siteId,
     testingOverride,
-    view,
   ]);
 
   const handleSelectOption = useCallback(
     (option: string) => {
-      setRequest(option);
       const previous = controller.buildPrevious();
       if (!previous) return;
       setMotionQueue([]);
-      void controller.send({
-        siteId,
-        pageId,
-        view,
-        selection,
-        request: option,
-        attachments: attachments.attachmentPayload,
-        previous,
-        testingOverride,
-      });
+      restoreDraftRef.current = null;
+      setSegments(createEmptyComposer());
+      runSend(option, selection ? [selection] : []);
     },
-    [
-      attachments.attachmentPayload,
-      controller,
-      pageId,
-      selection,
-      siteId,
-      testingOverride,
-      view,
-    ],
+    [controller, runSend, selection],
   );
 
   const handleMotionApply = useCallback(
@@ -241,6 +298,10 @@ export function AskEditorShell({
         targetRect={handRect}
         reducedMotion={reducedMotion}
       />
+      <AskCompletionHighlights
+        elementIds={highlightIds}
+        reducedMotion={reducedMotion}
+      />
       <AskMotionPlayer
         queue={motionQueue}
         onApply={handleMotionApply}
@@ -250,8 +311,9 @@ export function AskEditorShell({
       <AskBar
         variant={variant}
         doc={doc}
-        request={request}
-        onRequestChange={setRequest}
+        segments={segments}
+        onSegmentsChange={setSegments}
+        composerRef={composerRef}
         state={controller.state}
         error={controller.error}
         partialMessage={controller.partialMessage}
@@ -277,6 +339,8 @@ export function AskEditorShell({
         onStop={controller.stop}
         onUndo={undoLastGroup}
         canUndo={canUndoLastGroup}
+        shiftMentionHintActive={shiftMentionHintActive}
+        reducedMotion={reducedMotion}
       />
       <AskLimitDialog
         open={
@@ -291,20 +355,20 @@ export function AskEditorShell({
         onContinueTesting={() => {
           writeTestingOverride(true);
           setTestingOverride(true);
+          const { request } = serializeComposer(segments);
           const text = request.trim();
-          if (!text) return;
+          if (!text && !restoreDraftRef.current) return;
+          const payload = text
+            ? segments
+            : (restoreDraftRef.current ?? segments);
+          const { request: retryText, selection: ids } =
+            serializeComposer(payload);
+          if (!retryText.trim()) return;
           setPlacedPhotoCount(0);
           setMotionQueue([]);
-          void controller.send({
-            siteId,
-            pageId,
-            view,
-            selection,
-            request: text,
-            attachments: attachments.attachmentPayload,
-            previous: controller.buildPrevious(),
-            testingOverride: true,
-          });
+          restoreDraftRef.current = payload;
+          setSegments(createEmptyComposer());
+          runSend(retryText, ids.length ? ids : selection ? [selection] : []);
         }}
       />
     </>
