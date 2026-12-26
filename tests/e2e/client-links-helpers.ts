@@ -316,6 +316,7 @@ async function openClientLinkRowMenu(page: Page, name: string) {
   if (clientLinksUsesDesktopList(page)) {
     await page
       .getByRole("table")
+      .filter({ has: page.getByRole("columnheader", { name: /Opened/i }) })
       .getByRole("row")
       .filter({ hasText: name })
       .getByRole("button", {
@@ -338,7 +339,10 @@ export async function expectClientLinksListText(
   options?: { timeout?: number },
 ) {
   if (clientLinksUsesDesktopList(page)) {
-    await expect(page.getByRole("table").getByText(text)).toBeVisible(options);
+    const roomsTable = page
+      .getByRole("table")
+      .filter({ has: page.getByRole("columnheader", { name: /Opened/i }) });
+    await expect(roomsTable.getByText(text)).toBeVisible(options);
     return;
   }
   await expect(page.locator("ul").getByText(text)).toBeVisible(options);

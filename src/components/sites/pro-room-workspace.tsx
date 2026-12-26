@@ -106,7 +106,8 @@ export function ProRoomWorkspace({
                 type="button"
                 size="sm"
                 variant={link.stage === stage ? "primary" : "secondary"}
-                disabled={busy || link.stage === stage}
+                disabled={link.stage === stage}
+                aria-busy={busy}
                 onClick={() => void changeStage(stage)}
               >
                 {stage === "pitch"

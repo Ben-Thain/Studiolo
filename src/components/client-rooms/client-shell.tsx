@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { ClientLinkNoteBand } from "@/components/client-links/client-link-note-band";
-import { ROOM_COPY } from "@/lib/sites/copy";
+import { StudioloCredit } from "@/components/ui/credit";
+import { studioloCreditHref } from "@/lib/addresses";
 import type { ClientRoomLinkRow } from "@/lib/client-rooms/types";
 
 export function ClientRoomShell({
   link,
+  slug,
   children,
 }: {
+  slug: string;
   link: Pick<
     ClientRoomLinkRow,
     "name" | "note" | "hold_text" | "hold_until" | "stage"
@@ -22,8 +25,8 @@ export function ClientRoomShell({
         holdUntil={link.hold_until}
       />
       <main className="mx-auto max-w-[640px] px-4 py-8 sm:px-6">{children}</main>
-      <footer className="pb-8 text-center text-xs text-ink-3">
-        {link.stage === "active" ? ROOM_COPY.messagesPlaceholder : null}
+      <footer className="pb-8">
+        <StudioloCredit href={studioloCreditHref(slug)} />
       </footer>
     </div>
   );

@@ -23,6 +23,7 @@ import {
   type SubmissionMetaInput,
 } from "@/lib/forms/submission-meta";
 import { viaLinkLabel } from "@/lib/forms/waiting";
+import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
 import { PageColumn } from "@/components/ui/page-column";
 import { ROOM_COPY, SUBMISSIONS_COPY, SITES_COPY } from "@/lib/sites/copy";
@@ -58,6 +59,7 @@ export function SubmissionDetail({
   const [repliedAt, setRepliedAt] = useState(submission.replied_at);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sendLinkOpen, setSendLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -176,6 +178,15 @@ export function SubmissionDetail({
         variant="secondary"
         size="sm"
         disabled={!siteLive}
+        onClick={() => setSendLinkOpen(true)}
+      >
+        {SUBMISSIONS_COPY.sendClientLink}
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={!siteLive}
         onClick={() => void onTurnIntoRoom()}
       >
         {ROOM_COPY.turnIntoRoom}
@@ -194,6 +205,16 @@ export function SubmissionDetail({
   const actionsPhone = (
     <>
       <div className="flex flex-col gap-2 min-[900px]:hidden">
+        <Button
+          type="button"
+          variant="secondary"
+          size="touch"
+          className="w-full"
+          disabled={!siteLive}
+          onClick={() => setSendLinkOpen(true)}
+        >
+          {SUBMISSIONS_COPY.sendClientLink}
+        </Button>
         <Button
           type="button"
           variant="secondary"
@@ -365,6 +386,16 @@ export function SubmissionDetail({
         />
 
       </article>
+      <ClientLinkFormDialog
+        open={sendLinkOpen}
+        onClose={() => setSendLinkOpen(false)}
+        siteId={siteId}
+        siteName={siteName}
+        mode="create"
+        dialogVariant="room"
+        initialName={submission.name}
+        onSaved={() => setSendLinkOpen(false)}
+      />
     </PageColumn>
   );
 }

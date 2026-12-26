@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { setClientLinkActive } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { SubmissionsList } from "@/components/sites/submissions-list";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
-import { RowActionLink } from "@/components/ui/row-action";
+import { Menu } from "@/components/ui/menu";
+import { RowAction, RowActionLink } from "@/components/ui/row-action";
+import { useToast } from "@/components/ui/toast";
+import { extrasLine, openedLine } from "@/lib/client-links/copy-lines";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
+import { CLIENT_COPY } from "@/lib/sites/copy";
 import type { ClientRoomStage } from "@/lib/client-rooms/types";
 import { ROOM_COPY, SUBMISSIONS_COPY } from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
@@ -37,6 +42,14 @@ type RoomRow = {
   active: boolean;
   submission_id: string | null;
   created_at: string;
+  opens_count: number;
+  last_opened_at: string | null;
+  note: string | null;
+  pinned_label: string | null;
+  pinned_element_id: string | null;
+  show_prices: boolean;
+  hold_text: string | null;
+  hold_until: string | null;
 };
 
 export function ClientsHub({
@@ -169,19 +182,29 @@ function RoomsEmpty({
 }
 
 function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const router = useRouter();
+  const { toast } = useToast();
   return (
     <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
       <thead>
         <tr className="h-10 border-b border-line text-left text-xs leading-4 text-ink-3">
           <th className="font-normal">{ROOM_COPY.columnClient}</th>
-          <th className="font-normal">{ROOM_COPY.columnProject}</th>
+          <th className="w-[232px] font-normal">{CLIENT_COPY.columnOpened}</th>
           <th className="font-normal">{ROOM_COPY.columnStage}</th>
-          <th className="w-8" />
+          <th className="w-[128px] text-right font-normal" />
         </tr>
       </thead>
       <tbody>
         {rooms.map((room) => (
-          <RoomRow key={room.id} siteId={siteId} room={room} />
+          <RoomRow
+            key={room.id}
+            siteId={siteId}
+            room={room}
+            today={today}
+            onRefresh={() => router.refresh()}
+            toast={toast}
+          />
         ))}
       </tbody>
     </table>
@@ -220,23 +243,56 @@ function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   );
 }
 
-function RoomRow({ siteId, room }: { siteId: string; room: RoomRow }) {
+function RoomRow({
+  siteId,
+  room,
+  today,
+  onRefresh,
+  toast,
+}: {
+  siteId: string;
+  room: RoomRow;
+  today: string;
+  onRefresh: () => void;
+  toast: ReturnType<typeof useToast>["toast"];
+}) {
   const pill = roomStatusPill(room.stage, room.active);
+
+  async function toggleActive() {
+    const result = await setClientLinkActive(siteId, room.id, !room.active);
+    if (!result.ok) {
+      toast({ message: CLIENT_COPY.saveFailed, region: "site" });
+      return;
+    }
+    toast({
+      message: room.active ? CLIENT_COPY.turnedOffToast : CLIENT_COPY.turnedOn,
+      region: "site",
+    });
+    onRefresh();
+  }
+
   return (
-    <tr className="h-14 border-b border-line text-sm leading-5 text-ink">
-      <td>
+    <tr className="border-b border-line text-sm leading-5 text-ink">
+      <td className="py-3 pr-4 align-top">
         <Link
           href={`/sites/${siteId}/rooms/${room.id}`}
-          className="font-medium hover:text-ink-hover"
+          className={cn("font-medium hover:text-ink-hover", !room.active && "text-ink-3")}
         >
           {room.name}
         </Link>
-        {room.client_email ? (
-          <p className="text-xs leading-4 text-ink-3">{room.client_email}</p>
-        ) : null}
+        <p className="mt-1 text-xs leading-4 text-ink-3">
+          {extrasLine(room, today)}
+        </p>
       </td>
-      <td className="text-ink-2">{room.project_label ?? "—"}</td>
-      <td>
+      <td
+        className={cn(
+          "py-3 tabular-nums",
+          room.active ? "text-ink-2" : "text-ink-3",
+        )}
+      >
+        {openedLine(room.opens_count, room.last_opened_at)}
+      </td>
+      <td className="py-3">
         <span className="inline-flex items-center gap-2 text-[13px] text-ink-2">
           <span
             className={cn("size-2 rounded-full", pill.dotClass)}
@@ -245,14 +301,25 @@ function RoomRow({ siteId, room }: { siteId: string; room: RoomRow }) {
           {pill.label}
         </span>
       </td>
-      <td className="text-right">
-        <Link
-          href={`/sites/${siteId}/rooms/${room.id}`}
-          className="inline-flex text-ink-3 hover:text-ink"
-          aria-label={ROOM_COPY.openRoom}
-        >
-          <Icon name="chevron-right" size={16} />
-        </Link>
+      <td className="py-3 text-right align-top">
+        <Menu
+          trigger={
+            <RowAction
+              type="button"
+              aria-label={`More actions for ${room.name}`}
+              className="px-2"
+            >
+              <Icon name="ellipsis" size={16} />
+            </RowAction>
+          }
+          items={[
+            {
+              id: "toggle",
+              label: room.active ? CLIENT_COPY.turnOff : CLIENT_COPY.turnOn,
+              onSelect: () => void toggleActive(),
+            },
+          ]}
+        />
       </td>
     </tr>
   );

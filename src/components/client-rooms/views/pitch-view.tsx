@@ -74,9 +74,16 @@ export function PitchView({
           </a>
         ) : null}
       </div>
-      <Button type="button" loading={busy} onClick={() => void accept()}>
-        {ROOM_COPY.accept}
-      </Button>
+      {link.accepted_at ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{ROOM_COPY.proposalAccepted}</p>
+          <p className="text-sm text-ink-3">{ROOM_COPY.proposalAcceptedThanks}</p>
+        </div>
+      ) : (
+        <Button type="button" loading={busy} onClick={() => void accept()}>
+          {ROOM_COPY.accept}
+        </Button>
+      )}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </div>
   );

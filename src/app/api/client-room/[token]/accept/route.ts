@@ -23,11 +23,14 @@ export async function POST(
 
   const admin = createAdminClient();
   const now = new Date().toISOString();
+  if (ctx.link.accepted_at) {
+    return NextResponse.json({ ok: true, already: true });
+  }
   const { error } = await admin
     .from("client_links")
-    .update({ stage: "active", accepted_at: now })
+    .update({ accepted_at: now })
     .eq("id", ctx.link.id)
-    .eq("stage", "pitch");
+    .is("accepted_at", null);
   if (error)
     return NextResponse.json({ error: "failed" }, { status: 500 });
   return NextResponse.json({ ok: true });

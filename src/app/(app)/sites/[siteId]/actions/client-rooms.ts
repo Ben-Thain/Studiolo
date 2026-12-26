@@ -118,7 +118,7 @@ export async function listRoomsForSite(siteId: string) {
   const { data } = await supabase
     .from("client_links")
     .select(
-      "id, name, token, stage, project_label, client_email, active, submission_id, accepted_at, done_at, created_at, updated_at",
+      "id, name, token, stage, project_label, client_email, active, submission_id, accepted_at, done_at, created_at, updated_at, opens_count, last_opened_at, note, pinned_label, pinned_element_id, show_prices, hold_text, hold_until",
     )
     .eq("site_id", siteId)
     .order("created_at", { ascending: false });
@@ -404,6 +404,17 @@ export async function addRoomDeliverable(
     .select("id")
     .single();
   if (error || !data) return { ok: false, code: "failed" };
+  const { count: currentCount } = await admin
+    .from("client_room_deliverables")
+    .select("id", { count: "exact", head: true })
+    .eq("link_id", linkId)
+    .eq("is_current", true);
+  if ((currentCount ?? 0) === 0) {
+    await admin
+      .from("client_room_deliverables")
+      .update({ is_current: true, status: "waiting" })
+      .eq("id", data.id);
+  }
   revalidateRoom(siteId, linkId);
   return { ok: true, data: { id: data.id } };
 }

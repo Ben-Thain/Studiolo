@@ -27,7 +27,7 @@ export function ClientRoomHome({
   const current = deliverables.find((d) => d.is_current) ?? null;
 
   return (
-    <ClientRoomShell link={link}>
+    <ClientRoomShell slug={slug} link={link}>
       {link.stage === "pitch" ? (
         <PitchView link={link} token={token} slug={slug} />
       ) : link.stage === "active" ? (

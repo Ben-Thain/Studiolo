@@ -56,7 +56,7 @@ test.describe("12c client rooms", () => {
     await guest.goto(href);
     await expect(guest.getByText("A calm studio refresh.")).toBeVisible();
     await guest.getByRole("button", { name: ROOM_COPY.accept }).click();
-    await expect(guest.getByText(ROOM_COPY.stageActive)).toBeVisible({
+    await expect(guest.getByText(ROOM_COPY.proposalAccepted)).toBeVisible({
       timeout: 30_000,
     });
 

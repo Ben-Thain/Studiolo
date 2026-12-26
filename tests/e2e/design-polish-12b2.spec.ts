@@ -176,11 +176,9 @@ test.describe("12b2 shell and editor flow", () => {
     await expect(page.getByText("Client links")).toHaveCount(0);
     await expect(page.getByText("Contact form")).toHaveCount(0);
     await page.goto(`/sites/${RIVERTON}/settings/client-links`);
+    await expect(page).toHaveURL(`/sites/${RIVERTON}/submissions`);
     await expect(
-      page
-        .locator("header")
-        .getByRole("navigation", { name: "Breadcrumb" })
-        .getByRole("link", { name: "Clients" }),
+      page.getByRole("heading", { level: 1, name: "Clients" }),
     ).toBeVisible();
     await page.goto(`/sites/${RIVERTON}/settings/contact-form`);
     await expect(

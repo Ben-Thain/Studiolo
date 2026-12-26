@@ -216,13 +216,14 @@ export async function renderClientLinkPage({
         .order("created_at", { ascending: false })
         .then((r) => (r.data ?? []) as ClientRoomFileRow[]),
     ]);
-    return (
+    const stage = (roomLink.stage ?? "pitch") as ClientRoomLinkRow["stage"];
+    const roomHome = (
       <ClientRoomHome
         slug={slug}
         token={token}
         link={{
           ...roomLink,
-          stage: (roomLink.stage ?? "pitch") as ClientRoomLinkRow["stage"],
+          stage,
           services: (roomLink.services ?? services) as ClientRoomLinkRow["services"],
         }}
         todos={todos}
@@ -230,6 +231,21 @@ export async function renderClientLinkPage({
         files={files}
       />
     );
+  if (stage === "pitch") {
+      return (
+        <>
+          {roomHome}
+          <PublicSiteRenderer
+            snapshot={snapshot}
+            pageId={page.id}
+            basePath={clientBase}
+            creditHref={undefined}
+            services={link.show_prices ? services : undefined}
+          />
+        </>
+      );
+    }
+    return roomHome;
   }
 
   return (

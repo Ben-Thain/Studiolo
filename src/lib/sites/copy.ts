@@ -369,6 +369,9 @@ export const ROOM_COPY = {
   handoverFiles: "Handover files",
   upload: "Upload",
   accept: "Accept proposal",
+  proposalAccepted: "Proposal accepted",
+  proposalAcceptedThanks:
+    "Thanks. Your studio will be in touch about next steps.",
   approve: "Approve",
   requestChanges: "Request changes",
   testimonial: "Testimonial",
