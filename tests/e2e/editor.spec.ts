@@ -403,7 +403,9 @@ test.describe("desktop editor", () => {
         .getByRole("button", { name: "Hero image" })
         .locator("[data-icon='image']"),
     ).toBeVisible();
-    const sectionIcon = layersTree.locator("[data-icon='chevron-down']").first();
+    const sectionIcon = layersTree
+      .locator("[data-icon='chevron-down']")
+      .first();
     const sectionBox = await sectionIcon.boundingBox();
     expect(textIcon!.x).toBeGreaterThan(sectionBox!.x);
     await page.locator("[data-element='Heading']").click();

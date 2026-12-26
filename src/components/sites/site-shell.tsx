@@ -351,7 +351,9 @@ function SiteShellLayout({
             <main
               className={cn(
                 "min-w-0 flex-1",
-                area === "editor" ? "flex min-h-0 min-w-0 flex-1 bg-canvas p-0" : "",
+                area === "editor"
+                  ? "flex min-h-0 min-w-0 flex-1 bg-canvas p-0"
+                  : "",
               )}
             >
               {children}
