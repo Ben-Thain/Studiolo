@@ -24,6 +24,8 @@ import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
 import { EditorInspector } from "./editor-inspector";
 import { AskEditorShell } from "./ask/ask-editor-shell";
+import type { AskComposerFieldHandle } from "./ask/ask-composer-field";
+import { mentionLabelById } from "@/lib/ask/mention-label";
 import { EditorStage } from "./editor-stage";
 import {
   beginHistoryGroup,
@@ -203,6 +205,9 @@ export function EditorDesktop({
   const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const desktopStageRef = useRef<HTMLDivElement>(null);
+  const askComposerRef = useRef<AskComposerFieldHandle>(null);
+  const [shiftHeld, setShiftHeld] = useState(false);
+  const [mentionHoverId, setMentionHoverId] = useState<string | null>(null);
   const phone = usePhoneViewport();
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
@@ -232,6 +237,41 @@ export function EditorDesktop({
       height: rect.height,
     };
   }, [askScopeId, selectedId, doc]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Shift") setShiftHeld(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Shift") {
+        setShiftHeld(false);
+        setMentionHoverId(null);
+      }
+    };
+    const onBlur = () => {
+      setShiftHeld(false);
+      setMentionHoverId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  const handleShiftMentionPick = useCallback(
+    (elementId: string) => {
+      const label = mentionLabelById(docRef.current, elementId);
+      if (!label) return;
+      askComposerRef.current?.insertMention(elementId, label);
+      askComposerRef.current?.focus();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1173,10 +1213,11 @@ export function EditorDesktop({
           }}
         />
       </div>
-      <div className="hidden min-h-0 min-w-0 flex-1 min-[900px]:flex">
+      <div className="relative hidden min-h-0 min-w-0 flex-1 flex-col min-[900px]:flex">
       <div
         ref={desktopStageRef}
-        className="relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-[#F7F7F7] px-6 py-4 pb-36"
+        data-editor-canvas-scroll=""
       >
         {!selected ? (
           <p className="pointer-events-none mb-3 text-center text-[12.5px] leading-[18px] text-[#666666]">
@@ -1248,6 +1289,10 @@ export function EditorDesktop({
           onMoveToSection={(elementId, sectionId, col, row) =>
             run({ type: "moveToSection", elementId, sectionId, col, row })
           }
+          shiftMentionMode={layout === "desktop" && shiftHeld}
+          mentionHoverId={mentionHoverId}
+          onMentionHover={setMentionHoverId}
+          onShiftMentionPick={handleShiftMentionPick}
         />
         {uploadError ? (
           <p className="mt-3 text-sm text-error">
@@ -1287,8 +1332,9 @@ export function EditorDesktop({
             </div>
           </div>
         ) : null}
+      </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6">
-          <div className="pointer-events-auto w-full max-w-[720px]">
+          <div className="pointer-events-auto w-full max-w-[600px]">
             <AskEditorShell
               variant="desktop"
               siteId={siteId}
@@ -1309,10 +1355,11 @@ export function EditorDesktop({
               endUndoGroup={endUndoGroup}
               undoLastGroup={undoLastGroup}
               canUndoLastGroup={undoEnabled}
+              composerRef={askComposerRef}
+              shiftMentionHintActive={shiftHeld}
             />
           </div>
         </div>
-      </div>
       {selected ? (
         <EditorInspector
           doc={doc}

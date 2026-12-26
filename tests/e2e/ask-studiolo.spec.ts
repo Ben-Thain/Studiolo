@@ -47,10 +47,7 @@ test.describe("Ask Studiolo bar", () => {
 
     const form = page.getByRole("form", { name: "Ask Studiolo" });
     await expect(form).toBeVisible();
-    await expect(form.locator("textarea")).toHaveAttribute(
-      "placeholder",
-      /Describe a change/,
-    );
+    await expect(form.locator("[role='textbox']").first()).toBeVisible();
   });
 
   test("limit dialog and testing override", async ({ page }) => {
@@ -59,8 +56,9 @@ test.describe("Ask Studiolo bar", () => {
     await openEditor(page);
 
     const form = page.getByRole("form", { name: "Ask Studiolo" });
-    const input = form.locator("textarea");
-    await input.fill("make warmer");
+    const input = form.locator("[role='textbox']").first();
+    await input.click();
+    await page.keyboard.type("make warmer");
     await form.getByRole("button", { name: "Send" }).click();
 
     await expect(

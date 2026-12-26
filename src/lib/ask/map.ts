@@ -53,7 +53,10 @@ export function mapAction(
         {
           type: "updateContent",
           elementId: action.id,
-          content: parseTextContent({ text: action.text }),
+          content: parseTextContent({
+            ...defaultContent("text"),
+            text: action.text,
+          }),
         },
       ];
     case "setImage": {
