@@ -2,7 +2,11 @@ import "server-only";
 
 import { getServerEnv } from "@/lib/env.server";
 import { ASK_MODEL } from "./constants";
-import type { AskProvider, AskProviderChunk, AskProviderInput } from "./provider";
+import type {
+  AskProvider,
+  AskProviderChunk,
+  AskProviderInput,
+} from "./provider";
 
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${ASK_MODEL}:streamGenerateContent`;
 
@@ -15,8 +19,10 @@ function buildParts(input: AskProviderInput) {
     input.request.trim(),
   ].join("\n");
 
-  const parts: { text?: string; inlineData?: { mimeType: string; data: string } }[] =
-    [{ text: userText }];
+  const parts: {
+    text?: string;
+    inlineData?: { mimeType: string; data: string };
+  }[] = [{ text: userText }];
 
   for (const file of input.attachments) {
     parts.push({

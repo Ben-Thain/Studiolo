@@ -29,10 +29,7 @@ function validateTextFit(
   return null;
 }
 
-function resolveAsset(
-  ctx: ValidateContext,
-  alias: string,
-): string | null {
+function resolveAsset(ctx: ValidateContext, alias: string): string | null {
   return resolveAssetAlias(alias, ctx.aliases, ctx.attachmentAssetIds);
 }
 
@@ -70,7 +67,8 @@ export function validateParsedAction(
       const el = elementOnPage(page, action.id);
       if (!el) return { ok: false, reason: "unknown element" };
       if (el.locked) return { ok: false, reason: "locked element" };
-      if (textIsBlocked(action.text)) return { ok: false, reason: "blocked content" };
+      if (textIsBlocked(action.text))
+        return { ok: false, reason: "blocked content" };
       const fit = validateTextFit(page, action.id, action.text);
       if (fit) return { ok: false, reason: fit };
       try {
@@ -82,10 +80,13 @@ export function validateParsedAction(
     }
     case "setImage": {
       const el = elementOnPage(page, action.id);
-      if (!el || el.type !== "image") return { ok: false, reason: "not an image" };
+      if (!el || el.type !== "image")
+        return { ok: false, reason: "not an image" };
       if (el.locked) return { ok: false, reason: "locked element" };
-      if (!resolveAsset(ctx, action.asset)) return { ok: false, reason: "unknown asset" };
-      if (textIsBlocked(action.alt)) return { ok: false, reason: "blocked content" };
+      if (!resolveAsset(ctx, action.asset))
+        return { ok: false, reason: "unknown asset" };
+      if (textIsBlocked(action.alt))
+        return { ok: false, reason: "blocked content" };
       return { ok: true, action };
     }
     case "swap": {
@@ -128,18 +129,21 @@ export function validateParsedAction(
       const section = sectionOnPage(page, action.section);
       if (!section) return { ok: false, reason: "unknown section" };
       if (section.locked) return { ok: false, reason: "locked section" };
-      if (!resolveAsset(ctx, action.asset)) return { ok: false, reason: "unknown asset" };
+      if (!resolveAsset(ctx, action.asset))
+        return { ok: false, reason: "unknown asset" };
       return { ok: true, action };
     }
     case "addText": {
       const section = sectionOnPage(page, action.section);
       if (!section) return { ok: false, reason: "unknown section" };
       if (section.locked) return { ok: false, reason: "locked section" };
-      if (textIsBlocked(action.text)) return { ok: false, reason: "blocked content" };
+      if (textIsBlocked(action.text))
+        return { ok: false, reason: "blocked content" };
       return { ok: true, action };
     }
     case "addSection": {
-      if (textIsBlocked(action.name)) return { ok: false, reason: "blocked content" };
+      if (textIsBlocked(action.name))
+        return { ok: false, reason: "blocked content" };
       if (action.after && !sectionOnPage(page, action.after)) {
         return { ok: false, reason: "unknown section" };
       }

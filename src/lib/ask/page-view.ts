@@ -60,7 +60,10 @@ export function toAskPage(
       }
 
       if (element.type === "image") {
-        const content = element.content as { alt?: string; assetId?: string | null };
+        const content = element.content as {
+          alt?: string;
+          assetId?: string | null;
+        };
         const assetId = content.assetId ?? null;
         return {
           ...base,

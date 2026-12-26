@@ -60,7 +60,9 @@ function parseSseChunk(buffer: string): {
     for (const line of part.split("\n")) {
       if (!line.startsWith("data:")) continue;
       try {
-        messages.push(JSON.parse(line.slice(5).trim()) as Record<string, unknown>);
+        messages.push(
+          JSON.parse(line.slice(5).trim()) as Record<string, unknown>,
+        );
       } catch {
         // skip malformed line
       }
@@ -135,7 +137,10 @@ export function useAskController(deps: AskControllerDeps) {
               actions.push(msg.action as AskAction);
             }
             if (kind === "done") {
-              if (typeof msg.left === "number" && typeof msg.limit === "number") {
+              if (
+                typeof msg.left === "number" &&
+                typeof msg.limit === "number"
+              ) {
                 setUsed(msg.limit - msg.left);
                 setLimit(msg.limit);
               } else if (typeof msg.left === "number") {

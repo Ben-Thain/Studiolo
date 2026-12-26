@@ -2,10 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { prepareImage } from "@/lib/images/prepare";
-import {
-  ASK_MAX_PHOTOS,
-  ASK_PHOTO_MAX_BYTES,
-} from "@/lib/ask/constants";
+import { ASK_MAX_PHOTOS, ASK_PHOTO_MAX_BYTES } from "@/lib/ask/constants";
 
 export type AskAttachmentDraft = {
   alias: string;
@@ -15,9 +12,7 @@ export type AskAttachmentDraft = {
 };
 
 export type AskAttachmentError =
-  | "tooManyPhotos"
-  | "photoTooLarge"
-  | "badRequest";
+  "tooManyPhotos" | "photoTooLarge" | "badRequest";
 
 export function useAskAttachments(_siteId: string) {
   const [items, setItems] = useState<AskAttachmentDraft[]>([]);

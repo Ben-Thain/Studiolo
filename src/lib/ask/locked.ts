@@ -6,10 +6,7 @@ export function isHeaderSection(section: EditorSection): boolean {
   return section.pageId === null && section.name.trim() === "Header";
 }
 
-export function sectionHasForm(
-  doc: EditorDoc,
-  sectionId: string,
-): boolean {
+export function sectionHasForm(doc: EditorDoc, sectionId: string): boolean {
   return doc.elements.some(
     (element) => element.sectionId === sectionId && element.type === "form",
   );
@@ -34,19 +31,13 @@ export function isLockedElement(
   return isLockedSection(doc, section);
 }
 
-export function isLockedElementId(
-  doc: EditorDoc,
-  elementId: string,
-): boolean {
+export function isLockedElementId(doc: EditorDoc, elementId: string): boolean {
   const element = doc.elements.find((e) => e.id === elementId);
   if (!element) return true;
   return isLockedElement(doc, element);
 }
 
-export function isLockedSectionId(
-  doc: EditorDoc,
-  sectionId: string,
-): boolean {
+export function isLockedSectionId(doc: EditorDoc, sectionId: string): boolean {
   const section = doc.sections.find((s) => s.id === sectionId);
   if (!section) return true;
   return isLockedSection(doc, section);

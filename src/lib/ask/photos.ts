@@ -18,10 +18,7 @@ export async function prepareAskPhoto(
   const meta = await pipeline.metadata();
   const width = meta.width ?? ASK_LOW_RES_EDGE;
   const height = meta.height ?? ASK_LOW_RES_EDGE;
-  const scale = Math.min(
-    1,
-    ASK_LOW_RES_EDGE / Math.max(width, height, 1),
-  );
+  const scale = Math.min(1, ASK_LOW_RES_EDGE / Math.max(width, height, 1));
   if (scale < 1) {
     pipeline = pipeline.resize({
       width: Math.max(1, Math.round(width * scale)),

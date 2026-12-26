@@ -102,7 +102,7 @@ function stubActions(input: AskProviderInput): AskAction[] {
     ];
   }
 
-  if ((/\badd photo\b|\badd these\b/.test(lower)) && section) {
+  if (/\badd photo\b|\badd these\b/.test(lower) && section) {
     const refs = input.attachments.length
       ? input.attachments.map((_, i) => `att${i + 1}`)
       : ["att1"];
@@ -180,7 +180,10 @@ function createStubProvider(): AskProvider {
 }
 
 export function selectAskProvider(): AskProvider {
-  if (process.env.E2E_STACK === "1" && process.env.VERCEL_ENV === "production") {
+  if (
+    process.env.E2E_STACK === "1" &&
+    process.env.VERCEL_ENV === "production"
+  ) {
     throw new Error("ask_stub_forbidden_in_production");
   }
   if (process.env.E2E_STACK === "1") {

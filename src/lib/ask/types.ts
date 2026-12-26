@@ -3,11 +3,9 @@ import type { AskAction } from "./schema";
 
 export type AskView = Breakpoint;
 
-export type AskSelection =
-  | {
-      elementId: string;
-    }
-  | null;
+export type AskSelection = {
+  elementId: string;
+} | null;
 
 export type AskAttachment = {
   alias: string;
@@ -55,8 +53,7 @@ export type ValidateContext = {
 };
 
 export type ValidatedAction =
-  | { ok: true; action: AskAction }
-  | { ok: false; reason: string };
+  { ok: true; action: AskAction } | { ok: false; reason: string };
 
 export type AskErrorCode =
   | "auth"

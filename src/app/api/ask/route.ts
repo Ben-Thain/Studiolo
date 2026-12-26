@@ -27,11 +27,7 @@ import {
   sseNone,
   sseResponse,
 } from "@/lib/ask/sse";
-import {
-  askUsageRefund,
-  askUsageTake,
-  askUsageToday,
-} from "@/lib/ask/usage";
+import { askUsageRefund, askUsageTake, askUsageToday } from "@/lib/ask/usage";
 import { validateParsedAction } from "@/lib/ask/validate";
 import type { AskAttachment, AskView } from "@/lib/ask/types";
 import { getServerEnv } from "@/lib/env.server";
@@ -87,7 +83,10 @@ function errorResponse(
 ) {
   return new Response(sseError(code, left), {
     status,
-    headers: { "content-type": "text/event-stream", "cache-control": "no-store" },
+    headers: {
+      "content-type": "text/event-stream",
+      "cache-control": "no-store",
+    },
   });
 }
 
@@ -112,7 +111,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const started = Date.now();
   const user = await getUser();
-  const leftBefore = user ? await leftFor(user.id).catch(() => ASK_DAILY_LIMIT) : 0;
+  const leftBefore = user
+    ? await leftFor(user.id).catch(() => ASK_DAILY_LIMIT)
+    : 0;
 
   if (!user) {
     return errorResponse(401, "auth", leftBefore);
@@ -140,8 +141,7 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const burstLimit =
-    process.env.E2E_STACK === "1" ? 120 : ASK_BURST_LIMIT;
+  const burstLimit = process.env.E2E_STACK === "1" ? 120 : ASK_BURST_LIMIT;
   const burst = await admin.rpc("rate_limit_hit", {
     b: `ask:burst:${user.id}`,
     window_seconds: ASK_BURST_WINDOW_SECONDS,
@@ -204,7 +204,8 @@ export async function POST(request: Request) {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        const send = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+        const send = (chunk: string) =>
+          controller.enqueue(encoder.encode(chunk));
         let applied = 0;
         let skipped = 0;
         let shouldRefund = false;
@@ -257,12 +258,7 @@ export async function POST(request: Request) {
               const action = validated.action;
               if (action.a === "ask") {
                 shouldRefund = true;
-                send(
-                  sseAsk(
-                    action.q,
-                    action.options ?? ["Yes", "No"],
-                  ),
-                );
+                send(sseAsk(action.q, action.options ?? ["Yes", "No"]));
                 await finish(true);
                 return;
               }
@@ -294,9 +290,7 @@ export async function POST(request: Request) {
             const action = validated.action;
             if (action.a === "ask") {
               shouldRefund = true;
-              send(
-                sseAsk(action.q, action.options ?? ["Yes", "No"]),
-              );
+              send(sseAsk(action.q, action.options ?? ["Yes", "No"]));
               await finish(true);
               return;
             }

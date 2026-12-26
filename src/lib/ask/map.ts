@@ -164,8 +164,7 @@ export function mapAction(
     }
     case "addSection": {
       const sections = orderedSectionsForPage(ctx.doc, ctx.pageId);
-      let sortOrder =
-        Math.max(-1, ...sections.map((s) => s.sortOrder)) + 1;
+      let sortOrder = Math.max(-1, ...sections.map((s) => s.sortOrder)) + 1;
       if (action.after) {
         const anchor = sections.find((s) => s.id === action.after);
         if (anchor) sortOrder = anchor.sortOrder + 1;

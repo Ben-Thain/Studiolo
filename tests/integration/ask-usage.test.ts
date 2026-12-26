@@ -35,7 +35,9 @@ async function seedUser(client: pg.Client, id: string, email: string) {
 }
 
 async function clearUsage(client: pg.Client, userId: string) {
-  await client.query(`delete from public.ask_usage where user_id = $1`, [userId]);
+  await client.query(`delete from public.ask_usage where user_id = $1`, [
+    userId,
+  ]);
 }
 
 describe("ask_usage RPCs", () => {

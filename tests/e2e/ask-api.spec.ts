@@ -29,7 +29,11 @@ async function readSse(response: import("@playwright/test").APIResponse) {
   return messages;
 }
 
-function askBody(request: string, siteId = RIVERTON_SITE, pageId = RIVERTON_HOME) {
+function askBody(
+  request: string,
+  siteId = RIVERTON_SITE,
+  pageId = RIVERTON_HOME,
+) {
   return {
     siteId,
     pageId,
@@ -44,11 +48,15 @@ test.describe("ask API (stub)", () => {
   test("requires auth and reports usage", async ({ page }) => {
     expect((await page.request.get("/api/ask")).status()).toBe(401);
     expect(
-      (await page.request.post("/api/ask", { data: askBody("shorter") })).status(),
+      (
+        await page.request.post("/api/ask", { data: askBody("shorter") })
+      ).status(),
     ).toBe(401);
 
     await signIn(page, SAM);
-    const usage = (await page.request.get("/api/ask").then((r) => r.json())) as {
+    const usage = (await page.request
+      .get("/api/ask")
+      .then((r) => r.json())) as {
       limit: number;
       left: number;
       available: boolean;
@@ -59,29 +67,38 @@ test.describe("ask API (stub)", () => {
   test("streams actions, ask, failures and isolation", async ({ page }) => {
     await signIn(page, SAM);
 
-    const shorter = await page.request.post("/api/ask", { data: askBody("shorter") });
+    const shorter = await page.request.post("/api/ask", {
+      data: askBody("shorter"),
+    });
     expect(shorter.ok()).toBeTruthy();
     const shorterEvents = await readSse(shorter);
     expect(shorterEvents.some((m) => m.t === "action")).toBe(true);
-    expect((shorterEvents.find((m) => m.t === "done") as { left: number }).left).toBe(
-      19,
-    );
+    expect(
+      (shorterEvents.find((m) => m.t === "done") as { left: number }).left,
+    ).toBe(19);
 
-    const which = await page.request.post("/api/ask", { data: askBody("which") });
+    const which = await page.request.post("/api/ask", {
+      data: askBody("which"),
+    });
     const whichEvents = await readSse(which);
     expect(whichEvents.some((m) => m.t === "ask")).toBe(true);
-    expect((whichEvents.find((m) => m.t === "done") as { left: number }).left).toBe(
-      19,
-    );
+    expect(
+      (whichEvents.find((m) => m.t === "done") as { left: number }).left,
+    ).toBe(19);
 
     const fail = await page.request.post("/api/ask", { data: askBody("fail") });
     const failEvents = await readSse(fail);
     expect(failEvents.some((m) => m.t === "error")).toBe(true);
-    expect((failEvents.find((m) => m.t === "done") as { left: number }).left).toBe(19);
+    expect(
+      (failEvents.find((m) => m.t === "done") as { left: number }).left,
+    ).toBe(19);
 
     expect(
-      (await page.request.post("/api/ask", { data: askBody("shorter", FOREIGN_SITE) }))
-        .status(),
+      (
+        await page.request.post("/api/ask", {
+          data: askBody("shorter", FOREIGN_SITE),
+        })
+      ).status(),
     ).toBe(404);
 
     const bad = await page.request.post("/api/ask", { data: askBody("bad") });
@@ -92,23 +109,29 @@ test.describe("ask API (stub)", () => {
   test("enforces the daily limit", async ({ page }) => {
     const db = new pg.Client({ connectionString: e2eDbUrl() });
     await db.connect();
-    await db.query(`delete from public.ask_usage where user_id = $1`, [SAM_USER]);
+    await db.query(`delete from public.ask_usage where user_id = $1`, [
+      SAM_USER,
+    ]);
     await db.end();
 
     await signIn(page, SAM);
     for (let i = 0; i < 20; i += 1) {
-      const res = await page.request.post("/api/ask", { data: askBody("shorter") });
+      const res = await page.request.post("/api/ask", {
+        data: askBody("shorter"),
+      });
       if (!res.ok()) {
         throw new Error(
           `take ${i + 1} failed: status ${res.status()} ${await res.text()}`,
         );
       }
     }
-    const limited = await page.request.post("/api/ask", { data: askBody("shorter") });
+    const limited = await page.request.post("/api/ask", {
+      data: askBody("shorter"),
+    });
     expect(limited.status()).toBe(429);
     const limitedEvents = await readSse(limited);
-    expect(limitedEvents.some((m) => m.t === "error" && m.code === "limit")).toBe(
-      true,
-    );
+    expect(
+      limitedEvents.some((m) => m.t === "error" && m.code === "limit"),
+    ).toBe(true);
   });
 });
