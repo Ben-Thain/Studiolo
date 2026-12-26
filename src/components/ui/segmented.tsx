@@ -15,6 +15,8 @@ type SegmentedProps = {
   onChange: (value: string) => void;
   bare?: boolean;
   compact?: boolean;
+  /** Editor layout toggle — quiet inset track, no outer border. */
+  quiet?: boolean;
   disabled?: boolean;
   forceState?: "hover" | "focus" | "active" | "disabled";
 };
@@ -26,6 +28,7 @@ export function Segmented({
   onChange,
   bare = false,
   compact = false,
+  quiet = false,
   disabled = false,
   forceState,
 }: SegmentedProps) {
@@ -83,7 +86,11 @@ export function Segmented({
       className={cn(
         "inline-flex items-center",
         compact ? "h-[26px]" : "h-8",
-        bare ? "" : "rounded-control border border-line bg-bg p-0.5",
+        quiet
+          ? "rounded-[8px] bg-black/[0.04] p-0.5"
+          : bare
+            ? ""
+            : "rounded-control border border-line bg-bg p-0.5",
       )}
     >
       {options.map((option) => {
@@ -101,15 +108,27 @@ export function Segmented({
               if (!isDisabled) onChange(option.value);
             }}
             className={cn(
-              "rounded-control-inner px-3 text-sm active:bg-fill-selected",
-              compact ? "h-[26px]" : bare ? "h-8" : "h-7",
+              "px-3 text-[13px] leading-5",
+              quiet
+                ? cn(
+                    "rounded-[6px] active:bg-white/80",
+                    compact ? "h-[26px]" : "h-7",
+                  )
+                : cn(
+                    "rounded-control-inner text-sm active:bg-fill-selected",
+                    compact ? "h-[26px]" : bare ? "h-8" : "h-7",
+                  ),
               isDisabled
                 ? "bg-transparent font-normal text-ink-4"
                 : selected
-                  ? "bg-fill-selected font-medium text-ink"
+                  ? quiet
+                    ? "bg-white font-medium text-[#0A0A0A] shadow-[0_1px_2px_rgba(10,10,10,0.06)]"
+                    : "bg-fill-selected font-medium text-ink"
                   : cn(
-                      "font-normal text-ink-2 hover:bg-fill-hover",
-                      forceState === "active" && "bg-surface-2",
+                      quiet
+                        ? "font-normal text-[#525252] hover:text-[#0A0A0A]"
+                        : "font-normal text-ink-2 hover:bg-fill-hover",
+                      !quiet && forceState === "active" && "bg-surface-2",
                     ),
             )}
           >

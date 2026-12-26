@@ -10,7 +10,7 @@ export function TopBar({
   right?: ReactNode;
 }) {
   return (
-    <header className="relative z-20 flex h-14 items-center gap-2 border-b border-line bg-bg px-4">
+    <header className="relative z-20 flex h-14 min-h-[56px] items-center gap-2 border-b border-black/[0.07] bg-[#FFFFFF] px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">{left}</div>
       {right ? <div className="flex items-center gap-2">{right}</div> : null}
     </header>

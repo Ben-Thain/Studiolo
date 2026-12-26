@@ -341,6 +341,7 @@ export function AskEditorShell({
         canUndo={canUndoLastGroup}
         shiftMentionHintActive={shiftMentionHintActive}
         reducedMotion={reducedMotion}
+        testingOverride={testingOverride}
       />
       <AskLimitDialog
         open={

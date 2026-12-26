@@ -706,7 +706,7 @@ export function EditorStage({
           data-editor-canvas=""
           tabIndex={-1}
           className={cn(
-            "relative rounded-dialog border border-line bg-bg",
+            "relative rounded-[12px] border border-black/[0.07] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(10,10,10,0.03),0_12px_32px_rgba(10,10,10,0.04)]",
             layout === "mobile" ? "w-[393px]" : "origin-top-left",
           )}
           style={
@@ -1145,8 +1145,37 @@ function CanvasItem({
             draggable={false}
           />
         ) : (
-          <div className="flex h-full min-h-16 items-center justify-center rounded-control bg-surface-2 text-xs text-ink-2">
-            {element.name}
+          <div className="flex h-full min-h-16 flex-col items-center justify-center gap-2 rounded-[8px] border border-black/[0.05] bg-[#F5F5F4] px-3 py-4 transition-colors hover:border-black/[0.1] hover:bg-[#EFEFED]">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 16 16"
+              aria-hidden
+              className="text-[#A3A3A0]"
+            >
+              <rect
+                x="2"
+                y="3"
+                width="12"
+                height="10"
+                rx="1.25"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.25"
+              />
+              <path
+                d="M2.5 10.5 5.5 7.5l2 2 2.5-2.5L13.5 11"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="5.25" cy="5.75" r="1" fill="currentColor" />
+            </svg>
+            <span className="text-center text-[12.5px] font-normal leading-4 text-[#737373]">
+              {element.name}
+            </span>
           </div>
         )
       ) : null}
