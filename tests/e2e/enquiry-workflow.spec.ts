@@ -153,12 +153,14 @@ test("enquiry workflow: via link, waiting, stale answers, send link prefill", as
 
   await page.goto(`/sites/${siteId}/settings/contact-form`);
   await page.getByRole("button", { name: "Add a question" }).click();
-  await page.getByLabel("Question").fill("What is the date?");
+  await page.locator('input[maxlength="60"]').last().fill("What is the date?");
   await page.getByRole("switch", { name: "Required" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("1 of 2")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Question")).toHaveValue("What is the date?");
+  await expect(page.locator('input[maxlength="60"]').last()).toHaveValue(
+    "What is the date?",
+  );
   await publishFromHeader(page);
 
   const staleRes = await submitJson(request, {
