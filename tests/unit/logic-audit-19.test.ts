@@ -6,6 +6,7 @@ import { toAskPage } from "@/lib/ask/page-view";
 import { parseSseChunk } from "@/lib/ask/sse-parse";
 import { askServerErrorMessage } from "@/lib/ask/copy";
 import { skipAskDailyLimitForTesting } from "@/lib/ask/testing-override";
+import { RIVERTON_HOME, RIVERTON_SITE, rivertonHomeDoc } from "../fixtures/riverton-home";
 function buildFormRedirect(
   redirectTo: string | null,
   origin: string,
@@ -105,10 +106,22 @@ describe("logic audit 19 — useAskController", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo, init?: RequestInit) => {
-        void input;
-        void init;
+        const method =
+          init?.method ??
+          (typeof input === "object" && "method" in input
+            ? input.method
+            : "GET");
+        if (method === "GET") {
+          return new Response(
+            JSON.stringify({ limit: 10, left: 10, available: true }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        const headingId = rivertonHomeDoc.elements.find(
+          (item) => item.name === "Heading",
+        )!.id;
         const sse =
-          'data: {"t":"action","n":1,"action":{"a":"setText","id":"00000000-0000-4000-8000-000000000001","text":"Hi"}}\n\n' +
+          `data: {"t":"action","n":1,"action":{"a":"setText","id":"${headingId}","text":"Hi"}}\n\n` +
           'data: {"t":"done","applied":1,"skipped":0,"left":5}\n\n';
         return new Response(sse, {
           status: 200,
@@ -127,40 +140,7 @@ describe("logic audit 19 — useAskController", () => {
     const { useAskController } = await import(
       "@/components/sites/ask/use-ask-controller"
     );
-    const hookDoc = {
-      siteId: "site",
-      revision: 1,
-      pages: [
-        {
-          id: "00000000-0000-4000-8000-000000000020",
-          title: "Home",
-          slug: "home",
-          sortOrder: 0,
-          inNav: true,
-          isHome: true,
-        },
-      ],
-      sections: [
-        {
-          id: "00000000-0000-4000-8000-000000000021",
-          pageId: "00000000-0000-4000-8000-000000000020",
-          name: "Main",
-          sortOrder: 0,
-        },
-      ],
-      elements: [
-        {
-          id: "00000000-0000-4000-8000-000000000001",
-          pageId: "00000000-0000-4000-8000-000000000020",
-          sectionId: "00000000-0000-4000-8000-000000000021",
-          name: "T",
-          type: "text",
-          sortOrder: 0,
-          content: { text: "a" },
-        },
-      ],
-      layouts: [],
-    } as never;
+    const hookDoc = rivertonHomeDoc;
     const { result } = renderHook(() =>
       useAskController({
         doc: hookDoc,
@@ -184,8 +164,8 @@ describe("logic audit 19 — useAskController", () => {
 
     await act(async () => {
       await result.current.send({
-        siteId: "00000000-0000-4000-8000-000000000010",
-        pageId: "00000000-0000-4000-8000-000000000020",
+        siteId: RIVERTON_SITE,
+        pageId: RIVERTON_HOME,
         view: "desktop",
         selection: [],
         request: "make it shorter",

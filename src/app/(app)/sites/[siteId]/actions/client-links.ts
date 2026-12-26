@@ -228,7 +228,21 @@ export async function deleteClientLink(
     .eq("site_id", siteId)
     .maybeSingle();
   if (!row || row.active) return { ok: false, code: "active" };
-  const { error } = await admin.from("client_links").delete().eq("id", linkId);
+  const { data: files } = await admin
+    .from("client_room_files")
+    .select("storage_path")
+    .eq("link_id", linkId);
+  const paths = (files ?? [])
+    .map((file) => file.storage_path)
+    .filter((path): path is string => Boolean(path));
+  if (paths.length) {
+    await admin.storage.from("client-room-files").remove(paths);
+  }
+  const { error } = await admin
+    .from("client_links")
+    .delete()
+    .eq("id", linkId)
+    .eq("site_id", siteId);
   if (error) return { ok: false, code: "failed" };
   return { ok: true, data: null };
 }

@@ -37,7 +37,9 @@ vi.mock("@/lib/supabase/admin", () => ({
         return {
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({ data: linkRow }),
+              eq: () => ({
+                maybeSingle: async () => ({ data: linkRow }),
+              }),
             }),
           }),
         };
@@ -46,13 +48,17 @@ vi.mock("@/lib/supabase/admin", () => ({
         return {
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({
-                data: {
-                  id: "site-1",
-                  name: "Studio A",
-                  owner_id: "owner-1",
-                  slug: "studio-a",
-                },
+              is: () => ({
+                not: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      id: "site-1",
+                      name: "Studio A",
+                      owner_id: "owner-1",
+                      slug: "studio-a",
+                    },
+                  }),
+                }),
               }),
             }),
           }),

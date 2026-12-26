@@ -162,6 +162,7 @@ export function AskBar({
   onDismissDone,
   onUndoHoverChange,
   onDoneCapsuleInteraction,
+  canUndo = true,
   doneDismissMs = 5500,
   doneDismissPaused = false,
   doneDismissKey = 0,
@@ -404,10 +405,11 @@ export function AskBar({
                   {ASK_COPY.compare}
                 </button>
               ) : null}
-              {onUndo ? (
+              {onUndo && canUndo ? (
                 <button
                   type="button"
-                  className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[12.5px] font-medium text-[#0A0A0A] transition-colors hover:bg-black/[0.10]"
+                  className="rounded-full bg-black/[0.05] px-2.5 py-1 text-[12.5px] font-medium text-[#0A0A0A] transition-colors hover:bg-black/[0.10] disabled:opacity-40"
+                  disabled={!canUndo}
                   onClick={onUndo}
                   onPointerEnter={() => onUndoHoverChange?.(true)}
                   onPointerLeave={() => onUndoHoverChange?.(false)}

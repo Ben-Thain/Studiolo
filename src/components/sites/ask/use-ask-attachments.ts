@@ -21,6 +21,7 @@ export type AskAttachmentState = "uploading" | "ready" | "failed";
 
 export type AskAttachmentItem = {
   ref: string;
+  uploadId: string;
   assetId: string;
   previewUrl: string;
   state: AskAttachmentState;
@@ -44,7 +45,7 @@ export function useAskAttachments(siteId: string) {
   const [bannerError, setBannerError] = useState<AskAttachmentErrorCode | null>(
     null,
   );
-  const removedRefs = useRef(new Set<string>());
+  const removedUploadIds = useRef(new Set<string>());
 
   const updateByRef = useCallback(
     (
@@ -69,13 +70,13 @@ export function useAskAttachments(siteId: string) {
       }
       return [];
     });
-    removedRefs.current.clear();
+    removedUploadIds.current.clear();
     setBannerError(null);
   }, []);
 
   const uploadOne = useCallback(
-    async (ref: string, file: File) => {
-      if (removedRefs.current.has(ref)) return;
+    async (uploadId: string, ref: string, file: File) => {
+      if (removedUploadIds.current.has(uploadId)) return;
       updateByRef(ref, (row) => ({
         ...row,
         state: "uploading",
@@ -90,17 +91,17 @@ export function useAskAttachments(siteId: string) {
         const ticket = await createAssetUpload(siteId);
         if (!ticket.ok) throw new Error("upload_failed");
         await uploadWithProgress(ticket.signedUrl, prepared.blob, (pct) => {
-          if (removedRefs.current.has(ref)) return;
+          if (removedUploadIds.current.has(uploadId)) return;
           updateByRef(ref, (row) => ({ ...row, progress: pct }));
         });
-        if (removedRefs.current.has(ref)) return;
+        if (removedUploadIds.current.has(uploadId)) return;
         const confirmed = await confirmAssetUpload({
           siteId,
           assetId: ticket.assetId,
           bytes: prepared.bytes,
         });
         if (!confirmed.ok) throw new Error("upload_failed");
-        if (removedRefs.current.has(ref)) return;
+        if (removedUploadIds.current.has(uploadId)) return;
         updateByRef(ref, (row) => ({
           ...row,
           assetId: ticket.assetId,
@@ -109,7 +110,7 @@ export function useAskAttachments(siteId: string) {
           errorCode: undefined,
         }));
       } catch (error) {
-        if (removedRefs.current.has(ref)) return;
+        if (removedUploadIds.current.has(uploadId)) return;
         const code: AskAttachmentErrorCode =
           error instanceof Error && error.message === "too_large"
             ? "too_large"
@@ -152,8 +153,10 @@ export function useAskAttachments(siteId: string) {
             return;
           }
           const previewUrl = URL.createObjectURL(prepared.blob);
+          const uploadId = crypto.randomUUID();
           const row: AskAttachmentItem = {
             ref,
+            uploadId,
             assetId: crypto.randomUUID(),
             previewUrl,
             state: "uploading",
@@ -178,7 +181,7 @@ export function useAskAttachments(siteId: string) {
       setItems((prev) => [...prev, ...newRows]);
       for (let i = 0; i < list.length; i += 1) {
         const row = newRows[i]!;
-        await uploadOne(row.ref, list[i]!);
+        await uploadOne(row.uploadId, row.ref, list[i]!);
       }
     },
     [items, uploadOne],
@@ -201,6 +204,7 @@ export function useAskAttachments(siteId: string) {
           ...prev,
           {
             ref,
+            uploadId: crypto.randomUUID(),
             assetId,
             previewUrl,
             state: "ready",
@@ -218,7 +222,7 @@ export function useAskAttachments(siteId: string) {
       const copy = [...prev];
       const [removed] = copy.splice(index, 1);
       if (removed) {
-        removedRefs.current.add(removed.ref);
+        removedUploadIds.current.add(removed.uploadId);
         if (!removed.fromLibrary) {
           URL.revokeObjectURL(removed.previewUrl);
         }
@@ -230,10 +234,10 @@ export function useAskAttachments(siteId: string) {
 
   const retryAt = useCallback(
     (index: number, file: File) => {
-      const ref = items[index]?.ref;
-      if (!ref) return;
-      removedRefs.current.delete(ref);
-      void uploadOne(ref, file);
+      const row = items[index];
+      if (!row) return;
+      removedUploadIds.current.delete(row.uploadId);
+      void uploadOne(row.uploadId, row.ref, file);
     },
     [items, uploadOne],
   );

@@ -62,7 +62,11 @@ describe("niche 22 — moveToSection breakpoint", () => {
       col: beforeDesktop.col,
       row: beforeDesktop.row,
     });
-    expect(layoutFor(moved.doc, heading.id, "mobile")!.row).toBeGreaterThan(0);
+    expect(layoutFor(moved.doc, heading.id, "mobile")).toMatchObject({
+      col: 2,
+      row: 3,
+      placementSource: "manual",
+    });
   });
 });
 

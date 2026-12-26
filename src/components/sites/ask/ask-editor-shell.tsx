@@ -246,6 +246,7 @@ export function AskEditorShell({
     controller.state === "sending" && !motionHandRect && Boolean(thinkingRect);
 
   const dismissDone = useCallback(() => {
+    setUndoPreview(false);
     setHighlightIds([]);
     setComparing(false);
     setHasBeforeSnapshot(false);
@@ -471,6 +472,7 @@ export function AskEditorShell({
 
   const handleDoneUndo = useCallback(() => {
     if (!canUndoLastGroup) return;
+    setUndoPreview(false);
     const flashIds = highlightIds.length ? [...highlightIds] : [];
     if (flashIds.length) setReverseUndoIds(flashIds);
     setComparing(false);
