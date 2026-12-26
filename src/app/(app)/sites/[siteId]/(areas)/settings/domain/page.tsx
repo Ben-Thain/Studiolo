@@ -82,6 +82,7 @@ export default async function DomainPage({
         size="desktop"
         title={AREA_COPY.domainTitle}
         lead={AREA_COPY.domainLead}
+        className="hidden min-[900px]:block"
       />
       <DomainSettingsFlow
         siteId={site.id}

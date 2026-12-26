@@ -43,6 +43,7 @@ export default async function SitesPage({
         />
         {params.new === "1" ? (
           <MobileNewSite
+            key={`${params.step ?? "1"}:${params.template ?? "blank"}:${params.name ?? ""}`}
             parts={parts}
             initialTemplate={params.template}
             initialName={params.name}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export function MobileNewSite({
   parts,
   initialTemplate = "blank",
   initialName = "",
-  initialStep = "1",
+  initialStep: _initialStep = "1",
 }: {
   parts: AddressParts;
   initialTemplate?: string;
@@ -34,14 +34,39 @@ export function MobileNewSite({
   initialStep?: string;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const client = useClient();
   const titleId = useId();
-  const [step, setStep] = useState(initialStep === "2" ? 2 : 1);
+  const stepFromUrl = searchParams.get("step");
+  const step = stepFromUrl === "2" ? 2 : 1;
+  const templateFromUrl = searchParams.get("template");
   const [templateId, setTemplateId] = useState<TemplateId>(
-    isTemplateId(initialTemplate) ? initialTemplate : "blank",
+    isTemplateId(templateFromUrl ?? "")
+      ? (templateFromUrl as TemplateId)
+      : isTemplateId(initialTemplate)
+        ? initialTemplate
+        : "blank",
   );
-  const [name, setName] = useState(initialName);
+  const nameFromUrl = searchParams.get("name");
+  const [name, setName] = useState(nameFromUrl ?? initialName);
   const template = TEMPLATES.find((item) => item.id === templateId)!;
+
+  function sitesNewUrl(overrides: { step?: string; template?: string }) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("new", "1");
+    if (overrides.step) params.set("step", overrides.step);
+    else params.delete("step");
+    if (overrides.template) params.set("template", overrides.template);
+    if (name) params.set("name", name);
+    else params.delete("name");
+    return `/sites?${params.toString()}`;
+  }
+
+  function goStep1() {
+    router.replace(sitesNewUrl({ step: "1", template: templateId }), {
+      scroll: false,
+    });
+  }
 
   function close() {
     router.replace("/sites", { scroll: false });
@@ -62,15 +87,15 @@ export function MobileNewSite({
           <button
             type="button"
             onClick={close}
-            className="inline-flex h-11 items-center text-base text-ink"
+            className="inline-flex h-11 items-center text-base text-ink-2"
           >
             {SITES_COPY.cancel}
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => setStep(1)}
-            className="inline-flex h-11 items-center gap-1 text-base text-ink"
+            onClick={goStep1}
+            className="inline-flex h-11 items-center gap-1 text-base text-ink-2"
           >
             <Icon name="chevron-left" size={16} />
             Back
@@ -97,6 +122,7 @@ export function MobileNewSite({
                 name={name}
                 backTo="/sites?new=1"
                 mobileNavigate
+                hideStartFrom
               />
             </div>
           </>
@@ -109,10 +135,10 @@ export function MobileNewSite({
               <img
                 src={`/templates/${template.id}/thumb-desktop.webp`}
                 alt=""
-                className="h-10 w-16 rounded-control object-cover object-top"
+                className="h-10 w-16 shrink-0 rounded-control object-cover object-top"
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm leading-5 font-medium text-ink">
+                <span className="block text-base leading-6 font-medium text-ink">
                   {template.name}
                 </span>
                 <span className="block text-[13px] leading-[18px] text-ink-3">
@@ -123,7 +149,8 @@ export function MobileNewSite({
                 type="button"
                 variant="secondary"
                 size="touch"
-                onClick={() => setStep(1)}
+                className="min-w-11 shrink-0"
+                onClick={goStep1}
               >
                 Change
               </Button>

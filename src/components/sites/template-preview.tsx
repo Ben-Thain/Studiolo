@@ -182,9 +182,14 @@ export function TemplatePreview({
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-bg px-4 min-[900px]:px-6">
         <Link
           href={back}
-          className="inline-flex h-11 items-center gap-1 text-sm text-ink min-[900px]:h-8"
+          className="inline-flex h-11 items-center gap-1 text-base leading-6 text-ink min-[900px]:h-8 min-[900px]:text-sm"
         >
-          <Icon name="chevron-left" size={16} />
+          <Icon name="chevron-left" size={20} className="min-[900px]:hidden" />
+          <Icon
+            name="chevron-left"
+            size={16}
+            className="hidden min-[900px]:block"
+          />
           Back
         </Link>
         <span className="hidden h-4 w-px bg-line min-[900px]:block" />
@@ -203,8 +208,8 @@ export function TemplatePreview({
           Use this template
         </Button>
       </header>
-      <div className="flex h-12 shrink-0 items-center gap-3 px-4 min-[900px]:justify-center">
-        <div className="flex h-8 w-fit items-center rounded-control border border-line bg-bg">
+      <div className="flex h-12 shrink-0 items-center gap-3 px-4 min-[900px]:h-8 min-[900px]:justify-center">
+        <div className="flex h-12 w-full items-center justify-between rounded-control border border-line bg-bg min-[900px]:h-8 min-[900px]:w-fit">
           <Menu
             align="start"
             trigger={
@@ -212,7 +217,7 @@ export function TemplatePreview({
                 type="button"
                 data-page-picker=""
                 aria-label="Page"
-                className="flex h-8 items-center gap-2 px-3 text-sm text-ink"
+                className="flex h-12 min-w-0 flex-1 items-center gap-2 px-3 text-[15px] leading-5 text-ink min-[900px]:h-8 min-[900px]:text-sm"
               >
                 {current.title}
                 <Icon name="chevron-down" size={12} />
