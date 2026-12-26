@@ -1,4 +1,3 @@
-import { studioloAddress } from "@/lib/addresses";
 import {
   Table,
   TableBody,
@@ -59,26 +58,23 @@ export function DeletedSitesTable({ sites }: { sites: DeletedSiteItem[] }) {
 
       <ul className="min-[900px]:hidden">
         {sites.map((site) => (
-          <li key={site.id} className="border-b border-line py-4">
-            <div className="text-base leading-6 font-medium text-ink">
-              {site.name}
-            </div>
-            <div className="mt-0.5 text-sm leading-5 text-ink-3">
-              {studioloAddress(site.slug)}
-            </div>
-            <div className="mt-2 flex gap-4 text-sm leading-5 text-ink-2">
-              <span>
+          <li
+            key={site.id}
+            className="flex min-h-14 items-center gap-3 border-b border-line py-3"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="text-base leading-6 font-medium text-ink">
+                {site.name}
+              </div>
+              <p className="mt-0.5 text-[13px] leading-[18px] text-ink-3">
                 {SITES_COPY.deletedColumns.deleted}{" "}
                 <LocalDate iso={site.deletedAt} format="day-month" />
-              </span>
-              <span>
+                <span aria-hidden> · </span>
                 {SITES_COPY.deletedColumns.deletesOn}{" "}
                 <LocalDate iso={site.purgeAfter} format="day-month" />
-              </span>
+              </p>
             </div>
-            <div className="mt-3">
-              <RestoreSiteButton siteId={site.id} />
-            </div>
+            <RestoreSiteButton siteId={site.id} layout="mobile" />
           </li>
         ))}
       </ul>

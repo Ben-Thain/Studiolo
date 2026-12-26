@@ -3,11 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { restoreSite } from "@/app/(app)/sites/actions";
+import { Button } from "@/components/ui/button";
 import { RowAction } from "@/components/ui/row-action";
 import { useToast } from "@/components/ui/toast";
 import { SITES_COPY } from "@/lib/sites/copy";
 
-export function RestoreSiteButton({ siteId }: { siteId: string }) {
+export function RestoreSiteButton({
+  siteId,
+  layout = "desktop",
+}: {
+  siteId: string;
+  layout?: "desktop" | "mobile";
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -48,6 +55,21 @@ export function RestoreSiteButton({ siteId }: { siteId: string }) {
         onClick: () => router.push(`/sites/${result.siteId}`),
       },
     });
+  }
+
+  if (layout === "mobile") {
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={busy}
+        loading={busy}
+        onClick={() => void restore()}
+        className="h-11 min-h-11 shrink-0 px-4 text-base"
+      >
+        {SITES_COPY.restore}
+      </Button>
+    );
   }
 
   return (

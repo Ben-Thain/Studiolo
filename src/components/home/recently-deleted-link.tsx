@@ -16,7 +16,8 @@ export function RecentlyDeletedLink({
     <Link
       href="/sites/deleted"
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 text-[13px] leading-5 text-ink-2 min-[900px]:h-10 min-[900px]:min-h-0",
+        "flex min-h-11 w-full items-center justify-center gap-2 text-[13px] leading-5 text-ink-2",
+        "min-[900px]:inline-flex min-[900px]:h-10 min-[900px]:min-h-0 min-[900px]:w-auto min-[900px]:justify-start",
         className,
       )}
     >

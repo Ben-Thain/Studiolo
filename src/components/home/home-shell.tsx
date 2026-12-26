@@ -51,13 +51,13 @@ export function HomeShell({
 }) {
   const pathname = usePathname();
   const selected = current(pathname);
-  const crumbs =
-    pathname === "/sites/deleted"
-      ? [
-          { label: HOME_COPY.sitesTitle, href: "/sites" },
-          { label: SITES_COPY.recentlyDeletedTitle },
-        ]
-      : [];
+  const onRecentlyDeleted = pathname === "/sites/deleted";
+  const crumbs = onRecentlyDeleted
+    ? [
+        { label: HOME_COPY.sitesTitle, href: "/sites" },
+        { label: SITES_COPY.recentlyDeletedTitle },
+      ]
+    : [];
 
   return (
     <div className="flex min-h-dvh flex-col min-[900px]:flex-row">
@@ -92,21 +92,33 @@ export function HomeShell({
       </aside>
 
       <div className="sticky top-0 z-20 min-[900px]:hidden">
-        <MobileNavBar
-          variant="home"
-          leading={<Wordmark />}
-          action={
-            selected === "sites" ? (
-              <Link
-                href="/sites?new=1"
-                aria-label={HOME_COPY.newSite}
-                className="inline-flex size-11 items-center justify-center rounded-control text-ink"
-              >
-                <Icon name="plus" size={20} />
-              </Link>
-            ) : null
-          }
-        />
+        {onRecentlyDeleted ? (
+          <header className="flex h-11 items-center border-b border-line bg-bg px-1">
+            <Link
+              href="/sites"
+              className="inline-flex h-11 items-center gap-0.5 px-2 text-base leading-6 text-ink"
+            >
+              <Icon name="chevron-left" size={20} aria-hidden />
+              {SITES_COPY.back}
+            </Link>
+          </header>
+        ) : (
+          <MobileNavBar
+            variant="home"
+            leading={<Wordmark />}
+            action={
+              selected === "sites" ? (
+                <Link
+                  href="/sites?new=1"
+                  aria-label={HOME_COPY.newSite}
+                  className="inline-flex size-11 items-center justify-center rounded-control text-ink"
+                >
+                  <Icon name="plus" size={20} />
+                </Link>
+              ) : null
+            }
+          />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
