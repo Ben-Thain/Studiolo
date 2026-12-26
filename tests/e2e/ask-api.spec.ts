@@ -68,7 +68,7 @@ test.describe("ask API (stub)", () => {
     await signIn(page, SAM);
 
     const shorter = await page.request.post("/api/ask", {
-      data: askBody("shorter"),
+      data: askBody("make the intro shorter"),
     });
     expect(shorter.ok()).toBeTruthy();
     const shorterEvents = await readSse(shorter);
@@ -133,5 +133,28 @@ test.describe("ask API (stub)", () => {
     expect(
       limitedEvents.some((m) => m.t === "error" && m.code === "limit"),
     ).toBe(true);
+  });
+
+  test("testingOverride bypasses the daily cap in e2e", async ({ page }) => {
+    const db = new pg.Client({ connectionString: e2eDbUrl() });
+    await db.connect();
+    await db.query(`delete from public.ask_usage where user_id = $1`, [
+      SAM_USER,
+    ]);
+    for (let i = 0; i < 20; i += 1) {
+      await db.query(
+        `select public.ask_usage_take($1::uuid, $2::int)`,
+        [SAM_USER, 20],
+      );
+    }
+    await db.end();
+
+    await signIn(page, SAM);
+    const limited = await page.request.post("/api/ask", {
+      data: { ...askBody("shorter"), testingOverride: true },
+    });
+    expect(limited.ok()).toBeTruthy();
+    const events = await readSse(limited);
+    expect(events.some((m) => m.t === "action")).toBe(true);
   });
 });

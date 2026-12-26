@@ -125,18 +125,23 @@ export function MobileEditorTabBar({
   pageId,
   onLayers,
   onAdd,
+  onAsk,
+  askActive,
 }: {
   siteId: string;
   pageId: string;
   onLayers: () => void;
   onAdd: () => void;
+  onAsk: () => void;
+  askActive?: boolean;
 }) {
   return (
     <MobileTabBar
-      value=""
+      value={askActive ? "ask" : ""}
       tabs={[
         { id: "layers", label: "Layers", icon: "layers" },
         { id: "add", label: "Add", icon: "plus" },
+        { id: "ask", label: "Ask", icon: "text" },
         {
           id: "preview",
           label: "Preview",
@@ -147,6 +152,7 @@ export function MobileEditorTabBar({
       onChange={(id) => {
         if (id === "layers") onLayers();
         if (id === "add") onAdd();
+        if (id === "ask") onAsk();
       }}
     />
   );

@@ -59,6 +59,7 @@ const postSchema = z
       })
       .strict()
       .optional(),
+    testingOverride: z.boolean().optional(),
   })
   .strict();
 
@@ -170,13 +171,21 @@ export async function POST(request: Request) {
   const selection =
     body.selection.length > 0 ? { elementId: body.selection[0]! } : null;
 
+  // TODO(pre-launch): remove testingOverride before public launch
+  const skipDailyLimit =
+    body.testingOverride === true &&
+    (process.env.E2E_STACK === "1" || process.env.NODE_ENV !== "production");
+  // TODO(pre-launch): remove testingOverride before public launch
+
   let reserved = false;
   try {
-    const usage = await askUsageTake(user.id, ASK_DAILY_LIMIT);
-    if (!usage.ok) {
-      return errorResponse(429, "limit", 0);
+    if (!skipDailyLimit) {
+      const usage = await askUsageTake(user.id, ASK_DAILY_LIMIT);
+      if (!usage.ok) {
+        return errorResponse(429, "limit", 0);
+      }
+      reserved = true;
     }
-    reserved = true;
 
     const page = toAskPage(doc, body.pageId, body.view as AskView, selection);
     const aliases = buildDocAssetAliases(doc, body.pageId);

@@ -1,17 +1,37 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushEditorSave } from "../editor-flush";
 import { buildDocAssetAliases } from "@/lib/ask/assets";
-import { ASK_COPY } from "@/lib/ask/copy";
+import { ASK_COPY, askServerErrorMessage } from "@/lib/ask/copy";
+import { ASK_DAILY_LIMIT } from "@/lib/ask/constants";
 import { mapAction } from "@/lib/ask/map";
 import { toAskPage } from "@/lib/ask/page-view";
 import type { AskAction } from "@/lib/ask/schema";
 import { validateParsedAction } from "@/lib/ask/validate";
 import type { AskErrorCode, AskView } from "@/lib/ask/types";
 import type { EditorCommand } from "@/editor/command-types";
-import type { EditorDoc } from "@/editor/types";
+import type { EditorDoc, SaveStatus } from "@/editor/types";
 
-export type AskControllerState = "idle" | "streaming" | "error";
+export type AskControllerState =
+  | "idle"
+  | "sending"
+  | "streaming"
+  | "done"
+  | "asking"
+  | "error";
+
+export type AskPreviousTurn = {
+  request: string;
+  did: string[];
+  options?: string[];
+};
+
+type UsageResponse = {
+  limit: number;
+  left: number;
+  available: boolean;
+};
 
 type RunArgs = {
   siteId: string;
@@ -19,35 +39,25 @@ type RunArgs = {
   view: AskView;
   selection: string | null;
   request: string;
-  photos: Blob[];
-  attachments: { alias: string; assetId: string }[];
+  attachments: { ref: string; assetId: string }[];
+  previous?: AskPreviousTurn;
+  testingOverride?: boolean;
 };
 
-type AskControllerDeps = {
+export type UseAskControllerOptions = {
   doc: EditorDoc;
-  runCommands: (commands: EditorCommand[]) => void | Promise<void>;
+  getSaveStatus: () => SaveStatus;
+  beginUndoGroup: () => void;
+  endUndoGroup: () => void;
+  onAction: (
+    action: AskAction,
+    commands: EditorCommand[],
+    meta: { index: number },
+  ) => void | Promise<void>;
+  onAsk: (question: string, options: string[]) => void;
+  onNone: (reason: string) => void;
+  onAppliedSummary?: (lines: string[]) => void;
 };
-
-function errorMessage(code: AskErrorCode): string {
-  switch (code) {
-    case "auth":
-      return ASK_COPY.auth;
-    case "limit":
-      return ASK_COPY.limit;
-    case "burst":
-      return ASK_COPY.burst;
-    case "unavailable":
-      return ASK_COPY.unavailable;
-    case "provider":
-      return ASK_COPY.provider;
-    case "photoTooLarge":
-      return ASK_COPY.photoTooLarge;
-    case "tooManyPhotos":
-      return ASK_COPY.tooManyPhotos;
-    default:
-      return ASK_COPY.badRequest;
-  }
-}
 
 function parseSseChunk(buffer: string): {
   messages: Record<string, unknown>[];
@@ -71,27 +81,132 @@ function parseSseChunk(buffer: string): {
   return { messages, rest };
 }
 
-export function useAskController(deps: AskControllerDeps) {
+function whyLine(action: AskAction): string | null {
+  if ("why" in action && typeof action.why === "string" && action.why.trim()) {
+    return action.why.trim();
+  }
+  return null;
+}
+
+async function waitForSavedStatus(
+  getSaveStatus: () => SaveStatus,
+  timeoutMs = 12_000,
+): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const status = getSaveStatus();
+    if (status === "saved") return;
+    if (status === "error" || status === "offline") return;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  }
+}
+
+export function useAskController(options: UseAskControllerOptions) {
   const [state, setState] = useState<AskControllerState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [partialMessage, setPartialMessage] = useState<string | null>(null);
   const [question, setQuestion] = useState<string | null>(null);
+  const [askOptions, setAskOptions] = useState<string[]>([]);
   const [used, setUsed] = useState<number | null>(null);
-  const [limit, setLimit] = useState<number | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [limit, setLimit] = useState<number | null>(ASK_DAILY_LIMIT);
+  const [available, setAvailable] = useState(true);
+  const [appliedCount, setAppliedCount] = useState(0);
+  const [lastDoneApplied, setLastDoneApplied] = useState(0);
 
-  const cancel = useCallback(() => {
+  const abortRef = useRef<AbortController | null>(null);
+  const groupOpenRef = useRef(false);
+  const previousRef = useRef<AskPreviousTurn | null>(null);
+  const didRef = useRef<string[]>([]);
+  const optionsRef = useRef<UseAskControllerOptions>(options);
+
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
+
+  const refreshUsage = useCallback(async () => {
+    try {
+      const response = await fetch("/api/ask", { cache: "no-store" });
+      if (!response.ok) {
+        if (response.status === 401) {
+          setAvailable(false);
+        }
+        return;
+      }
+      const data = (await response.json()) as UsageResponse;
+      setLimit(data.limit);
+      setUsed(data.limit - data.left);
+      setAvailable(data.available);
+    } catch {
+      setAvailable(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial usage fetch on mount
+    void refreshUsage();
+  }, [refreshUsage]);
+
+  const stop = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (groupOpenRef.current) {
+      optionsRef.current.endUndoGroup();
+      groupOpenRef.current = false;
+    }
     setState("idle");
   }, []);
 
-  const run = useCallback(
+  const resetTurn = useCallback(() => {
+    setQuestion(null);
+    setAskOptions([]);
+    setPartialMessage(null);
+    setError(null);
+    didRef.current = [];
+    previousRef.current = null;
+  }, []);
+
+  const send = useCallback(
     async (args: RunArgs) => {
+      resetTurn();
       setError(null);
-      setQuestion(null);
-      setState("streaming");
+      setPartialMessage(null);
+      setAppliedCount(0);
+      setState("sending");
+
+      await flushEditorSave();
+      await waitForSavedStatus(optionsRef.current.getSaveStatus);
+
       const controller = new AbortController();
       abortRef.current = controller;
+
+      const attachmentAssetIds = new Map(
+        args.attachments.map((row) => [row.ref, row.assetId]),
+      );
+      const page = toAskPage(
+        optionsRef.current.doc,
+        args.pageId,
+        args.view,
+        args.selection ? { elementId: args.selection } : null,
+      );
+      const aliases = buildDocAssetAliases(
+        optionsRef.current.doc,
+        args.pageId,
+      );
+      const mapCtx = {
+        page,
+        view: args.view,
+        aliases,
+        attachmentAssetIds,
+        doc: optionsRef.current.doc,
+        pageId: args.pageId,
+      };
+
+      let actionIndex = 0;
+      let streamApplied = 0;
+      let streamDone = false;
+      let streamErrored = false;
+      let sawAsk = false;
+      const pendingActions: Promise<void>[] = [];
 
       try {
         const response = await fetch("/api/ask", {
@@ -104,19 +219,22 @@ export function useAskController(deps: AskControllerDeps) {
             request: args.request,
             selection: args.selection ? [args.selection] : [],
             attachments: args.attachments,
+            previous: args.previous,
+            testingOverride: args.testingOverride ? true : undefined,
           }),
           signal: controller.signal,
         });
+
         if (!response.ok || !response.body) {
           setState("error");
-          setError(ASK_COPY.badRequest);
+          setError(askServerErrorMessage("badRequest"));
           return;
         }
 
+        setState("streaming");
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        const actions: AskAction[] = [];
 
         while (true) {
           const { done, value } = await reader.read();
@@ -127,77 +245,134 @@ export function useAskController(deps: AskControllerDeps) {
           for (const msg of parsed.messages) {
             const kind = msg.t;
             if (kind === "error" && typeof msg.code === "string") {
+              streamErrored = true;
               setState("error");
-              setError(errorMessage(msg.code as AskErrorCode));
+              setError(
+                askServerErrorMessage(msg.code as AskErrorCode),
+              );
             }
             if (kind === "ask" && typeof msg.question === "string") {
+              sawAsk = true;
+              const opts = Array.isArray(msg.options)
+                ? (msg.options as string[])
+                : ["Yes", "No"];
               setQuestion(msg.question);
+              setAskOptions(opts);
+              previousRef.current = {
+                request: args.request,
+                did: [...didRef.current],
+                options: opts,
+              };
+              setState("asking");
+              optionsRef.current.onAsk(msg.question, opts);
+            }
+            if (kind === "none" && typeof msg.reason === "string") {
+              optionsRef.current.onNone(msg.reason);
+              setState("done");
+              setLastDoneApplied(0);
             }
             if (kind === "action" && msg.action) {
-              actions.push(msg.action as AskAction);
+              const raw = msg.action as AskAction;
+              const validated = validateParsedAction(raw, mapCtx);
+              if (!validated.ok) continue;
+              const action = validated.action;
+              if (action.a === "ask" || action.a === "none") continue;
+              if (!groupOpenRef.current) {
+                optionsRef.current.beginUndoGroup();
+                groupOpenRef.current = true;
+              }
+              const commands = mapAction(action, mapCtx);
+              actionIndex += 1;
+              streamApplied += 1;
+              setAppliedCount(streamApplied);
+              const line = whyLine(action);
+              if (line) didRef.current = [...didRef.current, line].slice(-8);
+              pendingActions.push(
+                Promise.resolve(
+                  optionsRef.current.onAction(action, commands, {
+                    index: actionIndex,
+                  }),
+                ),
+              );
             }
             if (kind === "done") {
-              if (
-                typeof msg.left === "number" &&
+              streamDone = true;
+              const left =
+                typeof msg.left === "number"
+                  ? (msg.left as number)
+                  : undefined;
+              const lim =
                 typeof msg.limit === "number"
-              ) {
-                setUsed(msg.limit - msg.left);
-                setLimit(msg.limit);
-              } else if (typeof msg.left === "number") {
-                setLimit(20);
-                setUsed(20 - (msg.left as number));
+                  ? (msg.limit as number)
+                  : ASK_DAILY_LIMIT;
+              if (left !== undefined) {
+                setLimit(lim);
+                setUsed(lim - left);
               }
-              setState("idle");
+              const applied =
+                typeof msg.applied === "number"
+                  ? (msg.applied as number)
+                  : streamApplied;
+              setLastDoneApplied(applied);
+              if (!streamErrored && !sawAsk) {
+                setState("done");
+              }
+              if (groupOpenRef.current) {
+                optionsRef.current.endUndoGroup();
+                groupOpenRef.current = false;
+              }
+              optionsRef.current.onAppliedSummary?.([...didRef.current]);
             }
           }
         }
 
-        if (actions.length) {
-          const attachmentAssetIds = new Map(
-            args.attachments.map((row) => [row.alias, row.assetId]),
-          );
-          const page = toAskPage(
-            deps.doc,
-            args.pageId,
-            args.view,
-            args.selection ? { elementId: args.selection } : null,
-          );
-          const aliases = buildDocAssetAliases(deps.doc, args.pageId);
-          const mapCtx = {
-            page,
-            view: args.view,
-            aliases,
-            attachmentAssetIds,
-            doc: deps.doc,
-            pageId: args.pageId,
-          };
-          const commands = actions
-            .filter((action) => validateParsedAction(action, mapCtx).ok)
-            .flatMap((action) => mapAction(action, mapCtx));
-          if (commands.length) {
-            await deps.runCommands(commands);
-          }
+        await Promise.all(pendingActions);
+
+        if (!streamDone && streamApplied > 0 && !streamErrored) {
+          setPartialMessage(ASK_COPY.partialConnection);
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setState("error");
-          setError(ASK_COPY.provider);
+          setError(askServerErrorMessage("provider"));
+          if (streamApplied > 0) {
+            setPartialMessage(ASK_COPY.partialConnection);
+          }
+        } else {
+          setState("idle");
+        }
+        if (groupOpenRef.current) {
+          optionsRef.current.endUndoGroup();
+          groupOpenRef.current = false;
         }
       } finally {
         abortRef.current = null;
-        setState("idle");
       }
     },
-    [deps],
+    [resetTurn],
   );
+
+  const buildPrevious = useCallback((): AskPreviousTurn | undefined => {
+    const prev = previousRef.current;
+    if (!prev) return undefined;
+    return prev;
+  }, []);
 
   return {
     state,
     error,
+    partialMessage,
     question,
+    askOptions,
     used,
     limit,
-    run,
-    cancel,
+    available,
+    appliedCount,
+    lastDoneApplied,
+    refreshUsage,
+    send,
+    stop,
+    buildPrevious,
+    resetTurn,
   };
 }
