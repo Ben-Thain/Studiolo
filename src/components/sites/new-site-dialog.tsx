@@ -84,9 +84,10 @@ export function NewSiteButton({
       </Button>
       {open && narrow ? (
         <MobileNewSite
+          key={`${initialStep ?? "1"}:${initialTemplate ?? "blank"}:${initialName ?? ""}`}
           parts={parts}
-          initialTemplate={templateId}
-          initialName={name}
+          initialTemplate={initialTemplate}
+          initialName={initialName}
           initialStep={initialStep}
         />
       ) : null}

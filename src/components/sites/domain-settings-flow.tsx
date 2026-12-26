@@ -27,6 +27,12 @@ import { Pill } from "@/components/ui/pill";
 import { Stepper } from "@/components/ui/stepper";
 import { Dialog } from "@/components/ui/dialog";
 import type { DnsRecordRow } from "@/lib/domains/dns-records";
+import {
+  DomainMobileAdd,
+  DomainMobileCheck,
+  DomainMobileDns,
+  DomainMobileStepLine,
+} from "@/components/sites/domain-mobile";
 import { AREA_COPY } from "@/lib/sites/copy";
 
 export type DomainFlowState = {
@@ -267,8 +273,72 @@ export function DomainSettingsFlow({
         ? AREA_COPY.domainLead
         : null;
 
+  const mobileStep =
+    showAdd && !showDns
+      ? { n: 1, label: AREA_COPY.domainStepDomain }
+      : showDns
+        ? { n: 2, label: AREA_COPY.domainStepDns }
+        : showCheck && checkDomainState?.status !== "connected"
+          ? { n: 3, label: AREA_COPY.domainStepCheck }
+          : null;
+
   return (
-    <div>
+    <>
+      <div className="min-[900px]:hidden">
+        <h1 className="text-[28px] leading-9 font-medium text-ink">
+          {AREA_COPY.domainTitle}
+        </h1>
+        {pageLead ? (
+          <p className="mt-2 text-base leading-6 text-ink-3">{pageLead}</p>
+        ) : null}
+        <DomainMobileStepLine
+          step={mobileStep?.n ?? 1}
+          label={mobileStep?.label ?? ""}
+          hidden={!mobileStep}
+        />
+        {showAdd ? (
+          <DomainMobileAdd
+            input={input}
+            onInput={setInput}
+            domainsAvailable={domainsAvailable}
+            pending={pending}
+            reloadNotice={reloadNotice}
+            expiredHostname={expiredHostname}
+            fieldErrorMessage={fieldErrorMessage}
+            showInUse={showInUse}
+            onContinue={() => void onContinue()}
+            onCancel={onCancelAdd}
+          />
+        ) : null}
+        {showDns && (pendingDns || domain) ? (
+          <DomainMobileDns
+            records={pendingDns?.records ?? domain?.records ?? []}
+            pending={pending}
+            settingsHref={`/sites/${siteId}/settings`}
+            onDnsAdded={onDnsAdded}
+          />
+        ) : null}
+        {showCheck && checkDomainState ? (
+          <DomainMobileCheck
+            siteId={siteId}
+            checkDomainState={checkDomainState}
+            siteName={siteName}
+            siteStatus={siteStatus}
+            studioloUrl={studioloUrl}
+            passwordOn={passwordOn}
+            checkMessage={checkMessage}
+            wrongRecords={wrongRecords}
+            createdAt={checkDomainState.createdAt}
+            pending={pending}
+            onCheckAgain={onCheckAgain}
+            onViewDns={() => setViewDns(true)}
+            onRemove={() => setRemoveOpen(true)}
+            onChange={() => setChangeOpen(true)}
+          />
+        ) : null}
+      </div>
+
+      <div className="hidden min-[900px]:block">
       {pageLead ? (
         <p className="text-sm leading-5 text-ink-3">{pageLead}</p>
       ) : null}
@@ -476,6 +546,7 @@ export function DomainSettingsFlow({
           </div>
         </div>
       ) : null}
+      </div>
 
       <Dialog
         open={removeOpen}
@@ -565,6 +636,6 @@ export function DomainSettingsFlow({
           {AREA_COPY.domainChangeBody(activeHostname, studioloUrl)}
         </p>
       </Dialog>
-    </div>
+    </>
   );
 }

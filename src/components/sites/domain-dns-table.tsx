@@ -19,7 +19,7 @@ export function DomainDnsTable({ records }: { records: DnsRecordRow[] }) {
   }
 
   return (
-    <table className="mt-6 w-full border-collapse text-left text-sm">
+    <table className="mt-6 hidden w-full border-collapse text-left text-sm min-[900px]:table">
       <thead>
         <tr className="border-b border-line text-xs leading-4 text-ink-2">
           <th className="pb-3 pr-4 font-medium">Type</th>

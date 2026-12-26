@@ -25,6 +25,7 @@ export function TemplatePicker({
   name = "",
   backTo,
   mobileNavigate = false,
+  hideStartFrom = false,
 }: {
   value: TemplateId;
   onChange: (id: TemplateId) => void;
@@ -33,6 +34,8 @@ export function TemplatePicker({
   backTo: string;
   /** Below 900px, a tap opens the preview (blank goes to step 2). */
   mobileNavigate?: boolean;
+  /** Mobile new-site flow shows its own step line. */
+  hideStartFrom?: boolean;
 }) {
   const router = useRouter();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -86,13 +89,25 @@ export function TemplatePicker({
 
   return (
     <div>
-      <p id="start-from" className="text-xs leading-4 font-medium text-ink-2">
-        Start from
-      </p>
+      {hideStartFrom ? (
+        <span id="start-from" className="sr-only">
+          Start from
+        </span>
+      ) : (
+        <p
+          id="start-from"
+          className="text-[13px] leading-5 font-medium text-ink-2 min-[900px]:text-xs min-[900px]:leading-4"
+        >
+          Start from
+        </p>
+      )}
       <div
         role="radiogroup"
         aria-labelledby="start-from"
-        className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 min-[900px]:grid-cols-3 min-[900px]:gap-6"
+        className={cn(
+          "grid grid-cols-2 gap-x-3 gap-y-4 min-[900px]:mt-3 min-[900px]:grid-cols-3 min-[900px]:gap-6",
+          hideStartFrom ? "" : "mt-3",
+        )}
       >
         {TEMPLATES.map((template, index) => {
           const selected = template.id === value;
@@ -130,7 +145,7 @@ export function TemplatePicker({
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-2 block text-[15px] leading-5 text-ink min-[900px]:text-[13px] min-[900px]:leading-5">
+                  <span className="mt-2 block text-[15px] leading-5 text-ink max-[899px]:font-medium min-[900px]:text-[13px] min-[900px]:font-normal min-[900px]:leading-5">
                     {template.name}
                   </span>
                   <span className="mt-0.5 block text-[13px] leading-[18px] text-ink-3 min-[900px]:text-xs min-[900px]:leading-4">

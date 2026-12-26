@@ -3,7 +3,7 @@ export function DomainWrongRecordsTable({ rows }: { rows: WrongRecordRow[] }) {
   if (!rows.length) return null;
 
   return (
-    <div className="mt-6">
+    <div className="mt-6 hidden min-[900px]:block">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line text-xs leading-4 text-ink-2">

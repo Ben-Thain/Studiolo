@@ -34,7 +34,12 @@ import {
 } from "@/components/sites/publish-control";
 import { StatusDot } from "@/components/ui/top-bar";
 import { TopBar } from "@/components/ui/top-bar";
-import { CLIENT_COPY, FORM_COPY, SITES_COPY } from "@/lib/sites/copy";
+import {
+  AREA_COPY,
+  CLIENT_COPY,
+  FORM_COPY,
+  SITES_COPY,
+} from "@/lib/sites/copy";
 import { cn } from "@/lib/utils";
 import {
   EditorShellSlotsProvider,
@@ -233,6 +238,8 @@ function SiteShellLayout({
   const initial = site.name.trim().slice(0, 1).toUpperCase() || "S";
   const crumbs = breadcrumbSegments(pathname, site.id, breadcrumbLabel);
   const publishTone = area === "editor" ? "primary" : "outlined";
+  const customDomainMobile =
+    pathname === `/sites/${site.id}/settings/domain`;
 
   return (
     <BreadcrumbTailContext.Provider value={breadcrumbApi}>
@@ -364,40 +371,52 @@ function SiteShellLayout({
           </div>
 
           <div className="sticky top-0 z-20 min-[900px]:hidden">
-            <MobileNavBar
-              title={site.name}
-              backHref="/sites"
-              backLabel={SITES_COPY.backToSites}
-              onTitle={() => setMenuOpen(true)}
-              subtitle={
-                area === "editor" && pageTitle ? (
-                  pageTitle
-                ) : (
-                  <>
-                    <StatusDot status={site.status} />
-                    <span className="ml-1.5">{statusLabel}</span>
-                    {site.passwordOn ? (
-                      <Icon
-                        name="lock"
-                        size={12}
-                        className="ml-1.5 text-ink-3"
-                        aria-hidden
-                      />
-                    ) : null}
-                  </>
-                )
-              }
-              action={
-                <span className="pr-1">
-                  <PublishControl
-                    site={site}
-                    size="nav"
-                    placement="sheet"
-                    tone={publishTone}
-                  />
-                </span>
-              }
-            />
+            {customDomainMobile ? (
+              <header className="flex h-11 items-center border-b border-line bg-bg px-1">
+                <Link
+                  href={`/sites/${site.id}/settings`}
+                  className="inline-flex h-11 items-center gap-0.5 px-2 text-base leading-6 text-ink"
+                >
+                  <Icon name="chevron-left" size={20} aria-hidden />
+                  {AREA_COPY.backToSettings}
+                </Link>
+              </header>
+            ) : (
+              <MobileNavBar
+                title={site.name}
+                backHref="/sites"
+                backLabel={SITES_COPY.backToSites}
+                onTitle={() => setMenuOpen(true)}
+                subtitle={
+                  area === "editor" && pageTitle ? (
+                    pageTitle
+                  ) : (
+                    <>
+                      <StatusDot status={site.status} />
+                      <span className="ml-1.5">{statusLabel}</span>
+                      {site.passwordOn ? (
+                        <Icon
+                          name="lock"
+                          size={12}
+                          className="ml-1.5 text-ink-3"
+                          aria-hidden
+                        />
+                      ) : null}
+                    </>
+                  )
+                }
+                action={
+                  <span className="pr-1">
+                    <PublishControl
+                      site={site}
+                      size="nav"
+                      placement="sheet"
+                      tone={publishTone}
+                    />
+                  </span>
+                }
+              />
+            )}
             {area === "editor" ? (
               <div
                 ref={(node) => slots.bindMobileSaveRef(node)}
