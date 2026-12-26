@@ -12,17 +12,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ token: string }> },
 ) {
   const { token } = await context.params;
-  const url = new URL(_request.url);
+  const url = new URL(request.url);
   const slug = url.searchParams.get("slug")?.trim();
   if (!slug)
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  const loaded = await loadRoomForClientAction(slug, token);
-  if (!loaded)
+  const loaded = await loadRoomForClientAction(
+    slug,
+    token,
+    request.headers.get("cookie"),
+  );
+  if (loaded.kind === "not_found")
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (loaded.kind === "forbidden")
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const admin = createAdminClient();
   const { data } = await admin
     .from("client_room_messages")
@@ -38,15 +44,27 @@ export async function POST(
   context: { params: Promise<{ token: string }> },
 ) {
   const { token } = await context.params;
-  const body = (await request.json()) as { slug?: string; text?: string };
+  const body = (await request.json().catch(() => null)) as {
+    slug?: string;
+    text?: string;
+  } | null;
+  if (!body) {
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  }
   const slug = body.slug?.trim();
   const text = body.text?.trim();
   if (!slug || !text) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
-  const loaded = await loadRoomForClientAction(slug, token);
-  if (!loaded)
+  const loaded = await loadRoomForClientAction(
+    slug,
+    token,
+    request.headers.get("cookie"),
+  );
+  if (loaded.kind === "not_found")
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (loaded.kind === "forbidden")
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   if (!(await clientRoomRateLimit(token, "message", 30))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }

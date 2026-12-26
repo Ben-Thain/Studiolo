@@ -3,7 +3,7 @@ import { orderedSectionsForPage } from "@/editor/section-order";
 import type { EditorDoc } from "@/editor/types";
 import { buildDocAssetAliases } from "./assets";
 import { isLockedElement, isLockedSection } from "./locked";
-import type { AskPage, AskSelection, AskView } from "./types";
+import type { AskPage, AskView } from "./types";
 
 function textSnippet(text: string, max = 240): string {
   const trimmed = text.replace(/\s+/g, " ").trim();
@@ -16,8 +16,10 @@ export function toAskPage(
   doc: EditorDoc,
   pageId: string,
   view: AskView,
-  selection: AskSelection,
+  elementIds: string[],
 ): AskPage {
+  const mentionIds = elementIds.slice(0, 3);
+  const mentioned = new Set(mentionIds);
   const page = doc.pages.find((p) => p.id === pageId);
   const docAliases = buildDocAssetAliases(doc, pageId);
   const aliasByAsset = new Map(
@@ -45,6 +47,7 @@ export function toAskPage(
         type: element.type,
         sectionId: element.sectionId,
         locked: isLockedElement(doc, element),
+        mentioned: mentioned.has(element.id),
         hidden: layout?.hidden ?? false,
         span: layout?.span,
         rows: layout?.rows,
@@ -84,7 +87,7 @@ export function toAskPage(
     pageId,
     title: page?.title ?? "Page",
     view,
-    selection: selection?.elementId ?? null,
+    selection: mentionIds.length > 0 ? mentionIds[0]! : null,
     sections,
     elements,
     assets,

@@ -6,6 +6,7 @@ import { buildDocAssetAliases } from "@/lib/ask/assets";
 import { ASK_COPY, askServerErrorMessage } from "@/lib/ask/copy";
 import { ASK_DAILY_LIMIT } from "@/lib/ask/constants";
 import { mapAction } from "@/lib/ask/map";
+import { parseSseChunk } from "@/lib/ask/sse-parse";
 import { toAskPage } from "@/lib/ask/page-view";
 import type { AskAction } from "@/lib/ask/schema";
 import { validateParsedAction } from "@/lib/ask/validate";
@@ -58,28 +59,6 @@ export type UseAskControllerOptions = {
   onNone: (reason: string) => void;
   onAppliedSummary?: (lines: string[]) => void;
 };
-
-function parseSseChunk(buffer: string): {
-  messages: Record<string, unknown>[];
-  rest: string;
-} {
-  const parts = buffer.split("\n\n");
-  const rest = parts.pop() ?? "";
-  const messages: Record<string, unknown>[] = [];
-  for (const part of parts) {
-    for (const line of part.split("\n")) {
-      if (!line.startsWith("data:")) continue;
-      try {
-        messages.push(
-          JSON.parse(line.slice(5).trim()) as Record<string, unknown>,
-        );
-      } catch {
-        // skip malformed line
-      }
-    }
-  }
-  return { messages, rest };
-}
 
 function whyLine(action: AskAction): string | null {
   if ("why" in action && typeof action.why === "string" && action.why.trim()) {
@@ -182,31 +161,32 @@ export function useAskController(options: UseAskControllerOptions) {
       const attachmentAssetIds = new Map(
         args.attachments.map((row) => [row.ref, row.assetId]),
       );
-      const page = toAskPage(
-        optionsRef.current.doc,
-        args.pageId,
-        args.view,
-        args.selection[0] ? { elementId: args.selection[0] } : null,
-      );
-      const aliases = buildDocAssetAliases(
-        optionsRef.current.doc,
-        args.pageId,
-      );
-      const mapCtx = {
-        page,
-        view: args.view,
-        aliases,
-        attachmentAssetIds,
-        doc: optionsRef.current.doc,
-        pageId: args.pageId,
+      const selectionIds = args.selection.slice(0, 3);
+      const rebuildMapCtx = () => {
+        const currentDoc = optionsRef.current.doc;
+        return {
+          page: toAskPage(currentDoc, args.pageId, args.view, selectionIds),
+          view: args.view,
+          aliases: buildDocAssetAliases(currentDoc, args.pageId),
+          attachmentAssetIds,
+          doc: currentDoc,
+          pageId: args.pageId,
+        };
       };
+      let mapCtx = rebuildMapCtx();
 
       let actionIndex = 0;
       let streamApplied = 0;
       let streamDone = false;
       let streamErrored = false;
       let sawAsk = false;
-      const pendingActions: Promise<void>[] = [];
+
+      const closeUndoGroup = () => {
+        if (groupOpenRef.current) {
+          optionsRef.current.endUndoGroup();
+          groupOpenRef.current = false;
+        }
+      };
 
       try {
         const response = await fetch("/api/ask", {
@@ -225,7 +205,32 @@ export function useAskController(options: UseAskControllerOptions) {
           signal: controller.signal,
         });
 
-        if (!response.ok || !response.body) {
+        if (!response.ok) {
+          const contentType = response.headers.get("content-type") ?? "";
+          if (contentType.includes("text/event-stream")) {
+            const text = await response.text();
+            const { messages } = parseSseChunk(`${text}\n\n`);
+            for (const msg of messages) {
+              if (msg.t === "error" && typeof msg.code === "string") {
+                if (typeof msg.left === "number") {
+                  setLimit(ASK_DAILY_LIMIT);
+                  setUsed(ASK_DAILY_LIMIT - (msg.left as number));
+                }
+                setError(
+                  askServerErrorMessage(msg.code as AskErrorCode),
+                );
+              }
+            }
+            if (!messages.some((m) => m.t === "error")) {
+              setError(askServerErrorMessage("badRequest"));
+            }
+          } else {
+            setError(askServerErrorMessage("badRequest"));
+          }
+          setState("error");
+          return;
+        }
+        if (!response.body) {
           setState("error");
           setError(askServerErrorMessage("badRequest"));
           return;
@@ -272,6 +277,7 @@ export function useAskController(options: UseAskControllerOptions) {
               setLastDoneApplied(0);
             }
             if (kind === "action" && msg.action) {
+              mapCtx = rebuildMapCtx();
               const raw = msg.action as AskAction;
               const validated = validateParsedAction(raw, mapCtx);
               if (!validated.ok) continue;
@@ -287,13 +293,9 @@ export function useAskController(options: UseAskControllerOptions) {
               setAppliedCount(streamApplied);
               const line = whyLine(action);
               if (line) didRef.current = [...didRef.current, line].slice(-8);
-              pendingActions.push(
-                Promise.resolve(
-                  optionsRef.current.onAction(action, commands, {
-                    index: actionIndex,
-                  }),
-                ),
-              );
+              await optionsRef.current.onAction(action, commands, {
+                index: actionIndex,
+              });
             }
             if (kind === "done") {
               streamDone = true;
@@ -317,16 +319,10 @@ export function useAskController(options: UseAskControllerOptions) {
               if (!streamErrored && !sawAsk) {
                 setState("done");
               }
-              if (groupOpenRef.current) {
-                optionsRef.current.endUndoGroup();
-                groupOpenRef.current = false;
-              }
               optionsRef.current.onAppliedSummary?.([...didRef.current]);
             }
           }
         }
-
-        await Promise.all(pendingActions);
 
         if (!streamDone && streamApplied > 0 && !streamErrored) {
           setPartialMessage(ASK_COPY.partialConnection);
@@ -344,11 +340,8 @@ export function useAskController(options: UseAskControllerOptions) {
         } else {
           setState("idle");
         }
-        if (groupOpenRef.current) {
-          optionsRef.current.endUndoGroup();
-          groupOpenRef.current = false;
-        }
       } finally {
+        closeUndoGroup();
         abortRef.current = null;
       }
     },

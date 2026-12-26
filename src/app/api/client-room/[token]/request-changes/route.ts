@@ -20,8 +20,22 @@ export async function POST(
   if (!slug || !deliverableId)
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
 
-  const ctx = await loadRoomForClientAction(slug, token);
-  if (!ctx) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const note = body?.note?.trim() ?? "";
+  if (note.length > 1000)
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+
+  const loaded = await loadRoomForClientAction(
+    slug,
+    token,
+    request.headers.get("cookie"),
+  );
+  if (loaded.kind === "not_found")
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (loaded.kind === "forbidden")
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const ctx = loaded;
+  if (ctx.link.stage !== "active")
+    return NextResponse.json({ error: "wrong_stage" }, { status: 409 });
   if (!(await clientRoomRateLimit(token, "request-changes", 60)))
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
@@ -31,7 +45,7 @@ export async function POST(
     .from("client_room_deliverables")
     .update({
       status: "changes_requested",
-      client_note: body?.note?.trim() || null,
+      client_note: note || null,
       responded_at: now,
     })
     .eq("id", deliverableId)

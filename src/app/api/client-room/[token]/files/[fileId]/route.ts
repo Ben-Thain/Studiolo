@@ -15,8 +15,16 @@ export async function GET(
   const slug = new URL(request.url).searchParams.get("slug")?.trim();
   if (!slug) return NextResponse.json({ error: "bad_request" }, { status: 400 });
 
-  const ctx = await loadRoomForClientAction(slug, token);
-  if (!ctx) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const loaded = await loadRoomForClientAction(
+    slug,
+    token,
+    request.headers.get("cookie"),
+  );
+  if (loaded.kind === "not_found")
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (loaded.kind === "forbidden")
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const ctx = loaded;
   if (!(await clientRoomRateLimit(token, "file", 120)))
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 

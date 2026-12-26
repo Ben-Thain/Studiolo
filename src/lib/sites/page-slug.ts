@@ -17,6 +17,15 @@ export const RESERVED_PAGE_SLUGS = [
   "robots.txt",
   "sitemap.xml",
   "templates",
+  "c",
+  "icon",
+  "opengraph-image",
+  "login",
+  "signup",
+  "auth",
+  "sites",
+  "account",
+  "plan",
 ] as const;
 
 const RESERVED = new Set<string>(RESERVED_PAGE_SLUGS);

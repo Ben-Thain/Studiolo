@@ -21,8 +21,18 @@ export async function POST(
   if (!slug || !text || !name || text.length > 1000 || name.length > 120)
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
 
-  const ctx = await loadRoomForClientAction(slug, token);
-  if (!ctx) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const loaded = await loadRoomForClientAction(
+    slug,
+    token,
+    request.headers.get("cookie"),
+  );
+  if (loaded.kind === "not_found")
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (loaded.kind === "forbidden")
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const ctx = loaded;
+  if (ctx.link.stage !== "done")
+    return NextResponse.json({ error: "wrong_stage" }, { status: 409 });
   if (!(await clientRoomRateLimit(token, "testimonial", 20)))
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 

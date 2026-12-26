@@ -41,7 +41,7 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
 
   for (const site of sites ?? []) {
     try {
-      await detachSiteDomain(site.id);
+      await detachSiteDomain(site.id, { rethrow: true });
       await invalidateSiteCaches(site.id);
     } catch (error) {
       console.error("[deleteAccount] domain/cache", {

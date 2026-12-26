@@ -35,6 +35,10 @@ describe("tenant host middleware", () => {
     expect(blockedOnTenantHost("/")).toBe(false);
     expect(blockedOnTenantHost("/api/assets/a/b")).toBe(false);
     expect(blockedOnTenantHost("/api/views")).toBe(false);
+    expect(blockedOnTenantHost("/api/forms/submit")).toBe(false);
+    expect(blockedOnTenantHost("/api/client-room/abc123/accept")).toBe(false);
+    expect(blockedOnTenantHost("/api/ask")).toBe(true);
+    expect(blockedOnTenantHost("/api/inbound/rooms")).toBe(true);
   });
 
   it("404s an unknown host and a custom host's app routes", async () => {

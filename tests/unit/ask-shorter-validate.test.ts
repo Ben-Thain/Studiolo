@@ -6,7 +6,7 @@ import { rivertonHomeDoc, RIVERTON_HOME } from "../fixtures/riverton-home";
 
 describe("ask shorter on riverton", () => {
   it("validates stub setText target", () => {
-    const page = toAskPage(rivertonHomeDoc, RIVERTON_HOME, "desktop", null);
+    const page = toAskPage(rivertonHomeDoc, RIVERTON_HOME, "desktop", []);
     const text = page.elements.find((e) => e.type === "text" && !e.locked);
     expect(text).toBeTruthy();
     const ctx = {

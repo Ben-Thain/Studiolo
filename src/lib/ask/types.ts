@@ -26,6 +26,7 @@ export type AskPageElement = {
   type: string;
   sectionId: string;
   locked: boolean;
+  mentioned?: boolean;
   text?: string;
   alt?: string;
   asset?: string;

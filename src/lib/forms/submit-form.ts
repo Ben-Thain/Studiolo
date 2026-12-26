@@ -18,6 +18,7 @@ import type { SiteSnapshot } from "@/lib/publish/types";
 import { readIpHashSalt } from "@/lib/publish/gate-secret";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendSubmissionOwnerEmail } from "@/lib/email/submission-notification";
+import { safeNext } from "@/lib/auth/next";
 
 const TOKEN_RE = /^[a-z2-7]{16}$/;
 
@@ -65,12 +66,14 @@ function questionsFromSnapshot(snapshot: SiteSnapshot): CustomQuestion[] {
 function fakeSuccess(
   wantsJson: boolean | undefined,
   redirectTo: string | null,
+  requestOrigin: string,
 ): Response {
   if (wantsJson === true) {
     return Response.json({ ok: true });
   }
-  if (redirectTo) {
-    const url = new URL(redirectTo);
+  const safePath = redirectTo ? safeNext(redirectTo) : null;
+  if (safePath) {
+    const url = new URL(safePath, requestOrigin);
     url.searchParams.set("sent", "1");
     return Response.redirect(url.toString(), 303);
   }
@@ -94,6 +97,7 @@ async function gateAllows(
 }
 
 export async function handleFormSubmit(request: Request): Promise<Response> {
+  const requestOrigin = new URL(request.url).origin;
   const contentType = request.headers.get("content-type") ?? "";
   const wantsJson =
     contentType.includes("application/json") ||
@@ -129,6 +133,7 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
     return fakeSuccess(
       wantsJson,
       typeof raw._redirect === "string" ? raw._redirect : null,
+      requestOrigin,
     );
   }
   const elapsed = input.elapsed ?? 0;
@@ -136,6 +141,7 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
     return fakeSuccess(
       wantsJson,
       typeof raw._redirect === "string" ? raw._redirect : null,
+      requestOrigin,
     );
   }
 
@@ -148,16 +154,16 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
     .not("live_publish_id", "is", null)
     .maybeSingle();
   if (siteRow.error || !siteRow.data) {
-    return fakeSuccess(wantsJson, null);
+    return fakeSuccess(wantsJson, null, requestOrigin);
   }
 
   const live = await getLiveSiteBySlug(siteRow.data.slug);
   if (!live || live.siteId !== input.siteId) {
-    return fakeSuccess(wantsJson, null);
+    return fakeSuccess(wantsJson, null, requestOrigin);
   }
 
   if (!pageHasFormElement(live.snapshot, input.pageId)) {
-    return fakeSuccess(wantsJson, null);
+    return fakeSuccess(wantsJson, null, requestOrigin);
   }
 
   const gateOk = await gateAllows(
@@ -261,5 +267,6 @@ export async function handleFormSubmit(request: Request): Promise<Response> {
   return fakeSuccess(
     wantsJson,
     typeof raw._redirect === "string" ? raw._redirect : null,
+    requestOrigin,
   );
 }
