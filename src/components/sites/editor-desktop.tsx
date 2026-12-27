@@ -59,12 +59,11 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { registerEditorFlush } from "./editor-flush";
 import { EditorLayersList } from "./editor-layers-list";
 import {
-  MobileBlockActionBar,
-  MobileEditorQuickActions,
   MobileSaveStatus,
-  MobileTextEditSheet,
   MobileUndoChip,
 } from "./editor-mobile-chrome";
+import { MobileBlockEditSheet } from "./mobile-block-edit-sheet";
+import { MobileSectionsSheet } from "./mobile-sections-sheet";
 import {
   useSiteShellChrome,
   useSuppressMobileEditorHeader,
@@ -85,35 +84,9 @@ const MobileAddSheet = dynamic(
   () => import("./editor-mobile-chrome").then((module) => module.MobileAddSheet),
   { ssr: false },
 );
-const MobileAlignSheet = dynamic(
-  () =>
-    import("./editor-mobile-chrome").then((module) => module.MobileAlignSheet),
-  { ssr: false },
-);
-const MobileAltSheet = dynamic(
-  () => import("./editor-mobile-chrome").then((module) => module.MobileAltSheet),
-  { ssr: false },
-);
 const MobileDeleteSheet = dynamic(
   () =>
     import("./editor-mobile-chrome").then((module) => module.MobileDeleteSheet),
-  { ssr: false },
-);
-const MobileFontSheet = dynamic(
-  () => import("./editor-mobile-chrome").then((module) => module.MobileFontSheet),
-  { ssr: false },
-);
-const MobileLayersSheet = dynamic(
-  () =>
-    import("./editor-mobile-chrome").then((module) => module.MobileLayersSheet),
-  { ssr: false },
-);
-const MobileLinkSheet = dynamic(
-  () => import("./editor-mobile-chrome").then((module) => module.MobileLinkSheet),
-  { ssr: false },
-);
-const MobileSizeSheet = dynamic(
-  () => import("./editor-mobile-chrome").then((module) => module.MobileSizeSheet),
   { ssr: false },
 );
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
@@ -323,20 +296,15 @@ export function EditorDesktop({
   } = useEditorShellSlots();
   const { tabBarVisible } = useSiteShellChrome();
   const [layersPanelOpen, setLayersPanelOpen] = useState(false);
-  const [layersSheet, setLayersSheet] = useState(false);
+  const [sectionsSheet, setSectionsSheet] = useState(false);
   const [addSheet, setAddSheet] = useState(false);
-  const [fontSheet, setFontSheet] = useState(false);
-  const [sizeSheet, setSizeSheet] = useState(false);
-  const [alignSheet, setAlignSheet] = useState(false);
-  const [linkSheet, setLinkSheet] = useState(false);
-  const [altSheet, setAltSheet] = useState(false);
   const [deleteSheet, setDeleteSheet] = useState(false);
   const [undoChip, setUndoChip] = useState(false);
   const [mobileAskExpanded, setMobileAskExpanded] = useState(false);
   const [mobileIslandPhase, setMobileIslandPhase] =
     useState<MobileIslandPhase>("resting");
   const [mobileCanvasInteractNonce, setMobileCanvasInteractNonce] = useState(0);
-  const [textEditSheet, setTextEditSheet] = useState(false);
+  const [mobileEditSheet, setMobileEditSheet] = useState(false);
   const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [askCompareCanvas, setAskCompareCanvas] = useState<{
@@ -361,10 +329,7 @@ export function EditorDesktop({
   const [canvasDragActive, setCanvasDragActive] = useState(false);
   const [askActivity, setAskActivity] = useState(false);
   const phone = usePhoneViewport();
-  useSuppressSiteTabBar(
-    "editor-block-actions",
-    phone && Boolean(selectedId) && mobileIslandPhase === "resting",
-  );
+  useSuppressSiteTabBar("editor-edit-sheet", phone && mobileEditSheet);
   useSuppressSiteTabBar(
     "editor-ask",
     phone && mobileIslandPhase !== "resting",
@@ -379,6 +344,19 @@ export function EditorDesktop({
   const openMobileAsk = useCallback(() => {
     setMobileAskExpanded(true);
     askComposerRef.current?.focus();
+  }, []);
+
+  const jumpToMobileSection = useCallback((sectionId: string) => {
+    const scroller = mobileCanvasScrollRef.current;
+    const node = scroller?.querySelector(
+      `[data-section-id="${sectionId}"]`,
+    ) as HTMLElement | null;
+    if (!scroller || !node) return;
+    const top =
+      node.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop;
+    scroller.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
   }, []);
 
   useEffect(() => {
@@ -431,6 +409,25 @@ export function EditorDesktop({
     },
     [phone],
   );
+
+  const openMobileAskFromBlock = useCallback(() => {
+    setMobileEditSheet(false);
+    openMobileAsk();
+  }, [openMobileAsk]);
+
+  const handleMobileCanvasSelect = useCallback(
+    (id: string | null) => {
+      selectCanvasElement(id);
+      if (!phone) return;
+      setMobileEditSheet(id !== null);
+    },
+    [phone, selectCanvasElement],
+  );
+
+  const closeMobileEditSheet = useCallback(() => {
+    setMobileEditSheet(false);
+    selectCanvasElement(null);
+  }, [selectCanvasElement]);
 
   const reticleElementId = askReticleElementId(askScopeId, {
     shiftMentionMode: !phone && shiftHeld,
@@ -1349,16 +1346,6 @@ export function EditorDesktop({
     </div>
   );
 
-  const mobileBox = selected
-    ? doc.layouts.find(
-        (item) =>
-          item.elementId === selected.id && item.breakpoint === "mobile",
-      )
-    : null;
-  const linkValue = selected?.content.link
-    ? String((selected.content.link as { value?: string }).value ?? "")
-    : "";
-
   const mobilePagePicker = (
     <Menu
       align="start"
@@ -1376,17 +1363,28 @@ export function EditorDesktop({
     />
   );
 
-  const mobileUndoControl = (
-    <button
-      type="button"
-      disabled={!undoEnabled}
-      onClick={() => undo()}
-      className={cn(
-        "inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#0A0A0A] disabled:text-[#C7C7CC]",
-      )}
-    >
-      Undo
-    </button>
+  const mobileHeaderActions = (
+    <div className="flex items-center">
+      <button
+        type="button"
+        aria-label="Sections"
+        onClick={() => setSectionsSheet(true)}
+        className="inline-flex min-h-11 touch-manipulation items-center gap-1 px-2 text-[13px] font-medium text-[#0A0A0A]"
+      >
+        <Icon name="layers" size={18} className="text-[#525252]" />
+        Sections
+      </button>
+      <button
+        type="button"
+        disabled={!undoEnabled}
+        onClick={() => undo()}
+        className={cn(
+          "inline-flex min-h-11 touch-manipulation items-center px-2 text-[13px] font-medium text-[#0A0A0A] disabled:text-[#C7C7CC]",
+        )}
+      >
+        Undo
+      </button>
+    </div>
   );
 
   return (
@@ -1412,11 +1410,15 @@ export function EditorDesktop({
         <div
           ref={mobileCanvasScrollRef}
           data-mobile-canvas-scroller=""
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2"
+          className={cn(
+            "min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2",
+            askActivity && "studio-dot-backdrop studio-dot-backdrop--intense",
+          )}
           onPointerUp={(event) => {
             if (event.pointerType === "touch" && event.target === event.currentTarget) {
-              selectCanvasElement(null);
+              handleMobileCanvasSelect(null);
               setFocusedId(null);
+              setMobileAskExpanded(false);
             }
           }}
         >
@@ -1430,14 +1432,10 @@ export function EditorDesktop({
             selectedId={selectedId}
             editingId={null}
             focusedId={focusedId}
-            onSelect={selectCanvasElement}
+            onSelect={handleMobileCanvasSelect}
             onFocus={setFocusedId}
             onEdit={(id) => {
-              const el = doc.elements.find((item) => item.id === id);
-              if (el?.type === "text") {
-                selectCanvasElement(id);
-                setTextEditSheet(true);
-              }
+              handleMobileCanvasSelect(id);
             }}
             onCommitText={(elementId, text) => {
               const current = docRef.current.elements.find(
@@ -1483,29 +1481,6 @@ export function EditorDesktop({
             }}
           />
         </div>
-        {selected && mobileIslandPhase === "resting" ? (
-          <MobileBlockActionBar
-            element={selected}
-            tabBarVisible={tabBarVisible}
-            onEdit={() => {
-              if (selected.type === "text") setTextEditSheet(true);
-              else if (selected.type === "image") startImage(true);
-            }}
-            onReplace={() => startImage(true)}
-            onMoveUp={() => reorderSelected(-1)}
-            onMoveDown={() => reorderSelected(1)}
-            onDelete={() => setDeleteSheet(true)}
-            onAsk={openMobileAsk}
-            onUnselect={() => selectCanvasElement(null)}
-          />
-        ) : null}
-        {!selectedId && mobileIslandPhase === "resting" ? (
-          <MobileEditorQuickActions
-            tabBarVisible={tabBarVisible}
-            onLayers={() => setLayersSheet(true)}
-            onAdd={() => setAddSheet(true)}
-          />
-        ) : null}
         <MobileUndoChip
           visible={undoChip}
           tabBarVisible={tabBarVisible}
@@ -1514,21 +1489,23 @@ export function EditorDesktop({
             setUndoChip(false);
           }}
         />
-        {selected?.type === "text" ? (
-          <MobileTextEditSheet
-            open={textEditSheet}
-            value={String(selected.content.text ?? "")}
-            onClose={() => setTextEditSheet(false)}
-            onSave={(text) => {
-              if (String(selected.content.text ?? "") === text) return;
-              run({
-                type: "updateContent",
-                elementId: selected.id,
-                content: { text },
-              });
-            }}
-          />
-        ) : null}
+        <MobileBlockEditSheet
+          open={mobileEditSheet && Boolean(selected)}
+          doc={doc}
+          element={selected}
+          onClose={closeMobileEditSheet}
+          onRun={run}
+          onReplace={() => startImage(true)}
+          onMoveUp={() => reorderSelected(-1)}
+          onMoveDown={() => reorderSelected(1)}
+          onDuplicate={() => {
+            if (!selectedId) return;
+            run({ type: "duplicateElement", elementId: selectedId });
+            setUndoChip(true);
+          }}
+          onAsk={openMobileAskFromBlock}
+          onDelete={() => setDeleteSheet(true)}
+        />
         {phone ? (
           <AskEditorShell
             getDoc={() => docRef.current}
@@ -1562,7 +1539,6 @@ export function EditorDesktop({
             mobileIslandExpanded={mobileAskExpanded}
             onMobileIslandExpandedChange={setMobileAskExpanded}
             tabBarVisible={tabBarVisible}
-            blockActionBarVisible={Boolean(selected && mobileIslandPhase === "resting")}
             blockLabel={
               askScopeElement
                 ? mentionLabelForElement(askScopeElement, doc)
@@ -1575,119 +1551,31 @@ export function EditorDesktop({
             composerRef={askComposerRef}
           />
         ) : null}
-        <MobileLayersSheet
-          open={layersSheet}
-          onClose={() => setLayersSheet(false)}
-          onReset={() => {
-            run({ type: "resetMobileAuto", pageId });
+        <MobileSectionsSheet
+          open={sectionsSheet}
+          doc={doc}
+          pageId={pageId}
+          onClose={() => setSectionsSheet(false)}
+          onJumpToSection={jumpToMobileSection}
+          onReorderSection={(sectionId, sortOrder) => {
+            run({ type: "reorderSection", sectionId, sortOrder });
             setUndoChip(true);
           }}
-        >
-          <EditorLayersList
-            doc={doc}
-            pageId={pageId}
-            layout="mobile"
-            selectedId={selectedId}
-            onSelect={(id) => {
-              setSelectedId(id);
-              setLayersSheet(false);
-            }}
-            renameId={renameId}
-            onRenameStart={setRenameId}
-            onRenameCommit={(id, name) =>
-              run({ type: "renameLayer", elementId: id, name })
-            }
-            onRenameEnd={() => setRenameId(null)}
-            onReorderSection={(sectionId, sortOrder) =>
-              run({ type: "reorderSection", sectionId, sortOrder })
-            }
-          />
-        </MobileLayersSheet>
+          onDeleteSection={(sectionId) => {
+            run({ type: "deleteSection", sectionId });
+            setUndoChip(true);
+          }}
+          onAddSection={(sortOrder) => {
+            run({ type: "addSection", pageId, name: "Section", sortOrder });
+            setUndoChip(true);
+          }}
+          onAddBlock={() => setAddSheet(true)}
+        />
         <MobileAddSheet
           open={addSheet}
           onClose={() => setAddSheet(false)}
           onText={addText}
           onImage={() => startImage(false)}
-        />
-        {selected?.type === "text" ? (
-          <>
-            <MobileFontSheet
-              open={fontSheet}
-              value={String(selected.content.fontFamily ?? "Inter")}
-              onClose={() => setFontSheet(false)}
-              onPick={(font) =>
-                run({
-                  type: "updateContent",
-                  elementId: selected.id,
-                  content: { fontFamily: font },
-                })
-              }
-            />
-            <MobileSizeSheet
-              open={sizeSheet}
-              value={Number(selected.content.fontSize ?? 18)}
-              onClose={() => setSizeSheet(false)}
-              onPick={(size) =>
-                run({
-                  type: "updateContent",
-                  elementId: selected.id,
-                  content: { fontSize: size },
-                })
-              }
-            />
-            <MobileAlignSheet
-              open={alignSheet}
-              value={String(selected.content.align ?? "left")}
-              onClose={() => setAlignSheet(false)}
-              onPick={(align) =>
-                run({
-                  type: "updateContent",
-                  elementId: selected.id,
-                  content: { align },
-                })
-              }
-            />
-          </>
-        ) : null}
-        <MobileLinkSheet
-          open={linkSheet}
-          value={linkValue}
-          onClose={() => setLinkSheet(false)}
-          onSave={(value) => {
-            if (!selected) return;
-            const trimmed = value.trim();
-            if (!trimmed) {
-              run({
-                type: "setLink",
-                elementId: selected.id,
-                link: null,
-              });
-              return;
-            }
-            const kind = trimmed.includes("@")
-              ? "email"
-              : trimmed.startsWith("http")
-                ? "url"
-                : "page";
-            run({
-              type: "setLink",
-              elementId: selected.id,
-              link: { kind, value: trimmed },
-            });
-          }}
-        />
-        <MobileAltSheet
-          open={altSheet}
-          value={String(selected?.content.alt ?? "")}
-          onClose={() => setAltSheet(false)}
-          onSave={(alt) => {
-            if (!selected) return;
-            run({
-              type: "updateContent",
-              elementId: selected.id,
-              content: { alt },
-            });
-          }}
         />
         <MobileDeleteSheet
           open={deleteSheet}
@@ -1695,6 +1583,7 @@ export function EditorDesktop({
           onConfirm={() => {
             if (!selectedId) return;
             run({ type: "deleteElement", elementId: selectedId });
+            setMobileEditSheet(false);
             setSelectedId(null);
             setUndoChip(true);
           }}
@@ -1928,7 +1817,7 @@ export function EditorDesktop({
         ? createPortal(mobilePagePicker, mobileHeaderCenterHost)
         : null}
       {mobileHeaderActionsHost && phone
-        ? createPortal(mobileUndoControl, mobileHeaderActionsHost)
+        ? createPortal(mobileHeaderActions, mobileHeaderActionsHost)
         : null}
       {layersHost && !phone
         ? createPortal(<span className="sr-only" aria-hidden />, layersHost)

@@ -42,12 +42,12 @@ test("14a mobile shell, editor sheets, publish; desktop shell intact", async ({
   await page.screenshot({ path: `${OUT}/393-mobile-site-menu.png` });
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Layers" }).click();
-  await expect(page.getByRole("dialog", { name: "Layers" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Layers" })).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Sections" }).click();
+  await expect(page.getByRole("dialog", { name: "Sections" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "+ Add section" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Add text or image" }).click();
   await expect(page.getByRole("dialog", { name: "Add" })).toBeVisible();
   await expect(page.getByText("Adds to both layouts")).toBeVisible();
   await page.keyboard.press("Escape");
