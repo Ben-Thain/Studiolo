@@ -57,7 +57,7 @@ export async function generateAgentTurn(args: {
       toolConfig: {
         functionCallingConfig: { mode: "AUTO" },
       },
-      generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
+      generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
     }),
   });
   if (!response.ok) {

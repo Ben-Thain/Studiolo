@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AgentChrome } from "@/components/agent/agent-chrome";
 import { AgentProvider, useAgent } from "@/components/agent/agent-provider";
+import { useClientMounted } from "@/hooks/use-client-mounted";
 
 const SAMPLE_MESSAGES = [
   { id: "u1", role: "user" as const, text: "hi" },
@@ -28,8 +29,7 @@ export function BloubMobilePreview({
 }: {
   variant?: BloubPreviewVariant;
 }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useClientMounted();
   if (!mounted) return null;
 
   return (

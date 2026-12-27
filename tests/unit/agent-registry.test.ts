@@ -13,6 +13,10 @@ describe("agent tool registry", () => {
         "delete_site",
         "navigate_to",
         "get_site_stats",
+        "audit_site",
+        "update_site_metadata",
+        "create_client_room",
+        "restore_site",
       ]),
     );
     expect(

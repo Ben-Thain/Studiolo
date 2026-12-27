@@ -110,4 +110,33 @@ export const editSiteTool: AgentTool<{
   },
 };
 
-export const editorTools = [inspectSiteTool, editSiteTool];
+export const auditSiteTool: AgentTool<{
+  siteId?: string;
+}> = {
+  name: "audit_site",
+  description:
+    "Deep-read every page, section, and text block on a site for SEO, copy, or accessibility reviews.",
+  inputSchema: z.object({ siteId: z.string().uuid().optional() }).strict(),
+  safety: "read",
+  async execute(ctx, args) {
+    const siteId = args.siteId ?? ctx.siteId;
+    if (!siteId) return { ok: false, summary: "Which site?" };
+    const pages = await getSitePages(siteId);
+    if (pages.length === 0) return { ok: false, summary: "No pages on this site." };
+    const doc = await loadEditorDoc(siteId);
+    const audited = pages.map((page) =>
+      toAskPage(doc, page.id, "desktop", []),
+    );
+    return {
+      ok: true,
+      summary: `Audited ${pages.length} page${pages.length === 1 ? "" : "s"}.`,
+      data: {
+        pages: audited,
+        pageCount: pages.length,
+        sectionCount: audited.reduce((sum, page) => sum + page.sections.length, 0),
+      },
+    };
+  },
+};
+
+export const editorTools = [inspectSiteTool, auditSiteTool, editSiteTool];

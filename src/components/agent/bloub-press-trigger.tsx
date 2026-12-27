@@ -17,7 +17,8 @@ export function BloubPressTrigger({
   className?: string;
   onTap?: () => void;
 }) {
-  const { prefs, bloubState, setCustomiserOpen } = useAgent();
+  const { prefs, bloubState, bloubExpression, sheetPop, setCustomiserOpen } =
+    useAgent();
   const [holding, setHolding] = useState(false);
   const longPress = useLongPress(
     () => {
@@ -50,6 +51,8 @@ export function BloubPressTrigger({
         color={prefs.color}
         shape={prefs.shape}
         state={bloubState}
+        expression={bloubExpression}
+        pop={sheetPop}
       />
     </button>
   );
