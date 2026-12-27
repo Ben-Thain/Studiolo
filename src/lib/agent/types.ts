@@ -62,6 +62,35 @@ export type AgentUndoPayload =
       siteId: string;
       linkId: string;
       notes: string | null;
+    }
+  | {
+      kind: "site_metadata";
+      siteId: string;
+      before: {
+        name: string;
+        slug: string;
+        seoTitle: string;
+        seoDescription: string;
+      };
+    }
+  | {
+      kind: "room_todo_restore";
+      siteId: string;
+      linkId: string;
+      label: string;
+      done: boolean;
+    }
+  | {
+      kind: "room_links";
+      siteId: string;
+      linkId: string;
+      before: {
+        bookingUrl: string | null;
+        paymentUrl: string | null;
+        phone: string | null;
+        whatsapp: string | null;
+        clientEmail: string | null;
+      };
     };
 
 export type AgentToolResult = {

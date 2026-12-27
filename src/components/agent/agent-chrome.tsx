@@ -8,7 +8,7 @@ import {
 } from "motion/react";
 import { IOS_SHEET_SPRING, iosTapHaptic } from "@/lib/motion/ios";
 import { mobileHaptic } from "@/lib/motion/haptics";
-import { ChevronDown, Palette, X } from "lucide-react";
+import { ArrowUp, ChevronDown, Palette, Undo2, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -19,7 +19,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useClientMounted } from "@/hooks/use-client-mounted";
-import { useIosKeyboardInset } from "@/hooks/use-ios-keyboard-inset";
+import {
+  useBodyScrollLock,
+  useIosKeyboardInset,
+} from "@/hooks/use-ios-keyboard-inset";
 import { AskLimitDialog } from "@/components/sites/ask/ask-limit-dialog";
 import { BLOUB_COLORS, BLOUB_COPY, BLOUB_SHAPES } from "@/lib/agent/copy";
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
@@ -36,7 +39,7 @@ function Composer({
   compact?: boolean;
   autoFocus?: boolean;
 }) {
-  const { send, sending, draft, setDraft } = useAgent();
+  const { send, sending, draft, setDraft, setComposerFocused } = useAgent();
   return (
     <form
       aria-label={BLOUB_COPY.landmark}
@@ -51,6 +54,8 @@ function Composer({
         autoFocus={autoFocus}
         rows={1}
         onChange={(event) => setDraft(event.target.value)}
+        onFocus={() => setComposerFocused(true)}
+        onBlur={() => setComposerFocused(false)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
@@ -68,7 +73,7 @@ function Composer({
         aria-label={BLOUB_COPY.send}
         className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F2F2F5] text-ink disabled:opacity-40"
       >
-        ↑
+        <ArrowUp size={17} strokeWidth={2} aria-hidden />
       </button>
     </form>
   );
@@ -130,9 +135,10 @@ function Stream({ mobile = false }: { mobile?: boolean }) {
                     mobileHaptic(10);
                     void undo(message.id);
                   }}
-                  className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#F2F2F5] px-3 text-[13px] text-ink-2"
+                  className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#F2F2F5] px-3 text-[13px] text-ink-2"
                 >
-                  ↩ {message.undoState === "undone" ? BLOUB_COPY.undone : BLOUB_COPY.undo}
+                  <Undo2 size={14} strokeWidth={1.75} aria-hidden />
+                  {message.undoState === "undone" ? BLOUB_COPY.undone : BLOUB_COPY.undo}
                 </motion.button>
               ) : null}
               {message.confirm ? (
@@ -230,6 +236,7 @@ function Customiser() {
               color={prefs.color}
               shape={prefs.shape}
               state="idle"
+              expression="happy"
               follow
             />
           </motion.div>
@@ -320,10 +327,14 @@ function BloubMobileSheet({
 }) {
   const dragControls = useDragControls();
   const mounted = useClientMounted();
-  const keyboardInset = useIosKeyboardInset();
+  const { keyboardInset, offsetTop } = useIosKeyboardInset(true);
+  useBodyScrollLock(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const composerPad = 112;
+  const safeBottom = "max(12px, env(safe-area-inset-bottom, 0px))";
+  const composerBottom = `calc(${safeBottom} + ${keyboardInset}px)`;
+  const scrollChevronBottom = `calc(${safeBottom} + ${keyboardInset}px + 72px)`;
 
   const updateScrollHint = useCallback(() => {
     const node = scrollRef.current;
@@ -386,7 +397,8 @@ function BloubMobileSheet({
         className="relative flex h-full w-full flex-col overflow-hidden bg-white"
       >
         <header
-          className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-3 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]"
+          className="pointer-events-none fixed inset-x-0 z-20 flex items-start justify-between px-3 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]"
+          style={{ top: offsetTop }}
           data-no-swipe-back=""
           onPointerDown={(event) => dragControls.start(event)}
         >
@@ -432,7 +444,7 @@ function BloubMobileSheet({
         <div
           ref={scrollRef}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[calc(max(8px,env(safe-area-inset-top,0px))+5.75rem)]"
-          style={{ paddingBottom: composerPad + keyboardInset + 16 }}
+          style={{ paddingBottom: composerPad + 16 }}
         >
           <Stream mobile />
         </div>
@@ -442,10 +454,10 @@ function BloubMobileSheet({
             type="button"
             aria-label="Scroll to latest"
             onClick={scrollToBottom}
-            className="pressable pointer-events-auto absolute right-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
+            className="pressable pointer-events-auto fixed right-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
             style={{
-              bottom: composerPad + keyboardInset + 12,
-              transition: "transform 200ms ease",
+              bottom: scrollChevronBottom,
+              transition: "bottom 180ms ease-out",
             }}
           >
             <ChevronDown size={20} />
@@ -453,10 +465,10 @@ function BloubMobileSheet({
         ) : null}
 
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-[max(12px,env(safe-area-inset-bottom,0px))]"
+          className="pointer-events-none fixed inset-x-0 z-30 px-4"
           style={{
-            transform: `translate3d(0, -${keyboardInset}px, 0)`,
-            transition: "transform 180ms ease-out",
+            bottom: composerBottom,
+            transition: "bottom 180ms ease-out",
           }}
         >
           <div className="pointer-events-auto rounded-[24px] border border-black/[0.08] bg-white/90 px-4 shadow-[0_8px_32px_-12px_rgba(17,17,17,0.22)] backdrop-blur-md">
@@ -480,6 +492,8 @@ export function AgentChrome() {
     toggle,
     prefs,
     bloubState,
+    bloubExpression,
+    sheetPop,
     customiserOpen,
     setCustomiserOpen,
     context,
@@ -545,11 +559,12 @@ export function AgentChrome() {
               color={prefs.color}
               shape={prefs.shape}
               state={bloubState}
+              expression={bloubExpression}
             />
             <span className="flex-1 text-left text-[15px] text-ink-3">
               {BLOUB_COPY.placeholder}
             </span>
-            <span className="text-[12px] text-ink-3">⌘K</span>
+            <span className="text-[12px] text-ink-3">Cmd+K</span>
           </button>
         </div>
       ) : null}
@@ -592,6 +607,8 @@ export function AgentChrome() {
                 color={prefs.color}
                 shape={prefs.shape}
                 state={bloubState}
+                expression={bloubExpression}
+                pop={sheetPop}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-medium text-ink">{BLOUB_COPY.name}</p>

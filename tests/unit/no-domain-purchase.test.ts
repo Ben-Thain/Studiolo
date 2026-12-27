@@ -54,7 +54,7 @@ describe("no-domain-purchase guard", () => {
       for (const token of FORBIDDEN) {
         if (
           token === "stripe" &&
-          /client-rooms|client-links|client_links|database\.ts|pro-room-workspace|pitch-view/.test(
+          /client-rooms|client-links|client_links|database\.ts|pro-room-workspace|pitch-view|lib\/agent\/tools\/clients/.test(
             file,
           )
         ) {

@@ -3,12 +3,14 @@ import "server-only";
 import { z } from "zod";
 import {
   addRoomTodo,
+  deleteRoomTodo,
   listRoomsForSite,
   loadRoomWorkspace,
   setRoomStage,
   toggleRoomTodo,
   updateRoomPitchFields,
 } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
+import { createClientLink } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { sendProRoomMessage } from "@/app/(app)/sites/[siteId]/actions/room-messages";
 import { listSubmissionRows } from "@/app/(app)/sites/[siteId]/actions/submissions";
 import type { AgentTool } from "../types";
@@ -68,6 +70,10 @@ export const getClientRoomTool: AgentTool<{
         stage: room.link.stage,
         email: room.link.client_email,
         notes: room.link.reference_notes,
+        bookingUrl: room.link.booking_url,
+        paymentUrl: room.link.stripe_url,
+        phone: room.link.phone,
+        whatsapp: room.link.whatsapp,
         todos: room.todos,
         messages: room.messages.slice(-12),
       },
@@ -299,13 +305,162 @@ export const sendClientReplyTool: AgentTool<{
   },
 };
 
+export const createClientRoomTool: AgentTool<{
+  siteId?: string;
+  name: string;
+  clientEmail?: string;
+  note?: string;
+}> = {
+  name: "create_client_room",
+  description:
+    "Create a new client room on a live site (Pitch stage). The site must be published.",
+  inputSchema: z
+    .object({
+      siteId: z.string().uuid().optional(),
+      name: z.string().min(1).max(60),
+      clientEmail: z.string().email().optional(),
+      note: z.string().max(140).optional(),
+    })
+    .strict(),
+  safety: "reversible_write",
+  async execute(ctx, args) {
+    const siteId = siteOf(ctx.siteId, args.siteId);
+    if (!siteId) return { ok: false, summary: "Which site?" };
+    const result = await createClientLink(siteId, {
+      name: args.name,
+      clientEmail: args.clientEmail,
+      note: args.note,
+      showPrices: false,
+      services: [],
+    });
+    if (!result.ok) {
+      if (result.code === "publish_required") {
+        return { ok: false, summary: "Publish the site before adding client rooms." };
+      }
+      return { ok: false, summary: "Couldn't create that client room." };
+    }
+    return {
+      ok: true,
+      summary: `Created client room for ${args.name}.`,
+      data: { linkId: result.data.id, url: result.data.url },
+      navigateTo: `/sites/${siteId}/clients/${result.data.id}`,
+    };
+  },
+};
+
+export const deleteRoomTodoTool: AgentTool<{
+  siteId?: string;
+  linkId?: string;
+  todoId: string;
+}> = {
+  name: "delete_room_todo",
+  description: "Remove a to-do item from a client room.",
+  inputSchema: z
+    .object({
+      siteId: z.string().uuid().optional(),
+      linkId: z.string().uuid().optional(),
+      todoId: z.string().uuid(),
+    })
+    .strict(),
+  safety: "reversible_write",
+  async execute(ctx, args) {
+    const siteId = siteOf(ctx.siteId, args.siteId);
+    const linkId = args.linkId ?? ctx.roomId;
+    if (!siteId || !linkId) return { ok: false, summary: "Which client room?" };
+    const room = await loadRoomWorkspace(siteId, linkId);
+    if (!room) return { ok: false, summary: "Room not found." };
+    const existing = room.todos.find((todo) => todo.id === args.todoId);
+    if (!existing) return { ok: false, summary: "To-do not found." };
+    const result = await deleteRoomTodo(siteId, linkId, args.todoId);
+    if (!result.ok) return { ok: false, summary: "Couldn't delete that to-do." };
+    return {
+      ok: true,
+      summary: `Removed to-do “${existing.label}”.`,
+      undo: {
+        kind: "room_todo_restore",
+        siteId,
+        linkId,
+        label: existing.label,
+        done: existing.done,
+      },
+    };
+  },
+};
+
+export const updateRoomLinksTool: AgentTool<{
+  siteId?: string;
+  linkId?: string;
+  bookingUrl?: string;
+  paymentUrl?: string;
+  phone?: string;
+  whatsapp?: string;
+  clientEmail?: string;
+}> = {
+  name: "update_room_links",
+  description:
+    "Update borrowed Cal/Stripe links, phone, WhatsApp, or client email on a client room.",
+  inputSchema: z
+    .object({
+      siteId: z.string().uuid().optional(),
+      linkId: z.string().uuid().optional(),
+      bookingUrl: z.string().max(500).optional(),
+      paymentUrl: z.string().max(500).optional(),
+      phone: z.string().max(40).optional(),
+      whatsapp: z.string().max(40).optional(),
+      clientEmail: z.string().email().optional(),
+    })
+    .strict(),
+  safety: "reversible_write",
+  async execute(ctx, args) {
+    if (
+      args.bookingUrl === undefined &&
+      args.paymentUrl === undefined &&
+      args.phone === undefined &&
+      args.whatsapp === undefined &&
+      args.clientEmail === undefined
+    ) {
+      return { ok: false, summary: "Tell me which links or contact details to update." };
+    }
+    const siteId = siteOf(ctx.siteId, args.siteId);
+    const linkId = args.linkId ?? ctx.roomId;
+    if (!siteId || !linkId) return { ok: false, summary: "Which client room?" };
+    const room = await loadRoomWorkspace(siteId, linkId);
+    if (!room) return { ok: false, summary: "Room not found." };
+    const before = {
+      bookingUrl: room.link.booking_url,
+      paymentUrl: room.link.stripe_url,
+      phone: room.link.phone,
+      whatsapp: room.link.whatsapp,
+      clientEmail: room.link.client_email,
+    };
+    const result = await updateRoomPitchFields(siteId, linkId, {
+      bookingUrl: args.bookingUrl ?? before.bookingUrl,
+      paymentUrl: args.paymentUrl ?? before.paymentUrl,
+      phone: args.phone ?? before.phone,
+      whatsapp: args.whatsapp ?? before.whatsapp,
+      clientEmail: args.clientEmail ?? before.clientEmail,
+    });
+    if (!result.ok) {
+      return { ok: false, summary: "Couldn't update those links." };
+    }
+    return {
+      ok: true,
+      summary: "Updated client room contact links.",
+      undo: { kind: "room_links", siteId, linkId, before },
+    };
+  },
+};
+
 export const clientTools = [
   listClientRoomsTool,
   getClientRoomTool,
   listEnquiriesTool,
+  createClientRoomTool,
   setRoomStageTool,
   addRoomTodoTool,
   toggleRoomTodoTool,
+  deleteRoomTodoTool,
   updateRoomNotesTool,
+  updateRoomLinksTool,
   sendClientReplyTool,
 ];

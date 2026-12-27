@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { ShapeId, StateId } from "@meowsora/bloub";
+import type { ExpressionId, ShapeId, StateId } from "@meowsora/bloub";
+import { resolveBloubPresence } from "@/lib/agent/bloub-presence";
 import {
   getBloubPrefsServerSnapshot,
   getBloubPrefsSnapshot,
@@ -51,6 +52,10 @@ type AgentContextValue = {
   messages: AgentMessage[];
   sending: boolean;
   bloubState: StateId;
+  bloubExpression: ExpressionId;
+  composerFocused: boolean;
+  setComposerFocused: (focused: boolean) => void;
+  sheetPop: boolean;
   prefs: BloubPrefs;
   setPrefs: (prefs: BloubPrefs) => void;
   customiserOpen: boolean;
@@ -103,10 +108,12 @@ export function AgentProvider({
     () => ({ ...parseRoute(pathname), siteName: siteMeta.siteName }),
     [pathname, siteMeta.siteName],
   );
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
   const [messages, setMessages] = useState<AgentMessage[]>(seedMessages ?? []);
   const [sending, setSending] = useState(false);
   const [happy, setHappy] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
+  const [sheetPop, setSheetPop] = useState(false);
   const prefs = useSyncExternalStore(
     subscribeBloubPrefs,
     getBloubPrefsSnapshot,
@@ -120,6 +127,13 @@ export function AgentProvider({
   const [customiserOpen, setCustomiserOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    if (next) {
+      setSheetPop(true);
+      window.setTimeout(() => setSheetPop(false), 700);
+    }
+  }, []);
   const pendingConfirm = messages.some(
     (message) => message.confirm?.state === "pending",
   );
@@ -138,7 +152,14 @@ export function AgentProvider({
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((value) => !value);
+        setOpenState((value) => {
+          const next = !value;
+          if (next) {
+            setSheetPop(true);
+            window.setTimeout(() => setSheetPop(false), 700);
+          }
+          return next;
+        });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -400,21 +421,26 @@ export function AgentProvider({
   );
 
   const unreadHint = pendingConfirm || Boolean(siteMeta.unread);
-  const bloubState: StateId = sending
-    ? "thinking"
-    : unreadHint
-      ? "notify"
-      : happy
-        ? "wink"
-        : "idle";
+  const presence = resolveBloubPresence({
+    sending,
+    happy,
+    unreadHint,
+    composerFocused,
+    composerTyping: draft.trim().length > 0,
+    sheetPop,
+  });
 
   const value: AgentContextValue = {
     open,
     setOpen,
-    toggle: () => setOpen((value) => !value),
+    toggle: () => setOpen(!open),
     messages,
     sending,
-    bloubState,
+    bloubState: presence.state,
+    bloubExpression: presence.expression,
+    composerFocused,
+    setComposerFocused,
+    sheetPop,
     prefs,
     setPrefs,
     customiserOpen,

@@ -63,6 +63,7 @@ export function BloubCustomiserSheet() {
                   color={prefs.color}
                   shape={prefs.shape}
                   state="idle"
+                  expression="happy"
                   follow
                 />
               </motion.div>

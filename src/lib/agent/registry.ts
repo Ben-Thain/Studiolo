@@ -4,12 +4,14 @@ import { clientTools } from "./tools/clients";
 import { editorTools } from "./tools/editor";
 import { navigationTools } from "./tools/navigation";
 import { settingsTools } from "./tools/settings";
+import { siteMetadataTools } from "./tools/site-metadata";
 import { siteTools } from "./tools/sites";
 import { statsTools } from "./tools/stats";
 import type { AgentTool } from "./types";
 
 const tools = [
   ...siteTools,
+  ...siteMetadataTools,
   ...editorTools,
   ...clientTools,
   ...statsTools,

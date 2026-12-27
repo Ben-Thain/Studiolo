@@ -20,7 +20,7 @@ import type {
   AgentUndoPayload,
 } from "./types";
 
-const MAX_ROUNDS = 6;
+const MAX_ROUNDS = 10;
 
 function sse(event: AgentSseEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
