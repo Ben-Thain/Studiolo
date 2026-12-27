@@ -124,7 +124,7 @@ export function DomainMobileAdd({
 }) {
   return (
   <>
-      <div className="pb-28 min-[900px]:hidden">
+      <div className="pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[900px]:hidden">
         {expiredHostname ? (
           <p className="mb-4 text-sm leading-5 text-ink-2">
             {AREA_COPY.domainExpiredNotice(expiredHostname)}
@@ -207,7 +207,7 @@ export function DomainMobileDns({
 }) {
   return (
     <>
-      <div className="pb-28 min-[900px]:hidden">
+      <div className="pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[900px]:hidden">
         <DomainDnsCards records={records} />
       </div>
       <DomainMobileStickyBar
@@ -305,7 +305,7 @@ export function DomainMobileCheck({
 
   return (
     <>
-      <div className="pb-28 min-[900px]:hidden">
+      <div className="pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[900px]:hidden">
         <div className="flex flex-col gap-2">
           <Pill
             icon={

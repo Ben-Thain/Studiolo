@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
+import {
+  mobileListStagger,
+  mobileTapRowClass,
+} from "@/components/ui/mobile-ios-large-title";
 import { setClientLinkActive } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { SubmissionsList } from "@/components/sites/submissions-list";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
@@ -256,9 +261,10 @@ function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
 
 function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const reduce = useReducedMotion();
   return (
     <ul className="min-[900px]:hidden">
-      {rooms.map((room) => {
+      {rooms.map((room, index) => {
         const stage =
           room.stage === "pitch"
             ? ROOM_COPY.stagePitch
@@ -270,10 +276,17 @@ function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
             ? extrasLine(room, today) || "Opened"
             : "Not opened yet";
         return (
-          <li key={room.id} className="border-b border-[#EBEBEF]">
+          <motion.li
+            key={room.id}
+            className="border-b border-[#EBEBEF]"
+            {...mobileListStagger(index, reduce)}
+          >
             <Link
               href={siteClientRoomPath(siteId, room.id)}
-              className="flex min-h-14 items-center gap-3 py-3"
+              className={cn(
+                mobileTapRowClass,
+                "min-h-14 items-center gap-3 py-3",
+              )}
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-[17px] leading-6 font-medium text-ink">
@@ -290,7 +303,7 @@ function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
               ) : null}
               <Icon name="chevron-right" size={16} className="text-ink-3" />
             </Link>
-          </li>
+          </motion.li>
         );
       })}
     </ul>

@@ -47,6 +47,8 @@ export default async function SubmissionsPage({
     <PageColumn className="max-w-[760px] pb-32" surface>
       <PageHead
         size="responsive"
+        iosLargeTitle
+        iosCompactTop="top-14"
         title={SUBMISSIONS_COPY.title}
         action={
           <div className="hidden min-[900px]:block">

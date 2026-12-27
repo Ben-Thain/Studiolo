@@ -129,6 +129,10 @@ export function Sheet({
     const previously = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const phone =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 899px)").matches;
+    if (phone) document.documentElement.dataset.mobileSheet = "1";
     if (root) root.setAttribute("inert", "");
     if (panel) {
       const initial =
@@ -149,6 +153,7 @@ export function Sheet({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
+      delete document.documentElement.dataset.mobileSheet;
       root?.removeAttribute("inert");
       previously?.focus();
     };
@@ -203,7 +208,8 @@ export function Sheet({
     }
     function onMove(event: PointerEvent) {
       if (!drag.current || drag.current.pointer !== event.pointerId) return;
-      setOffset(Math.max(0, event.clientY - drag.current.y));
+      const raw = event.clientY - drag.current.y;
+      setOffset(raw > 0 ? raw : raw * 0.18);
     }
     function onUp(event: PointerEvent) {
       if (!drag.current || drag.current.pointer !== event.pointerId) return;

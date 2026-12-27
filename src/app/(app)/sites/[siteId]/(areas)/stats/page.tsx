@@ -25,7 +25,12 @@ export default async function StatsPage({
   if (site.status !== "live") {
     return (
       <PageColumn className="max-w-[640px] pb-32" surface>
-        <PageHead size="responsive" title={AREA_COPY.statsTitle} />
+        <PageHead
+          size="responsive"
+          iosLargeTitle
+          iosCompactTop="top-14"
+          title={AREA_COPY.statsTitle}
+        />
         <p className="text-sm leading-5 text-ink-3">
           {AREA_COPY.statsNeverPublished}
         </p>
@@ -35,7 +40,12 @@ export default async function StatsPage({
 
   return (
     <PageColumn className="max-w-[640px] pb-32" surface>
-      <PageHead size="responsive" title={AREA_COPY.statsTitle} />
+      <PageHead
+        size="responsive"
+        iosLargeTitle
+        iosCompactTop="top-14"
+        title={AREA_COPY.statsTitle}
+      />
       <Suspense fallback={<StatsPanelSkeleton />}>
         <StatsPanelData siteId={siteId} />
       </Suspense>

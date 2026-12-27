@@ -147,7 +147,7 @@ export function SettingsMobileHome({
 }) {
   return (
     <>
-      <div className="min-[900px]:hidden pb-28">
+      <div className="min-[900px]:hidden pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="flex flex-col gap-6">
           <Field label={AREA_COPY.siteName} error={nameError ?? undefined}>
             <Input recessed size="touch" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -236,7 +236,7 @@ export function SettingsMobilePassword({
   onBack: () => void;
 }) {
   return (
-    <div className="min-[900px]:hidden pb-28">
+    <div className="min-[900px]:hidden pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
       <MobileBack label={AREA_COPY.settingsTitle} onBack={onBack} />
       <h2 className="sr-only">{AREA_COPY.password}</h2>
       <div className="flex min-h-14 items-center justify-between gap-4 border-b border-line py-3">
@@ -323,7 +323,7 @@ export function SettingsMobileSharing({
   return (
     <>
       <div
-        className="min-[900px]:hidden pb-28"
+        className="min-[900px]:hidden pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]"
         data-settings-mobile-sharing=""
       >
         <MobileBack label={AREA_COPY.settingsTitle} onBack={onBack} />

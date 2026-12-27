@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { PageHeadIos } from "./page-head-ios";
 
 const titleClass = (size: "desktop" | "mobile" | "responsive") =>
   cn(
@@ -24,14 +25,69 @@ export function PageHead({
   action,
   size = "desktop",
   className,
+  /** Collapsing iOS large title on viewports below 900px. */
+  iosLargeTitle = false,
+  iosCompactTop,
 }: {
   title: ReactNode;
   lead?: ReactNode;
   action?: ReactNode;
   size?: "desktop" | "mobile" | "responsive";
   className?: string;
+  iosLargeTitle?: boolean;
+  iosCompactTop?: string;
 }) {
   const responsive = size === "responsive";
+
+  if (iosLargeTitle && responsive) {
+    return (
+      <>
+        <PageHeadIos
+          title={title}
+          action={action}
+          className={className}
+          compactTop={iosCompactTop}
+        />
+        <div
+          className={cn(
+            "mb-6 hidden min-[900px]:mb-8 min-[900px]:grid min-[900px]:grid-cols-[1fr_auto] min-[900px]:gap-x-4 min-[900px]:gap-y-1",
+            className,
+          )}
+        >
+          <div className="flex min-w-0 items-start justify-between gap-3 min-[900px]:contents">
+            <h1
+              className={cn(
+                titleClass("responsive"),
+                "min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1",
+              )}
+            >
+              {title}
+            </h1>
+            {action ? (
+              <div
+                className={cn(
+                  actionWrapClass,
+                  "shrink-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:w-auto min-[900px]:justify-self-end",
+                )}
+              >
+                {action}
+              </div>
+            ) : null}
+          </div>
+          {lead ? (
+            <p
+              className={cn(
+                leadClass(true),
+                "min-[900px]:col-span-2 min-[900px]:col-start-1",
+              )}
+            >
+              {lead}
+            </p>
+          ) : null}
+        </div>
+      </>
+    );
+  }
 
   if (responsive) {
     return (

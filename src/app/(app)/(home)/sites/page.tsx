@@ -57,6 +57,7 @@ export default async function SitesPage({
     <PageColumn className="max-w-[760px] py-6 pb-32 min-[900px]:py-10" surface>
       <PageHead
         size="responsive"
+        iosLargeTitle
         title={
           <>
             {HOME_COPY.sitesTitle}

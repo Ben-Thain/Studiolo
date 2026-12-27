@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { iosTapHaptic, IOS_TAB_SPRING } from "@/lib/motion/ios";
 import { Settings } from "lucide-react";
 import { BloubAvatar } from "@/components/agent/bloub-avatar";
 import { useAgent } from "@/components/agent/agent-provider";
@@ -78,10 +79,18 @@ export function SiteMobileTabBar({
                 <motion.span
                   layoutId={reduce ? undefined : "site-tab-indicator"}
                   className="absolute inset-0 rounded-full bg-[#F2F2F5]"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  transition={IOS_TAB_SPRING}
                 />
               ) : null}
-              <span className="relative z-[1] inline-flex">
+              <motion.span
+                className="relative z-[1] inline-flex"
+                animate={
+                  isCurrent && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }
+                }
+                transition={
+                  isCurrent ? { duration: 0.28, ease: [0.2, 0.9, 0.2, 1] } : undefined
+                }
+              >
                 {tab.id === "settings" ? (
                   <Settings
                     size={22}
@@ -106,7 +115,7 @@ export function SiteMobileTabBar({
                     aria-label={`${unreadEnquiries} unread`}
                   />
                 ) : null}
-              </span>
+              </motion.span>
               <span className="relative z-[1] max-w-full truncate">{tab.label}</span>
             </Link>
           );
@@ -115,8 +124,11 @@ export function SiteMobileTabBar({
       <button
         type="button"
         aria-label={BLOUB_COPY.landmark}
-        onClick={() => setOpen(true)}
-        className="bloub-frost inline-flex size-12 shrink-0 items-center justify-center rounded-full"
+        onClick={() => {
+          iosTapHaptic();
+          setOpen(true);
+        }}
+        className="pressable bloub-frost inline-flex size-12 shrink-0 items-center justify-center rounded-full touch-manipulation [-webkit-tap-highlight-color:transparent]"
       >
         <BloubAvatar
           size={28}

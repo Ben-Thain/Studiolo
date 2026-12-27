@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { Icon } from "@/components/ui/icons";
+import { useHomeShellScrollFrost } from "@/components/ui/mobile-ios-large-title";
 import { cn } from "@/lib/utils";
 
 export function ProfilePill({
@@ -22,7 +23,7 @@ export function ProfilePill({
     <Link
       href={href}
       className={cn(
-        "inline-flex size-9 items-center justify-center rounded-full bg-ink text-[12px] leading-4 font-medium text-white transition-transform duration-150 active:scale-[0.97]",
+        "pressable inline-flex size-9 items-center justify-center rounded-full bg-ink text-[12px] leading-4 font-medium text-white touch-manipulation [-webkit-tap-highlight-color:transparent]",
         active && "ring-2 ring-ink/10 ring-offset-2 ring-offset-bg",
       )}
       aria-current={active ? "page" : undefined}
@@ -53,9 +54,19 @@ export function WorkspaceTopBar({
   const pathname = usePathname();
   const onAccount = pathname === "/account" || pathname.startsWith("/account/");
   const onSites = pathname === "/sites";
+  const [frosted, setFrosted] = useState(false);
+  useHomeShellScrollFrost(setFrosted);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 bg-white px-6">
+    <header
+      className={cn(
+        "sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 px-6 transition-[background-color,box-shadow,border-color] duration-200 motion-reduce:transition-none min-[900px]:border-b-0",
+        frosted && onSites
+          ? "bloub-frost border-b border-[#EBEBEF] min-[900px]:bg-white"
+          : "bg-white",
+      )}
+      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+    >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         {onSites ? (
           <div className="min-[900px]:hidden">
@@ -69,7 +80,7 @@ export function WorkspaceTopBar({
         <Link
           href="/sites"
           className={cn(
-            "inline-flex shrink-0 items-center rounded-control",
+            "pressable inline-flex shrink-0 items-center rounded-control touch-manipulation",
             onSites && "hidden min-[900px]:inline-flex",
           )}
         >
@@ -91,7 +102,7 @@ export function WorkspaceTopBar({
           <>
             <Link
               href="/sites?new=1"
-              className="pressable inline-flex size-11 items-center justify-center rounded-full border border-[#EBEBEF] bg-white text-ink min-[900px]:hidden"
+              className="pressable inline-flex size-11 items-center justify-center rounded-full border border-[#EBEBEF] bg-white text-ink touch-manipulation [-webkit-tap-highlight-color:transparent] min-[900px]:hidden"
               aria-label="New site"
             >
               <Icon name="plus" size={18} />

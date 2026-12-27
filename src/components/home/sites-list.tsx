@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type MouseEvent } from "react";
+import { mobileListStagger } from "@/components/ui/mobile-ios-large-title";
 import { Icon } from "@/components/ui/icons";
 import { StatusDot } from "@/components/ui/top-bar";
 import { HOME_COPY } from "@/lib/home/copy";
@@ -28,6 +30,7 @@ export function SitesList({
     sites.some((site) => site.id === highlightId)
       ? highlightId
       : null;
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!highlighted) return;
@@ -41,10 +44,14 @@ export function SitesList({
 
   return (
     <ul className="flex flex-col">
-      {sites.map((site) => (
-        <li key={site.id} className="border-b border-[#EBEBEF] last:border-b-0">
+      {sites.map((site, index) => (
+        <motion.li
+          key={site.id}
+          className="border-b border-[#EBEBEF] last:border-b-0"
+          {...mobileListStagger(index, reduce)}
+        >
           <SiteRow site={site} highlight={site.id === highlighted} />
-        </li>
+        </motion.li>
       ))}
     </ul>
   );
@@ -74,7 +81,7 @@ function SiteRow({
   return (
     <div
       className={cn(
-        "pressable group relative flex items-center gap-4 py-4 transition-colors duration-150 motion-reduce:transition-none",
+        "pressable group relative flex items-center gap-4 py-4 transition-colors duration-150 motion-reduce:transition-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:bg-[#F5F5F7]",
         highlight && "bg-[#F2F2F5]",
       )}
     >

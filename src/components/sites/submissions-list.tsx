@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { mobileListStagger, mobileTapRowClass } from "@/components/ui/mobile-ios-large-title";
 import { listSubmissionRows } from "@/app/(app)/sites/[siteId]/actions/submissions";
 import { LocalDate } from "@/components/home/local-date";
 import { Button } from "@/components/ui/button";
 import { siteClientEnquiryPath } from "@/lib/sites/client-routes";
 import { SUBMISSIONS_COPY } from "@/lib/sites/copy";
+import { cn } from "@/lib/utils";
 
 export type SubmissionListRow = {
   id: string;
@@ -48,6 +51,7 @@ export function SubmissionsList({
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialRows.length >= 50);
+  const reduce = useReducedMotion();
 
   async function loadMore() {
     if (loading || !hasMore) return;
@@ -99,13 +103,20 @@ export function SubmissionsList({
       </ul>
 
       <ul className="min-[900px]:hidden">
-        {rows.map((row) => {
+        {rows.map((row, index) => {
           const unread = !row.read_at;
           return (
-            <li key={row.id} className="border-b border-[#EBEBEF]">
+            <motion.li
+              key={row.id}
+              className="border-b border-[#EBEBEF]"
+              {...mobileListStagger(index, reduce)}
+            >
               <Link
                 href={rowHref(row.id)}
-                className="flex min-h-11 items-start gap-2 py-3"
+                className={cn(
+                  mobileTapRowClass,
+                  "min-h-11 items-start gap-2 py-3",
+                )}
               >
                 <span className="mt-2">
                   <UnreadDot unread={unread} />
@@ -124,7 +135,7 @@ export function SubmissionsList({
                   </span>
                 </span>
               </Link>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
