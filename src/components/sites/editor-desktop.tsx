@@ -32,7 +32,11 @@ import {
   shouldClearChipDismissal,
   shouldKeepAskDockExpanded,
 } from "@/lib/editor/ask-selection";
-import { mentionLabelById } from "@/lib/ask/mention-label";
+import {
+  mentionLabelById,
+  mentionLabelForElement,
+} from "@/lib/ask/mention-label";
+import type { MobileIslandPhase } from "@/lib/ask/mobile-island-state";
 import { EditorStage } from "./editor-stage";
 import {
   beginHistoryGroup,
@@ -55,7 +59,6 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { registerEditorFlush } from "./editor-flush";
 import { EditorLayersList } from "./editor-layers-list";
 import {
-  MobileAskPill,
   MobileBlockActionBar,
   MobileEditorQuickActions,
   MobileSaveStatus,
@@ -66,7 +69,6 @@ import {
   useSiteShellChrome,
   useSuppressSiteTabBar,
 } from "./site-shell-chrome-context";
-import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
 import {
   escDismissTarget,
   nudgeGridStep,
@@ -329,7 +331,10 @@ export function EditorDesktop({
   const [altSheet, setAltSheet] = useState(false);
   const [deleteSheet, setDeleteSheet] = useState(false);
   const [undoChip, setUndoChip] = useState(false);
-  const [mobileAskOpen, setMobileAskOpen] = useState(false);
+  const [mobileAskExpanded, setMobileAskExpanded] = useState(false);
+  const [mobileIslandPhase, setMobileIslandPhase] =
+    useState<MobileIslandPhase>("resting");
+  const [mobileCanvasInteractNonce, setMobileCanvasInteractNonce] = useState(0);
   const [textEditSheet, setTextEditSheet] = useState(false);
   const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -354,9 +359,12 @@ export function EditorDesktop({
   const phone = usePhoneViewport();
   useSuppressSiteTabBar(
     "editor-block-actions",
-    phone && Boolean(selectedId) && !mobileAskOpen,
+    phone && Boolean(selectedId) && mobileIslandPhase === "resting",
   );
-  useSuppressSiteTabBar("editor-ask", phone && mobileAskOpen);
+  useSuppressSiteTabBar(
+    "editor-ask",
+    phone && mobileIslandPhase !== "resting",
+  );
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
 
@@ -371,12 +379,19 @@ export function EditorDesktop({
     ? doc.elements.find((item) => item.id === askScopeId)
     : null;
 
-  const selectCanvasElement = useCallback((id: string | null) => {
-    setSelectedId(id);
-    setChipDismissedFor((dismissed) =>
-      shouldClearChipDismissal(id, dismissed) ? null : dismissed,
-    );
-  }, []);
+  const selectCanvasElement = useCallback(
+    (id: string | null) => {
+      setSelectedId(id);
+      setChipDismissedFor((dismissed) =>
+        shouldClearChipDismissal(id, dismissed) ? null : dismissed,
+      );
+      if (phone) {
+        if (id === null) setMobileAskExpanded(false);
+        setMobileCanvasInteractNonce((nonce) => nonce + 1);
+      }
+    },
+    [phone],
+  );
 
   const reticleElementId = askReticleElementId(askScopeId, {
     shiftMentionMode: !phone && shiftHeld,
@@ -1418,7 +1433,7 @@ export function EditorDesktop({
             }}
           />
         </div>
-        {selected && !mobileAskOpen ? (
+        {selected && mobileIslandPhase === "resting" ? (
           <MobileBlockActionBar
             element={selected}
             tabBarVisible={tabBarVisible}
@@ -1430,22 +1445,16 @@ export function EditorDesktop({
             onMoveUp={() => reorderSelected(-1)}
             onMoveDown={() => reorderSelected(1)}
             onDelete={() => setDeleteSheet(true)}
-            onAsk={() => setMobileAskOpen(true)}
+            onAsk={() => setMobileAskExpanded(true)}
           />
         ) : null}
-        {selectedId || mobileAskOpen ? null : (
-          <>
-            <MobileAskPill
-              onAsk={() => setMobileAskOpen(true)}
-              tabBarVisible={tabBarVisible}
-            />
-            <MobileEditorQuickActions
-              tabBarVisible={tabBarVisible}
-              onLayers={() => setLayersSheet(true)}
-              onAdd={() => setAddSheet(true)}
-            />
-          </>
-        )}
+        {!selectedId && mobileIslandPhase === "resting" ? (
+          <MobileEditorQuickActions
+            tabBarVisible={tabBarVisible}
+            onLayers={() => setLayersSheet(true)}
+            onAdd={() => setAddSheet(true)}
+          />
+        ) : null}
         <MobileUndoChip
           visible={undoChip}
           tabBarVisible={tabBarVisible}
@@ -1469,40 +1478,50 @@ export function EditorDesktop({
             }}
           />
         ) : null}
-        <MobileBottomSheet
-          open={mobileAskOpen}
-          onClose={() => setMobileAskOpen(false)}
-          title="Ask Studiolo"
-        >
-          <div className="flex max-h-[min(80dvh,640px)] min-h-[min(50dvh,480px)] flex-col">
-            <AskEditorShell
-              getDoc={() => docRef.current}
-              variant="mobile"
-              siteId={siteId}
-              pageId={pageId}
-              view="mobile"
-              doc={doc}
-              selection={askScopeId}
-              showSelectionChip={Boolean(askScopeElement)}
-              selectionLabel={askScopeElement?.name}
-              onClearSelection={() => {
-                if (selectedId) setChipDismissedFor(selectedId);
-              }}
-              targetRect={handTarget}
-              reducedMotion={reducedMotion}
-              getSaveStatus={getSaveStatus}
-              runCommands={runCommands}
-              beginUndoGroup={beginUndoGroup}
-              endUndoGroup={endUndoGroup}
-              undoLastGroup={undoLastGroup}
-              canUndoLastGroup={undoEnabled}
-              onCompareCanvas={setAskCompareCanvas}
-              onAskActivityChange={setAskActivity}
-              onComposerMentionHover={setComposerMentionHoverId}
-              pinAskDockExpanded={askDockPinExpanded}
-            />
-          </div>
-        </MobileBottomSheet>
+        {phone ? (
+          <AskEditorShell
+            getDoc={() => docRef.current}
+            variant="mobile"
+            siteId={siteId}
+            pageId={pageId}
+            view="mobile"
+            doc={doc}
+            selection={askScopeId}
+            showSelectionChip={Boolean(askScopeElement)}
+            selectionLabel={
+              askScopeElement
+                ? mentionLabelForElement(askScopeElement, doc)
+                : undefined
+            }
+            onClearSelection={() => {
+              if (selectedId) setChipDismissedFor(selectedId);
+            }}
+            targetRect={handTarget}
+            reducedMotion={reducedMotion}
+            getSaveStatus={getSaveStatus}
+            runCommands={runCommands}
+            beginUndoGroup={beginUndoGroup}
+            endUndoGroup={endUndoGroup}
+            undoLastGroup={undoLastGroup}
+            canUndoLastGroup={undoEnabled}
+            onCompareCanvas={setAskCompareCanvas}
+            onAskActivityChange={setAskActivity}
+            onComposerMentionHover={setComposerMentionHoverId}
+            pinAskDockExpanded={askDockPinExpanded}
+            mobileIslandExpanded={mobileAskExpanded}
+            onMobileIslandExpandedChange={setMobileAskExpanded}
+            tabBarVisible={tabBarVisible}
+            blockActionBarVisible={Boolean(selected && mobileIslandPhase === "resting")}
+            blockLabel={
+              askScopeElement
+                ? mentionLabelForElement(askScopeElement, doc)
+                : null
+            }
+            onMobileIslandPhaseChange={setMobileIslandPhase}
+            mobileCanvasInteractNonce={mobileCanvasInteractNonce}
+            composerRef={askComposerRef}
+          />
+        ) : null}
         <MobileLayersSheet
           open={layersSheet}
           onClose={() => setLayersSheet(false)}
