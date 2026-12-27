@@ -192,8 +192,8 @@ function ClientLinkFormBody({
       <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
         <Input
           ref={nameInputRef}
-                    recessed
-                    size={controlSize}
+          recessed
+          size={controlSize}
           value={name}
           onChange={(e) => onName(e.target.value)}
           autoFocus={!phone}
