@@ -15,12 +15,9 @@ import { ASK_COPY } from "@/lib/ask/copy";
 import {
   createEmptyComposer,
   serializeComposer,
-  segmentsFromPlainText,
   type ComposerSegment,
 } from "@/lib/ask/composer";
 import { AskBar } from "./ask-bar";
-import { AskMobileIsland } from "./ask-mobile-island";
-import type { MobileIslandPhase } from "@/lib/ask/mobile-island-state";
 import { AskHand, type AskHandTarget } from "./ask-hand";
 import { AskLimitDialog } from "./ask-limit-dialog";
 import {
@@ -42,7 +39,6 @@ import {
 const TESTING_OVERRIDE_KEY = "studiolo:ask-testing-override";
 
 export type AskEditorShellProps = {
-  variant?: "desktop" | "mobile";
   siteId: string;
   pageId: string;
   view: AskView;
@@ -70,15 +66,6 @@ export type AskEditorShellProps = {
   onAskActivityChange?: (active: boolean) => void;
   onComposerMentionHover?: (elementId: string | null) => void;
   pinAskDockExpanded?: boolean;
-  mobileIslandExpanded?: boolean;
-  onMobileIslandExpandedChange?: (expanded: boolean) => void;
-  tabBarVisible?: boolean;
-  blockLabel?: string | null;
-  onMobileIslandPhaseChange?: (phase: MobileIslandPhase) => void;
-  /** Bumped when the mobile canvas is tapped to dismiss the done capsule. */
-  mobileCanvasInteractNonce?: number;
-  onMobileAskKeyboardLiftChange?: (liftPx: number) => void;
-  onMobileAskInputFocusedChange?: (focused: boolean) => void;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -121,7 +108,6 @@ function elementIdsFromCommands(commands: EditorCommand[]): string[] {
 }
 
 export function AskEditorShell({
-  variant = "desktop",
   siteId,
   pageId,
   view,
@@ -146,14 +132,6 @@ export function AskEditorShell({
   onAskActivityChange,
   onComposerMentionHover,
   pinAskDockExpanded = false,
-  mobileIslandExpanded = false,
-  onMobileIslandExpandedChange,
-  tabBarVisible = true,
-  blockLabel = null,
-  onMobileIslandPhaseChange,
-  mobileCanvasInteractNonce = 0,
-  onMobileAskKeyboardLiftChange,
-  onMobileAskInputFocusedChange,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -182,7 +160,6 @@ export function AskEditorShell({
   const [doneInteractionActive, setDoneInteractionActive] = useState(false);
   const [reverseUndoIds, setReverseUndoIds] = useState<string[]>([]);
   const preferShortDoneDismissRef = useRef(false);
-  const isMobileShell = variant === "mobile";
 
   const attachments = useAskAttachments(siteId);
 
@@ -290,19 +267,6 @@ export function AskEditorShell({
     controller.resetTurn();
   }, [controller, onCompareCanvas]);
 
-  useEffect(() => {
-    if (!isMobileShell || mobileCanvasInteractNonce === 0) return;
-    if (controller.state === "done" && controller.lastDoneApplied > 0) {
-      dismissDone();
-    }
-  }, [
-    isMobileShell,
-    mobileCanvasInteractNonce,
-    dismissDone,
-    controller.state,
-    controller.lastDoneApplied,
-  ]);
-
   const showDoneCapsule =
     controller.state === "done" &&
     controller.lastDoneApplied > 0 &&
@@ -327,11 +291,7 @@ export function AskEditorShell({
       return;
     }
 
-    const delayMs = isMobileShell
-      ? 4000
-      : preferShortDoneDismissRef.current
-        ? 3500
-        : 5500;
+    const delayMs = preferShortDoneDismissRef.current ? 3500 : 5500;
     setDoneDismissMs(delayMs);
     const id = window.setTimeout(() => {
       dismissDone();
@@ -475,68 +435,52 @@ export function AskEditorShell({
     ],
   );
 
-  const sendPlainText = useCallback(
-    (text: string, mentionIds: string[] = []) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      if (
-        !testingOverride &&
-        controller.used !== null &&
-        controller.limit !== null &&
-        controller.used >= controller.limit
-      ) {
-        setLimitDismissed(false);
-        setLimitOpen(true);
-        return;
-      }
-      captureBeforeDoc();
-      setSendFocusId(
-        mentionIds.length > 0
-          ? mentionIds[0]!
-          : selection
-            ? selection
-            : null,
-      );
-      setLimitDismissed(false);
-      setPlacedPhotoCount(0);
-      setMotionQueue([]);
-      setComparing(false);
-      onCompareCanvas?.({ comparing: false, beforeDoc: null });
-      const selectionIds =
-        mentionIds.length > 0
-          ? mentionIds
-          : selection
-            ? [selection]
-            : [];
-      runSend(trimmed, selectionIds);
-    },
-    [
-      controller.limit,
-      controller.used,
-      runSend,
-      selection,
-      captureBeforeDoc,
-      onCompareCanvas,
-      testingOverride,
-    ],
-  );
-
   const handleSend = useCallback(() => {
     const { request, selection: mentionIds } = serializeComposer(segments);
+    const text = request.trim();
+    if (!text) return;
+    if (
+      !testingOverride &&
+      controller.used !== null &&
+      controller.limit !== null &&
+      controller.used >= controller.limit
+    ) {
+      setLimitDismissed(false);
+      setLimitOpen(true);
+      return;
+    }
+    captureBeforeDoc();
+    setSendFocusId(
+      mentionIds.length > 0
+        ? mentionIds[0]!
+        : selection
+          ? selection
+          : null,
+    );
+    setLimitDismissed(false);
+    setPlacedPhotoCount(0);
+    setMotionQueue([]);
+    setComparing(false);
+    onCompareCanvas?.({ comparing: false, beforeDoc: null });
     restoreDraftRef.current = segments;
     setSegments(createEmptyComposer());
-    sendPlainText(request, mentionIds);
-  }, [segments, sendPlainText]);
-
-  const handleStarterPrompt = useCallback(
-    (text: string) => {
-      const next = segmentsFromPlainText(text);
-      restoreDraftRef.current = next;
-      setSegments(createEmptyComposer());
-      sendPlainText(text);
-    },
-    [sendPlainText],
-  );
+    const selectionIds =
+      mentionIds.length > 0
+        ? mentionIds
+        : selection
+          ? [selection]
+          : [];
+    runSend(text, selectionIds);
+  }, [
+    controller.limit,
+    controller.used,
+    runSend,
+    segments,
+    selection,
+    captureBeforeDoc,
+    onCompareCanvas,
+    testingOverride,
+  ]);
 
   const handleDoneUndo = useCallback(() => {
     if (!canUndoLastGroup) return;
@@ -601,63 +545,8 @@ export function AskEditorShell({
         reducedMotion={reducedMotion}
         onQueueDrained={() => setMotionHandRect(null)}
       />
-      {isMobileShell && onMobileIslandExpandedChange ? (
-        <AskMobileIsland
-          pageId={pageId}
-          view={view}
-          doc={doc}
-          segments={segments}
-          onSegmentsChange={setSegments}
-          composerRef={composerRef}
-          state={controller.state}
-          error={controller.error}
-          partialMessage={controller.partialMessage}
-          statusLine={statusLine}
-          question={controller.question}
-          askOptions={controller.askOptions}
-          onSelectOption={handleSelectOption}
-          available={controller.available}
-          used={controller.used}
-          limit={controller.limit}
-          lastDoneApplied={controller.lastDoneApplied}
-          showSelectionChip={showSelectionChip}
-          selectionLabel={selectionLabel}
-          onClearSelection={onClearSelection}
-          attachments={attachments.items}
-          attachmentError={attachments.bannerErrorMessage}
-          onAddFiles={attachments.addFiles}
-          onRemoveAttachment={attachments.removeAt}
-          onPickLibraryAsset={attachments.addFromLibrary}
-          canAddAttachments={attachments.canAdd}
-          isUploading={attachments.isUploading}
-          onSend={handleSend}
-          onStop={controller.stop}
-          onUndo={handleDoneUndo}
-          canUndo={canUndoLastGroup}
-          reducedMotion={reducedMotion}
-          testingOverride={testingOverride}
-          comparing={comparing}
-          canCompare={hasBeforeSnapshot}
-          onCompareActive={setCompareActive}
-          onDismissDone={dismissDone}
-          onDoneCapsuleInteraction={onDoneCapsuleInteraction}
-          onUndoHoverChange={setUndoPreview}
-          doneDismissMs={4000}
-          doneDismissPaused={comparing || doneInteractionActive}
-          doneDismissKey={doneDismissScheduleKey}
-          onComposerMentionHover={onComposerMentionHover}
-          expanded={mobileIslandExpanded}
-          onExpandedChange={onMobileIslandExpandedChange}
-          tabBarVisible={tabBarVisible}
-          blockLabel={blockLabel}
-          onStarterPrompt={handleStarterPrompt}
-          onPhaseChange={onMobileIslandPhaseChange}
-          onKeyboardLiftChange={onMobileAskKeyboardLiftChange}
-          onInputFocusedChange={onMobileAskInputFocusedChange}
-        />
-      ) : (
-        <AskBar
-          variant={variant}
+      <AskBar
+          variant="desktop"
           pageId={pageId}
           view={view}
           doc={doc}
@@ -704,7 +593,6 @@ export function AskEditorShell({
           onComposerMentionHover={onComposerMentionHover}
           pinExpanded={pinAskDockExpanded}
         />
-      )}
       <AskLimitDialog
         open={
           !limitDismissed &&

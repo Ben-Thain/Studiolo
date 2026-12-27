@@ -885,7 +885,7 @@ test.describe("site areas (seeded account)", () => {
 test.describe("mobile site areas", () => {
   test.use({ viewport: { width: 393, height: 852 } });
 
-  test("editor nav bar: back to Sites, site menu sheet, Publish", async ({
+  test("companion shell: back to Sites, four bottom tabs, no Publish on areas", async ({
     page,
   }) => {
     await signInAs(page, SAM);
@@ -895,40 +895,17 @@ test.describe("mobile site areas", () => {
     ).toBeHidden();
     const back = page.getByRole("link", { name: "Back to Sites" });
     await expect(back).toHaveAttribute("href", "/sites");
-    const title = page.getByRole("button", { name: /Riverton House/ });
-    await expect(title).toContainText("Live");
-    for (const control of [back, title]) {
-      const box = await control.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-      expect(box!.width).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("heading", { name: "Riverton House" })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Site" });
+    for (const label of ["Clients", "Preview", "Stats", "Settings"]) {
+      const tab = nav.getByRole("link", { name: label, exact: true });
+      await expect(tab).toBeVisible();
+      expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    const publish = page.getByRole("button", { name: "Publish" });
-    expect((await publish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await title.click();
-    const sheet = page.getByRole("dialog", { name: "Riverton House" });
-    await expect(sheet).toBeVisible();
-    for (const label of [
-      "Editor",
-      "Pages",
-      "Stats",
-      "Settings",
-      "Clients",
-      "View live",
-    ]) {
-      await expect(
-        sheet.getByRole("link", { name: label, exact: true }),
-      ).toBeVisible();
-    }
-    await expect(sheet.getByRole("link", { name: "Pages" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    for (const link of await sheet.getByRole("link").all()) {
-      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
-    await sheet.getByRole("link", { name: "Settings" }).click();
+    await expect(nav.getByRole("link", { name: "Editor" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+    await nav.getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL(`/sites/${RIVERTON}/settings`);
-    await expect(sheet).toBeHidden();
   });
 
   test("first site on mobile: picker, then a 48px name step", async ({
@@ -955,7 +932,7 @@ test.describe("mobile site areas", () => {
     expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await name.fill(uniqueName("Pier View"));
     await create.click();
-    await expect(page).toHaveURL(new RegExp(`/sites/${UUID}/editor/${UUID}$`));
+    await expect(page).toHaveURL(new RegExp(`/sites/${UUID}$`));
     await page.goto("/sites");
     await page.getByRole("link", { name: "New site" }).click();
     await expect(page).toHaveURL("/sites?new=1");

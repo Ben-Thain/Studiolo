@@ -30,13 +30,7 @@ test("17b limit dialog and mobile Ask tab screenshots", async ({ page }) => {
   await page.screenshot({ path: `${ART}/17b-ask-limit-dialog-desktop.png` });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await page.getByRole("button", { name: "Ask" }).click();
-  const mobileForm = page.getByRole("form", { name: "Ask Studiolo" });
-  await expect(mobileForm).toBeVisible();
-  await mobileForm.locator("textarea").focus();
-  const send = mobileForm.getByRole("button", { name: "Send" });
-  await expect(send).toBeInViewport();
-  await expect(mobileForm.getByRole("button", { name: "Add" })).toBeInViewport();
+  await page.goto(`/sites/${RIVERTON_SITE}`);
+  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toHaveCount(0);
   await page.screenshot({ path: `${ART}/17b-ask-tab-mobile.png`, fullPage: false });
 });

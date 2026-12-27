@@ -25,8 +25,9 @@ import {
 } from "@/components/sites/site-shell-chrome-context";
 import {
   SiteMobileTabBar,
-  type SiteTabId,
+  type SiteMobileTabId,
 } from "@/components/sites/site-mobile-tab-bar";
+import { SiteMobilePreviewHeader } from "@/components/sites/site-mobile-preview-header";
 import {
   SidebarBrandHeader,
   SidebarRow,
@@ -55,7 +56,7 @@ import { useEditorHref } from "./editor-href";
 
 export type ShellSite = PublishSiteProps;
 
-type NavId = SiteTabId;
+type NavId = "editor" | "pages" | "clients" | "stats" | "settings" | "preview";
 
 type BreadcrumbTailState = { path: string; label: string } | null;
 
@@ -71,8 +72,29 @@ const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
 
+function mobileTabArea(pathname: string, siteId: string): SiteMobileTabId {
+  const root = `/sites/${siteId}`;
+  if (pathname === root || pathname === `${root}/`) return "preview";
+  const base = pathname.slice(`${root}/`.length);
+  if (base.startsWith("pages")) return "preview";
+  if (
+    base.startsWith("clients") ||
+    base.startsWith("submissions") ||
+    base.startsWith("rooms/") ||
+    base.startsWith("settings/client-links") ||
+    base.startsWith("settings/contact-form")
+  ) {
+    return "clients";
+  }
+  if (base.startsWith("stats")) return "stats";
+  if (base.startsWith("settings")) return "settings";
+  return "preview";
+}
+
 function navArea(pathname: string, siteId: string): NavId {
-  const base = pathname.slice(`/sites/${siteId}/`.length);
+  const root = `/sites/${siteId}`;
+  if (pathname === root || pathname === `${root}/`) return "preview";
+  const base = pathname.slice(`${root}/`.length);
   if (
     base.startsWith("clients") ||
     base.startsWith("submissions") ||
@@ -190,14 +212,14 @@ function SiteShellLayout({
 }) {
   const pathname = usePathname();
   const area = navArea(pathname, site.id);
+  const mobileTab = mobileTabArea(pathname, site.id);
   const editorHref = useEditorHref(
     site.id,
     homePageId,
     pages.map((page) => page.id),
   );
   const slots = useEditorShellSlots();
-  const { tabBarVisible, tabBarInsetCss, mobileEditorHeaderHidden } =
-    useSiteShellChrome();
+  const { tabBarVisible, tabBarInsetCss } = useSiteShellChrome();
   const [breadcrumbTail, setBreadcrumbTail] =
     useState<BreadcrumbTailState>(null);
   const breadcrumbLabel =
@@ -241,7 +263,7 @@ function SiteShellLayout({
       <div
         className={cn(
           "flex min-h-dvh flex-col min-[900px]:h-dvh min-[900px]:max-h-dvh min-[900px]:flex-row min-[900px]:overflow-hidden",
-          area === "editor" && "h-dvh max-h-dvh overflow-hidden",
+          area === "editor" && "h-dvh max-h-dvh overflow-hidden min-[900px]:flex",
         )}
       >
         <aside
@@ -344,14 +366,7 @@ function SiteShellLayout({
             />
           </div>
 
-          <div
-            className={cn(
-              "sticky top-0 z-20 min-[900px]:hidden transition-[transform,opacity] duration-200 ease-out",
-              area === "editor" &&
-                mobileEditorHeaderHidden &&
-                "-translate-y-full opacity-0 pointer-events-none",
-            )}
-          >
+          <div className="sticky top-0 z-20 min-[900px]:hidden">
             {customDomainMobile ? (
               <header className="flex h-11 items-center border-b border-line bg-bg px-1">
                 <Link
@@ -362,34 +377,8 @@ function SiteShellLayout({
                   {AREA_COPY.backToSettings}
                 </Link>
               </header>
-            ) : area === "editor" ? (
-              <header className="flex h-11 items-center border-b border-black/[0.06] bg-[#FFFFFF] px-1">
-                <Link
-                  href="/sites"
-                  className="inline-flex size-11 shrink-0 items-center justify-center text-ink"
-                >
-                  <Icon name="chevron-left" size={20} />
-                  <span className="sr-only">{SITES_COPY.backToSites}</span>
-                </Link>
-                <div
-                  ref={(node) => slots.bindMobileHeaderCenterRef(node)}
-                  data-mobile-editor-title=""
-                  className="flex min-h-11 min-w-0 flex-1 items-center justify-center px-1"
-                />
-                <div className="flex shrink-0 items-center gap-0.5 pr-1">
-                  <div
-                    ref={(node) => slots.bindMobileHeaderActionsRef(node)}
-                    data-mobile-editor-actions=""
-                    className="flex items-center"
-                  />
-                  <PublishControl
-                    site={site}
-                    size="nav"
-                    placement="sheet"
-                    tone={publishTone}
-                  />
-                </div>
-              </header>
+            ) : area === "preview" ? (
+              <SiteMobilePreviewHeader site={site} />
             ) : (
               <MobileNavBar
                 title={site.name}
@@ -415,7 +404,7 @@ function SiteShellLayout({
               <div
                 ref={(node) => slots.bindMobileSaveRef(node)}
                 data-mobile-editor-save=""
-                className="min-[900px]:hidden"
+                className="sr-only min-[900px]:hidden"
                 aria-live="polite"
               />
             ) : null}
@@ -426,10 +415,12 @@ function SiteShellLayout({
               className={cn(
                 "min-w-0 flex-1 max-[899px]:pb-[var(--site-tab-inset)]",
                 area === "editor"
-                  ? "flex min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0"
-                  : pathname.match(/\/clients\/[^/]+/)
+                  ? "hidden min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0 min-[900px]:flex"
+                  : area === "preview"
                     ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
-                    : "",
+                    : pathname.match(/\/clients\/[^/]+/)
+                      ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                      : "",
               )}
               style={
                 {
@@ -445,8 +436,7 @@ function SiteShellLayout({
         {tabBarVisible ? (
           <SiteMobileTabBar
             siteId={site.id}
-            active={area}
-            editorHref={editorHref}
+            active={mobileTab}
             unreadEnquiries={unreadEnquiries}
           />
         ) : null}

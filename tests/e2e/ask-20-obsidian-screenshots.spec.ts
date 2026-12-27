@@ -36,8 +36,7 @@ test("20b light Ask dock screenshots", async ({ page }) => {
   await page.screenshot({ path: `${ART}/20b-ask-done-desktop.png` });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await page.getByRole("button", { name: "Ask" }).click();
-  await expect(form).toBeVisible();
+  await page.goto(`/sites/${RIVERTON_SITE}`);
+  await expect(page.getByText("Edit layout & design on desktop.")).toBeVisible();
   await page.screenshot({ path: `${ART}/20b-ask-mobile.png` });
 });

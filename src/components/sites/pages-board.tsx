@@ -39,6 +39,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Toggle } from "@/components/ui/toggle";
+import { usePhoneViewport } from "@/hooks/use-phone-viewport";
+import { MobilePagesCompanion } from "@/components/sites/mobile-pages-companion";
 
 function sortedPages(doc: EditorDoc): EditorPage[] {
   return [...doc.pages].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -56,6 +58,7 @@ export function PagesBoard({
   published: boolean;
 }) {
   const router = useRouter();
+  const phone = usePhoneViewport();
   const [doc, setDoc] = useState(initialDoc);
   const [order, setOrder] = useState(() =>
     sortedPages(initialDoc).map((page) => page.id),
@@ -321,6 +324,15 @@ export function PagesBoard({
       </Button>
     </>
   );
+
+  if (phone) {
+    return (
+      <PageColumn className="max-w-[800px] px-0">
+        <PageHead size="responsive" title="Pages" />
+        <MobilePagesCompanion siteId={doc.siteId} pages={pages} />
+      </PageColumn>
+    );
+  }
 
   return (
     <PageColumn className="max-w-[800px]">

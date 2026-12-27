@@ -18,61 +18,57 @@ async function signInSam(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL("/sites");
 }
 
-test("14a mobile shell, editor sheets, publish; desktop shell intact", async ({
+test("14a mobile companion: four tabs, read-only preview, no editor chrome", async ({
   browser,
   page,
 }) => {
   test.setTimeout(240_000);
   await signInSam(page);
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
-  const canvas = page.locator('[data-preview="mobile"][data-editor-canvas]');
-  await expect(canvas).toBeVisible({ timeout: 60_000 });
+
+  await page.goto(`/sites/${RIVERTON}`);
+  await expect(
+    page.getByRole("navigation", { name: "Site" }).getByRole("link", {
+      name: "Preview",
+    }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Edit layout & design on desktop.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Layers" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
 
   const scrollWidth = await page.evaluate(
     () => document.documentElement.scrollWidth,
   );
   expect(scrollWidth).toBeLessThanOrEqual(393);
 
-  await page.getByRole("button", { name: "Riverton House" }).click();
-  const menu = page.getByRole("dialog");
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Clients" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Settings" })).toBeVisible();
-  await page.screenshot({ path: `${OUT}/393-mobile-site-menu.png` });
-  await page.keyboard.press("Escape");
+  await page.screenshot({ path: `${OUT}/393-mobile-preview.png` });
 
-  await page.getByRole("button", { name: "Sections" }).click();
-  await expect(page.getByRole("dialog", { name: "Sections" })).toBeVisible();
+  await page.goto(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
+  await expect(page).toHaveURL(`/sites/${RIVERTON}`);
+
+  await page.goto(`/sites/${RIVERTON}/clients`);
   await expect(
-    page.getByRole("button", { name: "+ Add section" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Add text or image" }).click();
-  await expect(page.getByRole("dialog", { name: "Add" })).toBeVisible();
-  await expect(page.getByText("Adds to both layouts")).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  await page.getByRole("button", { name: "Publish" }).click();
-  await expect(
-    page.getByRole("dialog", { name: /Publish Riverton House/i }),
-  ).toBeVisible();
-  await expect(page.getByText("Live at")).toBeVisible();
-  await page.screenshot({ path: `${OUT}/393-mobile-publish.png` });
-  await page.keyboard.press("Escape");
-
-  await page.screenshot({ path: `${OUT}/393-mobile-editor.png` });
+    page.getByRole("navigation", { name: "Site" }).getByRole("link", {
+      name: "Clients",
+    }),
+  ).toHaveAttribute("aria-current", "page");
 
   const desktop = await browser.newPage();
   await desktop.setViewportSize({ width: 1440, height: 900 });
   await signInSam(desktop);
-  await desktop.goto(`/sites/${RIVERTON}/editor/${RIVERTON_HOME}`);
+  await desktop.goto(`/sites/${RIVERTON}`);
+  await expect(desktop).toHaveURL(
+    `/sites/${RIVERTON}/editor/${RIVERTON_HOME}`,
+  );
   await expect(
     desktop.getByRole("complementary", { name: "Site" }),
   ).toBeVisible();
   await expect(
     desktop
       .getByRole("navigation", { name: "Site" })
-      .getByRole("link", { name: "Clients", exact: true }),
+      .getByRole("link", { name: "Editor", exact: true }),
   ).toBeVisible();
   await expect(desktop.locator("[data-layers-slot]")).toBeVisible();
   await desktop.close();
