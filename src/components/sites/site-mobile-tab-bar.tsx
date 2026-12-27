@@ -6,10 +6,9 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { iosTapHaptic, IOS_TAB_SPRING } from "@/lib/motion/ios";
 import { Settings } from "lucide-react";
-import { BloubAvatar } from "@/components/agent/bloub-avatar";
+import { BloubPressTrigger } from "@/components/agent/bloub-press-trigger";
 import { useAgent } from "@/components/agent/agent-provider";
 import { Icon, type IconName } from "@/components/ui/icons";
-import { BLOUB_COPY } from "@/lib/agent/copy";
 import { cn } from "@/lib/utils";
 import { SITES_COPY } from "@/lib/sites/copy";
 
@@ -35,7 +34,7 @@ export function SiteMobileTabBar({
 }) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
-  const { setOpen, prefs, bloubState } = useAgent();
+  const { setOpen } = useAgent();
   const [pending, setPending] = useState<{ href: string; from: string } | null>(
     null,
   );
@@ -68,7 +67,10 @@ export function SiteMobileTabBar({
               key={tab.id}
               href={href}
               prefetch
-              onClick={() => setPending({ href, from: pathname })}
+              onClick={() => {
+                if (!isCurrent) iosTapHaptic(8);
+                setPending({ href, from: pathname });
+              }}
               aria-current={active === tab.id ? "page" : undefined}
               className={cn(
                 "pressable relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 pt-0.5 text-[11px] leading-[14px] transition-colors duration-150",
@@ -121,22 +123,14 @@ export function SiteMobileTabBar({
           );
         })}
       </div>
-      <button
-        type="button"
-        aria-label={BLOUB_COPY.landmark}
-        onClick={() => {
+      <BloubPressTrigger
+        size={28}
+        onTap={() => {
           iosTapHaptic();
           setOpen(true);
         }}
-        className="pressable bloub-frost inline-flex size-12 shrink-0 items-center justify-center rounded-full touch-manipulation [-webkit-tap-highlight-color:transparent]"
-      >
-        <BloubAvatar
-          size={28}
-          color={prefs.color}
-          shape={prefs.shape}
-          state={bloubState}
-        />
-      </button>
+        className="bloub-frost size-12 shrink-0 rounded-full [-webkit-tap-highlight-color:transparent]"
+      />
       </div>
     </nav>
   );

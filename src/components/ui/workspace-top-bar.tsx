@@ -55,15 +55,18 @@ export function WorkspaceTopBar({
   const onAccount = pathname === "/account" || pathname.startsWith("/account/");
   const onSites = pathname === "/sites";
   const [frosted, setFrosted] = useState(false);
-  useHomeShellScrollFrost(setFrosted);
+  useHomeShellScrollFrost((value) => {
+    if (onSites) return;
+    setFrosted(value);
+  });
 
   return (
     <header
       className={cn(
         "sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 px-6 transition-[background-color,box-shadow,border-color] duration-200 motion-reduce:transition-none min-[900px]:border-b-0",
-        frosted && onSites
-          ? "bloub-frost border-b border-[#EBEBEF] min-[900px]:bg-white"
-          : "bg-white",
+        onSites || !frosted
+          ? "bg-white"
+          : "bloub-frost border-b border-[#EBEBEF] min-[900px]:bg-white",
       )}
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >

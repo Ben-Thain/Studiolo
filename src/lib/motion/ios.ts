@@ -24,15 +24,11 @@ export const IOS_TAB_SPRING: Transition = {
 
 export const IOS_STAGGER_CHILDREN_S = 0.025;
 
+import { mobileHaptic } from "./haptics";
+
 /** Light tap haptic where supported (no-op on unsupported browsers). */
 export function iosTapHaptic(ms = 10) {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate(ms);
-    } catch {
-      // iOS Safari may ignore or throw in rare cases.
-    }
-  }
+  mobileHaptic(ms);
 }
 
 export const MOBILE_SCROLL_BOTTOM_PAD =

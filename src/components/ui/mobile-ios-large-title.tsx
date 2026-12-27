@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
+import { useClientMounted } from "@/hooks/use-client-mounted";
 import { cn } from "@/lib/utils";
 import { IOS_SNAPPY_SPRING } from "@/lib/motion/ios";
 import { useMobileScrollRoot } from "./mobile-scroll-root";
@@ -35,8 +36,7 @@ export function MobileIosLargeTitle({
   const root = scrollRoot ?? ctxRoot;
   const reduce = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useClientMounted();
 
   useEffect(() => {
     const target = resolveScrollElement(root ?? null);

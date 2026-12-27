@@ -89,7 +89,21 @@ export function stubAgentTurn(
   }
 
   if (priorCalls.length > 0) {
-    return [];
+    return [
+      {
+        text: "Done.",
+      },
+    ];
+  }
+
+  if (/^(hi|hey|hello|yo)\b/.test(lower)) {
+    return [
+      {
+        text: ctx.siteName
+          ? `Hey — I can help with ${ctx.siteName}. What do you need?`
+          : "Hey — I can list your sites, create a draft, or open one for you.",
+      },
+    ];
   }
 
   return [

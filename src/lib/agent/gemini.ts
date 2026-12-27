@@ -43,14 +43,25 @@ export async function generateAgentTurn(args: {
       systemInstruction: { parts: [{ text: args.systemPrompt }] },
       contents: args.contents,
       tools: [{ functionDeclarations: functionDeclarations() }],
+      toolConfig: {
+        functionCallingConfig: { mode: "AUTO" },
+      },
       generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
     }),
   });
   if (!response.ok) throw new Error("provider_failed");
   const json = (await response.json()) as {
     candidates?: { content?: { parts?: GeminiPart[] } }[];
+    promptFeedback?: { blockReason?: string };
   };
-  return json.candidates?.[0]?.content?.parts ?? [];
+  if (json.promptFeedback?.blockReason) {
+    return [{ text: "I can't help with that. Try something else?" }];
+  }
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  if (parts.length === 0) {
+    return [{ text: "Hey — what can I help you with?" }];
+  }
+  return parts;
 }
 
 export function historyToContents(messages: AgentChatMessage[]): GeminiContent[] {

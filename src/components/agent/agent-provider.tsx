@@ -206,6 +206,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         let buffer = "";
         let assistantId = crypto.randomUUID();
         let mutated = false;
+        let sawAssistantText = false;
         const ensureAssistant = () => {
           setMessages((prev) => {
             if (prev.some((message) => message.id === assistantId)) return prev;
@@ -224,6 +225,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           for (const event of parsed.events) {
             if (event.t === "text") {
               ensureAssistant();
+              sawAssistantText = Boolean(event.text.trim());
               setMessages((prev) =>
                 prev.map((message) =>
                   message.id === assistantId
@@ -238,6 +240,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               event.summary !== "Waiting for confirmation."
             ) {
               ensureAssistant();
+              sawAssistantText = Boolean(event.summary?.trim());
               setMessages((prev) =>
                 prev.map((message) =>
                   message.id === assistantId && !message.text
@@ -248,6 +251,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             }
             if (event.t === "undo") {
               ensureAssistant();
+              sawAssistantText = true;
               setMessages((prev) =>
                 prev.map((message) =>
                   message.id === assistantId
@@ -262,6 +266,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               mutated = true;
             }
             if (event.t === "confirm") {
+              sawAssistantText = true;
               setMessages((prev) => [
                 ...prev,
                 {
@@ -279,6 +284,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             if (event.t === "limit") setLimitOpen(true);
             if (event.t === "error") {
               ensureAssistant();
+              sawAssistantText = true;
               setMessages((prev) =>
                 prev.map((message) =>
                   message.id === assistantId
@@ -290,12 +296,45 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             if (event.t === "done") mutated = mutated || event.mutated;
           }
         }
+        if (!sawAssistantText) {
+          const fallback = "Bloub couldn't show a reply. Try again.";
+          setMessages((prev) => {
+            const existing = prev.find((message) => message.id === assistantId);
+            if (
+              existing?.confirm ||
+              existing?.undoToken ||
+              existing?.text?.trim()
+            ) {
+              return prev;
+            }
+            if (existing) {
+              return prev.map((message) =>
+                message.id === assistantId
+                  ? { ...message, text: message.text || fallback }
+                  : message,
+              );
+            }
+            return [
+              ...prev,
+              { id: assistantId, role: "assistant", text: fallback },
+            ];
+          });
+        }
         if (mutated) {
           router.refresh();
           window.dispatchEvent(new Event("studiolo-agent-mutated"));
         }
         setHappy(true);
         window.setTimeout(() => setHappy(false), 1600);
+      } catch {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            text: "Bloub couldn't reply. Check your connection and try again.",
+          },
+        ]);
       } finally {
         setSending(false);
       }
