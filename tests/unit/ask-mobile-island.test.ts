@@ -8,6 +8,7 @@ import {
   MOBILE_ISLAND_SWIPE_COLLAPSE_PX,
 } from "@/lib/ask/mobile-island-gesture";
 import { resolveMobileIslandPhase } from "@/lib/ask/mobile-island-state";
+import { MOBILE_ASK_STARTER_CHIPS } from "@/lib/ask/mobile-starter-chips";
 import {
   isCanvasBackgroundTarget,
   shouldSelectBlockOnTouchEnd,
@@ -101,6 +102,15 @@ describe("visualViewport keyboard lift", () => {
     ).toBe(200);
   });
 
+});
+
+describe("mobile ask starter chips", () => {
+  it("ships three complete prompts for one-tap send", () => {
+    expect(MOBILE_ASK_STARTER_CHIPS).toHaveLength(3);
+    for (const chip of MOBILE_ASK_STARTER_CHIPS) {
+      expect(chip.prompt.trim().length).toBeGreaterThan(10);
+    }
+  });
 });
 
 describe("mobile touch selection guard", () => {

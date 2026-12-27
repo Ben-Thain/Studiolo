@@ -21,10 +21,10 @@ export function resolveMobileIslandPhase(options: {
   return "resting";
 }
 
-export function shouldShowMobileBlockActionBar(options: {
+/** Edit sheet replaces the legacy floating block action bar on mobile. */
+export function mobileEditSheetOpenForSelection(options: {
   hasSelection: boolean;
-  phase: MobileIslandPhase;
+  sheetOpen: boolean;
 }): boolean {
-  if (!options.hasSelection) return false;
-  return options.phase === "resting";
+  return options.hasSelection && options.sheetOpen;
 }

@@ -15,6 +15,7 @@ import { ASK_COPY } from "@/lib/ask/copy";
 import {
   createEmptyComposer,
   serializeComposer,
+  segmentsFromPlainText,
   type ComposerSegment,
 } from "@/lib/ask/composer";
 import { AskBar } from "./ask-bar";
@@ -72,7 +73,6 @@ export type AskEditorShellProps = {
   mobileIslandExpanded?: boolean;
   onMobileIslandExpandedChange?: (expanded: boolean) => void;
   tabBarVisible?: boolean;
-  blockActionBarVisible?: boolean;
   blockLabel?: string | null;
   onMobileIslandPhaseChange?: (phase: MobileIslandPhase) => void;
   /** Bumped when the mobile canvas is tapped to dismiss the done capsule. */
@@ -149,7 +149,6 @@ export function AskEditorShell({
   mobileIslandExpanded = false,
   onMobileIslandExpandedChange,
   tabBarVisible = true,
-  blockActionBarVisible = false,
   blockLabel = null,
   onMobileIslandPhaseChange,
   mobileCanvasInteractNonce = 0,
@@ -476,52 +475,68 @@ export function AskEditorShell({
     ],
   );
 
+  const sendPlainText = useCallback(
+    (text: string, mentionIds: string[] = []) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      if (
+        !testingOverride &&
+        controller.used !== null &&
+        controller.limit !== null &&
+        controller.used >= controller.limit
+      ) {
+        setLimitDismissed(false);
+        setLimitOpen(true);
+        return;
+      }
+      captureBeforeDoc();
+      setSendFocusId(
+        mentionIds.length > 0
+          ? mentionIds[0]!
+          : selection
+            ? selection
+            : null,
+      );
+      setLimitDismissed(false);
+      setPlacedPhotoCount(0);
+      setMotionQueue([]);
+      setComparing(false);
+      onCompareCanvas?.({ comparing: false, beforeDoc: null });
+      const selectionIds =
+        mentionIds.length > 0
+          ? mentionIds
+          : selection
+            ? [selection]
+            : [];
+      runSend(trimmed, selectionIds);
+    },
+    [
+      controller.limit,
+      controller.used,
+      runSend,
+      selection,
+      captureBeforeDoc,
+      onCompareCanvas,
+      testingOverride,
+    ],
+  );
+
   const handleSend = useCallback(() => {
     const { request, selection: mentionIds } = serializeComposer(segments);
-    const text = request.trim();
-    if (!text) return;
-    if (
-      !testingOverride &&
-      controller.used !== null &&
-      controller.limit !== null &&
-      controller.used >= controller.limit
-    ) {
-      setLimitDismissed(false);
-      setLimitOpen(true);
-      return;
-    }
-    captureBeforeDoc();
-    setSendFocusId(
-      mentionIds.length > 0
-        ? mentionIds[0]!
-        : selection
-          ? selection
-          : null,
-    );
-    setLimitDismissed(false);
-    setPlacedPhotoCount(0);
-    setMotionQueue([]);
-    setComparing(false);
-    onCompareCanvas?.({ comparing: false, beforeDoc: null });
     restoreDraftRef.current = segments;
     setSegments(createEmptyComposer());
-    const selectionIds =
-      mentionIds.length > 0
-        ? mentionIds
-        : selection
-          ? [selection]
-          : [];
-    runSend(text, selectionIds);
-  }, [
-    controller.limit,
-    controller.used,
-    runSend,
-    segments,
-    selection,
-    captureBeforeDoc,
-    onCompareCanvas,
-    testingOverride,
-  ]);
+    sendPlainText(request, mentionIds);
+  }, [segments, sendPlainText]);
+
+  const handleStarterPrompt = useCallback(
+    (text: string) => {
+      const next = segmentsFromPlainText(text);
+      restoreDraftRef.current = next;
+      setSegments(createEmptyComposer());
+      sendPlainText(text);
+    },
+    [sendPlainText],
+  );
 
   const handleDoneUndo = useCallback(() => {
     if (!canUndoLastGroup) return;
@@ -634,8 +649,8 @@ export function AskEditorShell({
           expanded={mobileIslandExpanded}
           onExpandedChange={onMobileIslandExpandedChange}
           tabBarVisible={tabBarVisible}
-          blockActionBarVisible={blockActionBarVisible}
           blockLabel={blockLabel}
+          onStarterPrompt={handleStarterPrompt}
           onPhaseChange={onMobileIslandPhaseChange}
           onKeyboardLiftChange={onMobileAskKeyboardLiftChange}
           onInputFocusedChange={onMobileAskInputFocusedChange}

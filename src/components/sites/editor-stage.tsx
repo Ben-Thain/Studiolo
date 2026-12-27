@@ -1301,11 +1301,15 @@ function CanvasItem({
       touchSelectRef.current = null;
       onSelect();
     }
-    moveOrigin.current = {
-      x: event.clientX,
-      y: event.clientY,
-      dragging: false,
-    };
+    if (layout !== "mobile") {
+      moveOrigin.current = {
+        x: event.clientX,
+        y: event.clientY,
+        dragging: false,
+      };
+    } else {
+      moveOrigin.current = null;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -1375,7 +1379,11 @@ function CanvasItem({
         shiftMentionMode && "cursor-copy",
         !editing && "select-none",
       )}
-      style={{ ...style, touchAction: layout === "mobile" ? "auto" : "none", zIndex: style.zIndex }}
+      style={{
+        ...style,
+        touchAction: layout === "mobile" ? "manipulation" : "none",
+        zIndex: style.zIndex,
+      }}
       onPointerDown={onPointerDown}
       onPointerEnter={() => {
         if (desktopChrome && !shiftMentionMode) onHoverChange?.(true);
@@ -1430,7 +1438,7 @@ function CanvasItem({
           onDelete={onDelete}
         />
       ) : null}
-      {selected
+      {selected && layout !== "mobile"
         ? (["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const).map(
             (corner) => (
               <ResizeHandle
