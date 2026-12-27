@@ -54,20 +54,29 @@ export default async function SitesPage({
     );
   }
   return (
-    <PageColumn className="max-w-[820px] py-8 pb-12 min-[900px]:py-12" surface>
+    <PageColumn className="max-w-[760px] py-6 pb-32 min-[900px]:py-10" surface>
       <PageHead
         size="responsive"
-        title={HOME_COPY.sitesTitle}
+        title={
+          <>
+            {HOME_COPY.sitesTitle}
+            <span className="ml-2 align-middle text-[15px] font-normal text-ink-3 tabular min-[900px]:hidden">
+              {sites.length}
+            </span>
+          </>
+        }
         action={
-          <NewSiteButton
-            key={`${params.template ?? "still"}:${params.name ?? ""}`}
-            parts={parts}
-            requested={params.new === "1"}
-            initialTemplate={params.template}
-            initialName={params.name}
-            focusName={params.focus === "name"}
-            initialStep={params.step}
-          />
+          <span className="sr-only">
+            <NewSiteButton
+              key={`${params.template ?? "still"}:${params.name ?? ""}`}
+              parts={parts}
+              requested={params.new === "1"}
+              initialTemplate={params.template}
+              initialName={params.name}
+              focusName={params.focus === "name"}
+              initialStep={params.step}
+            />
+          </span>
         }
       />
       <SitesList sites={sites} highlightId={params.highlight} />

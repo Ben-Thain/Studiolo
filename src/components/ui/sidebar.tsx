@@ -58,7 +58,7 @@ export function SidebarShell({
   return (
     <div
       className={cn(
-        "flex h-full w-[224px] shrink-0 flex-col border-r border-black/[0.06] bg-[#FFFFFF] px-3 pt-5 pb-[18px]",
+        "flex h-full w-[224px] shrink-0 flex-col border-r border-[#EBEBEF] bg-[#FFFFFF] px-3 pt-5 pb-[18px]",
         className,
       )}
     >
@@ -147,10 +147,10 @@ export function SidebarRow({
   prefetch?: boolean;
 }) {
   const className = cn(
-    "flex h-[34px] w-full items-center gap-2 rounded-[14px] px-2 text-left text-[13.5px] text-[#525252] transition-colors duration-150",
+        "flex h-[34px] w-full items-center gap-2 rounded-[10px] px-2 text-left text-[13.5px] text-[#6E6E73] transition-colors duration-150",
     selected
-      ? "bg-black/[0.06] font-medium text-[#0A0A0A]"
-      : "font-normal hover:bg-black/[0.04] active:bg-black/[0.06]",
+      ? "bg-[#F2F2F5] font-medium text-[#111111]"
+      : "font-normal hover:bg-[#F7F7F8] active:bg-[#F2F2F5]",
   );
   const content = (
     <>

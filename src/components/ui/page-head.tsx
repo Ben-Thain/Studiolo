@@ -5,9 +5,9 @@ const titleClass = (size: "desktop" | "mobile" | "responsive") =>
   cn(
     "tracking-[-0.015em] text-ink",
     size === "mobile" && "text-[32px] leading-10 font-medium",
-    size === "desktop" && "text-2xl leading-8 font-semibold",
+    size === "desktop" && "text-[28px] leading-9 font-semibold tracking-[-0.03em]",
     size === "responsive" &&
-      "text-[32px] leading-10 font-medium min-[900px]:mt-0 min-[900px]:text-2xl min-[900px]:leading-8 min-[900px]:font-semibold",
+      "text-[32px] leading-10 font-semibold tracking-[-0.03em] min-[900px]:mt-0 min-[900px]:text-[28px] min-[900px]:leading-9",
   );
 
 const leadClass = (responsive: boolean) =>
@@ -25,7 +25,7 @@ export function PageHead({
   size = "desktop",
   className,
 }: {
-  title: string;
+  title: ReactNode;
   lead?: ReactNode;
   action?: ReactNode;
   size?: "desktop" | "mobile" | "responsive";

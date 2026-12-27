@@ -17,7 +17,8 @@ test("18 visual polish screenshots", async ({ page }) => {
   await page.request.post("/api/e2e/ask-usage", { data: { used: 0 } });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  const form = page.getByRole("form", { name: "Ask Studiolo" });
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  const form = page.getByRole("form", { name: "Ask Bloub" });
   await expect(form).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Shorten the intro" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tidy this page" })).toHaveCount(0);
@@ -26,8 +27,10 @@ test("18 visual polish screenshots", async ({ page }) => {
   });
 
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
   await page.request.post("/api/e2e/ask-usage", { data: { used: 0 } });
   await page.reload();
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
   await expect(form).toBeVisible({ timeout: 30_000 });
   const composer = form.locator("[role='textbox']").first();
   await composer.click();
@@ -44,6 +47,6 @@ test("18 visual polish screenshots", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(`/sites/${RIVERTON_SITE}`);
   await expect(page.getByText("Edit layout & design on desktop.")).toBeVisible();
-  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Ask Bloub" })).toHaveCount(0);
   await page.screenshot({ path: `${ART}/18-polish-ask-mobile.png` });
 });

@@ -14,7 +14,8 @@ async function signInAs(page: Page, email: string) {
 async function openEditor(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toBeVisible({
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  await expect(page.getByRole("form", { name: "Ask Bloub" })).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -25,7 +26,7 @@ async function seedAskUsage(page: Page, used: number) {
   await page.reload();
 }
 
-test.describe("Ask Studiolo bar", () => {
+test.describe("Ask Bloub bar", () => {
   test("editor shows Ask form and streams a shorter edit", async ({ page }) => {
     await signInAs(page, SAM);
     await seedAskUsage(page, 0);
@@ -45,9 +46,9 @@ test.describe("Ask Studiolo bar", () => {
     const body = await shorter.text();
     expect(body).toContain('"t":"action"');
 
-    const form = page.getByRole("form", { name: "Ask Studiolo" });
+    const form = page.getByRole("form", { name: "Ask Bloub" });
     await expect(form).toBeVisible();
-    await expect(form.locator("[role='textbox']").first()).toBeVisible();
+    await expect(form.locator("textarea").first()).toBeVisible();
   });
 
   test("limit dialog and testing override", async ({ page }) => {
@@ -55,8 +56,8 @@ test.describe("Ask Studiolo bar", () => {
     await seedAskUsage(page, 20);
     await openEditor(page);
 
-    const form = page.getByRole("form", { name: "Ask Studiolo" });
-    const input = form.locator("[role='textbox']").first();
+    const form = page.getByRole("form", { name: "Ask Bloub" });
+    const input = form.locator("textarea").first();
     await input.click();
     await page.keyboard.type("make warmer");
     await form.getByRole("button", { name: "Send" }).click();
@@ -95,7 +96,7 @@ test.describe("Ask Studiolo bar", () => {
     await seedAskUsage(page, 0);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-    await page.getByRole("button", { name: "Ask" }).click();
-    await expect(page.getByRole("form", { name: "Ask Studiolo" })).toBeVisible();
+    await page.getByRole("button", { name: "Ask Bloub" }).click();
+    await expect(page.getByRole("form", { name: "Ask Bloub" })).toBeVisible();
   });
 });

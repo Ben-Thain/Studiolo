@@ -41,14 +41,13 @@ export default async function SubmissionsPage({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
-  const lead = await submissionsLead();
+  await submissionsLead();
 
   return (
-    <PageColumn surface>
+    <PageColumn className="max-w-[760px] pb-32" surface>
       <PageHead
         size="responsive"
         title={SUBMISSIONS_COPY.title}
-        lead={lead}
         action={
           <div className="hidden min-[900px]:block">
             <ClientsHubHeaderActions

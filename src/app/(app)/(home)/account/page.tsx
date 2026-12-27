@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountBloubSettings } from "@/components/agent/account-bloub-settings";
 import { AccountSettings, AccountSignOut } from "@/components/home/account-settings";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
@@ -18,7 +19,7 @@ export default async function AccountPage() {
     getAccountDomainSummary(),
   ]);
   return (
-    <PageColumn className="max-w-[600px] py-8 min-[900px]:py-12" surface>
+    <PageColumn className="max-w-[640px] py-8 pb-32 min-[900px]:py-12" surface>
       <PageHead
         size="responsive"
         title={ACCOUNT_COPY.title}
@@ -32,6 +33,7 @@ export default async function AccountPage() {
         siteCount={siteCount}
         domains={domains}
       />
+      <AccountBloubSettings />
     </PageColumn>
   );
 }

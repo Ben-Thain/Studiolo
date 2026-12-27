@@ -2,7 +2,6 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
 import type { AddressParts } from "@/lib/addresses";
@@ -73,26 +72,26 @@ export function NewSiteButton({
   return (
     <>
       {narrow ? (
-        <Button
+        <button
           ref={buttonRef}
-          size="touch"
-          className="min-[900px]:hidden"
-          icon={<Icon name="plus" size={16} />}
+          type="button"
+          className="sr-only"
           aria-haspopup="dialog"
+          aria-label="New site"
           onClick={() => setOpen(true)}
         >
-          New site
-        </Button>
+          <Icon name="plus" size={18} />
+        </button>
       ) : (
-        <Button
+        <button
           ref={buttonRef}
-          size="touch"
-          className="hidden min-[900px]:inline-flex min-[900px]:h-9 min-[900px]:min-h-0 min-[900px]:rounded-full min-[900px]:px-[14px] min-[900px]:text-[13.5px] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.14)]"
-          icon={<Icon name="plus" size={16} />}
-          href="/sites/new"
+          type="button"
+          className="sr-only"
+          aria-label="New site"
+          onClick={() => router.push("/sites/new")}
         >
-          New site
-        </Button>
+          <Icon name="plus" size={16} />
+        </button>
       )}
       {open && narrow ? (
         <MobileNewSite

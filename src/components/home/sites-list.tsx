@@ -8,21 +8,7 @@ import { StatusDot } from "@/components/ui/top-bar";
 import { HOME_COPY } from "@/lib/home/copy";
 import { cn } from "@/lib/utils";
 import type { SiteListItem } from "@/lib/home/data";
-import { RowActionLink } from "@/components/ui/row-action";
 import { SiteRowMenu } from "./site-row-menu";
-
-function roomActivityLine(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const sameYear = date.getUTCFullYear() === now.getUTCFullYear();
-  const when = date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-    timeZone: "UTC",
-  });
-  return `Client room opened · ${when}`;
-}
 
 const HIGHLIGHT_MS = 4000;
 
@@ -54,9 +40,9 @@ export function SitesList({
   }, [highlighted, router, pathname]);
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col">
       {sites.map((site) => (
-        <li key={site.id}>
+        <li key={site.id} className="border-b border-[#EBEBEF] last:border-b-0">
           <SiteRow site={site} highlight={site.id === highlighted} />
         </li>
       ))}
@@ -88,8 +74,8 @@ function SiteRow({
   return (
     <div
       className={cn(
-        "pressable group relative flex items-center gap-4 rounded-[16px] border border-transparent bg-[#FFFFFF] px-2 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-16px_rgba(0,0,0,0.08)] transition-[transform,background-color,box-shadow] duration-150 motion-reduce:transition-none hover:bg-[#FFFFFF] hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_28px_-14px_rgba(0,0,0,0.1)] focus-within:border-black/[0.06]",
-        highlight && "border-black/[0.08]",
+        "pressable group relative flex items-center gap-4 py-4 transition-colors duration-150 motion-reduce:transition-none",
+        highlight && "bg-[#F2F2F5]",
       )}
     >
       <Link
@@ -97,88 +83,56 @@ function SiteRow({
         href={siteRowHref(site.id)}
         prefetch
         onClick={(event) => onSiteRowClick(event, site.id)}
-        className="absolute inset-0 rounded-[16px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
+        className="absolute inset-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
       >
         <span className="sr-only">
           {site.name}, {statusLabel}, {site.address}
         </span>
       </Link>
 
-      <div className="relative z-[1] pointer-events-none h-20 w-32 shrink-0 overflow-hidden rounded-xl bg-[#F3F3F5]">
+      <div className="relative z-[1] pointer-events-none h-14 w-[88px] shrink-0 overflow-hidden rounded-[10px] bg-[#F2F2F5] min-[900px]:h-16 min-[900px]:w-28">
         <img
           src={site.thumbnailSrc}
           alt=""
           className="size-full object-cover object-top"
-          width={128}
-          height={80}
+          width={112}
+          height={64}
         />
       </div>
 
       <div className="relative z-[1] min-w-0 flex-1 pointer-events-none">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[15px] leading-5 font-medium text-ink">
+          <span className="truncate text-[17px] leading-6 font-medium text-ink min-[900px]:text-[15px] min-[900px]:leading-5">
             {site.name}
           </span>
           {site.passwordOn ? (
             <Icon name="lock" size={12} className="shrink-0 text-ink-3" />
           ) : null}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-[18px] text-ink-3">
-          <span className="inline-flex items-center gap-1.5 text-ink-2">
-            <StatusDot status={site.status} />
-            {statusLabel}
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] text-ink-3">
+          <StatusDot status={site.status} />
+          <span className="text-ink-2">{statusLabel}</span>
+          <span className="hidden min-w-0 truncate min-[900px]:inline">
+            {site.address}
           </span>
-          <span className="text-ink-3" aria-hidden>
-            ·
-          </span>
-          <span className="min-w-0 truncate">{site.address}</span>
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[18px] text-ink-3">
-          {site.unreadCount > 0 ? (
-            <span className="tabular-nums">
-              {site.unreadCount} unread
-            </span>
-          ) : null}
-          {site.clientRoomActivity ? (
-            <span className="inline-flex items-center gap-1.5">
-              {site.unreadCount > 0 ? (
-                <span aria-hidden>·</span>
-              ) : null}
-              <span
-                className="inline-block size-1.5 shrink-0 rounded-full bg-[#111111]"
-                aria-hidden
-              />
-              {roomActivityLine(site.clientRoomActivity)}
-            </span>
-          ) : null}
         </div>
       </div>
 
-      <div className="relative z-[2] flex shrink-0 items-center gap-0.5">
-        <RowActionLink
-          href={`/sites/${site.id}/clients`}
-          variant="secondary"
-          className="pointer-events-auto invisible max-md:hidden group-hover:visible group-focus-within:visible"
-        >
-          Clients
-        </RowActionLink>
-        <RowActionLink
-          href={`/sites/${site.id}/settings`}
-          variant="secondary"
-          className="pointer-events-auto invisible max-md:hidden group-hover:visible group-focus-within:visible"
-        >
-          Settings
-        </RowActionLink>
-        <span className="pointer-events-auto">
-          <SiteRowMenu
-            siteId={site.id}
-            name={site.name}
-            live={site.status === "live"}
-            url={site.url}
-            hasDomain={site.hasDomain}
-          />
+      {site.unreadCount > 0 ? (
+        <span className="relative z-[1] pointer-events-none shrink-0 rounded-full bg-[#F2F2F5] px-2.5 py-1 text-[12px] leading-4 text-ink-2 tabular">
+          {site.unreadCount} unread
         </span>
-      </div>
+      ) : null}
+
+      <span className="relative z-[2] hidden pointer-events-auto opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 min-[900px]:inline-flex">
+        <SiteRowMenu
+          siteId={site.id}
+          name={site.name}
+          live={site.status === "live"}
+          url={site.url}
+          hasDomain={site.hasDomain}
+        />
+      </span>
     </div>
   );
 }

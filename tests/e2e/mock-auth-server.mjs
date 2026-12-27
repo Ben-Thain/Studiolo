@@ -94,6 +94,8 @@ async function findOrCreateUser(email) {
   return id;
 }
 
+const userMetadata = new Map();
+
 function userJson(id, email, extra = {}) {
   return {
     id,
@@ -102,7 +104,7 @@ function userJson(id, email, extra = {}) {
     email,
     email_confirmed_at: "2026-01-01T00:00:00Z",
     app_metadata: { provider: "email", providers: ["email"] },
-    user_metadata: {},
+    user_metadata: userMetadata.get(id) ?? {},
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     ...extra,
@@ -799,7 +801,16 @@ createServer(async (req, res) => {
     const claims = bearer(req);
     if (!claims) return authError(res, 403, "bad_jwt", "invalid JWT");
     const body = await readJson(req);
+    if (body.data && typeof body.data === "object") {
+      userMetadata.set(claims.sub, {
+        ...(userMetadata.get(claims.sub) ?? {}),
+        ...body.data,
+      });
+    }
     const next = String(body.email ?? "");
+    if (!next) {
+      return send(res, 200, userJson(claims.sub, claims.email));
+    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next)) {
       return authError(
         res,
