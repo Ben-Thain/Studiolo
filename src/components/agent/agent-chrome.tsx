@@ -288,7 +288,7 @@ function BloubMobileSheet({
         animate={{ y: 0 }}
         exit={reduce ? undefined : { y: "100%" }}
         transition={IOS_SHEET_SPRING}
-        className="relative flex max-h-[min(94dvh,780px)] w-full flex-col overflow-hidden rounded-t-[20px] bg-white shadow-dialog"
+        className="relative flex h-[94dvh] max-h-[94dvh] w-full shrink-0 flex-col overflow-hidden rounded-t-[24px] bg-white shadow-dialog"
       >
         <div
           className="shrink-0 cursor-grab touch-none px-4 pt-3 pb-1 active:cursor-grabbing"
@@ -297,7 +297,7 @@ function BloubMobileSheet({
         >
           <div className="mx-auto h-[5px] w-9 rounded-full bg-[#EBEBEF]" />
         </div>
-        <header className="pointer-events-none flex h-12 items-center px-1 pb-1">
+        <header className="pointer-events-none flex h-12 shrink-0 items-center px-1 pb-1">
           <button
             type="button"
             aria-label={BLOUB_COPY.close}
@@ -321,11 +321,11 @@ function BloubMobileSheet({
             <Palette size={18} />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 overscroll-contain">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-3">
           <Customiser alwaysDots />
           <Stream />
         </div>
-        <div className="px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
+        <div className="shrink-0 px-4 pt-1 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
           <div className="bloub-frost rounded-full px-4">
             <Composer compact autoFocus />
           </div>
