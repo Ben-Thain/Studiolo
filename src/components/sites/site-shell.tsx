@@ -238,7 +238,12 @@ function SiteShellLayout({
 
   return (
     <BreadcrumbTailContext.Provider value={breadcrumbApi}>
-      <div className="flex min-h-dvh flex-col min-[900px]:h-dvh min-[900px]:max-h-dvh min-[900px]:flex-row min-[900px]:overflow-hidden">
+      <div
+        className={cn(
+          "flex min-h-dvh flex-col min-[900px]:h-dvh min-[900px]:max-h-dvh min-[900px]:flex-row min-[900px]:overflow-hidden",
+          area === "editor" && "h-dvh max-h-dvh overflow-hidden",
+        )}
+      >
         <aside
           aria-label="Site"
           className="sticky top-0 hidden h-dvh shrink-0 min-[900px]:block"

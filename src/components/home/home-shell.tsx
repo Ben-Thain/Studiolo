@@ -8,7 +8,6 @@ import { ToastRegion } from "@/components/ui/toast";
 import {
   WorkspaceTopBar,
 } from "@/components/ui/workspace-top-bar";
-import { HOME_COPY } from "@/lib/home/copy";
 import { SITES_COPY } from "@/lib/sites/copy";
 
 function workspaceBack(pathname: string): { label: string } | undefined {
@@ -56,18 +55,6 @@ export function HomeShell({
           >
             <Icon name="chevron-left" size={18} aria-hidden />
             {SITES_COPY.back}
-          </Link>
-        </div>
-      ) : null}
-
-      {onSites ? (
-        <div className="fixed bottom-6 right-4 z-30 sm:hidden">
-          <Link
-            href="/sites/new"
-            aria-label={HOME_COPY.newSite}
-            className="inline-flex size-14 items-center justify-center rounded-full bg-ink text-bg shadow-[0_4px_16px_rgba(0,0,0,0.18)]"
-          >
-            <Icon name="plus" size={24} />
           </Link>
         </div>
       ) : null}
