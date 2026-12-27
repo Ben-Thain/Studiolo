@@ -6,6 +6,7 @@ import {
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -67,20 +68,61 @@ export function Input({
 export function Textarea({
   size,
   touch = false,
+  recessed = false,
   className,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & Sized) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & Sized & { recessed?: boolean }) {
   const resolved = resolveSize(size, touch);
   return (
     <textarea
       className={cn(
-        controlClass,
+        recessed ? recessedClass : controlClass,
         "min-h-20 py-2",
         resolved === "touch"
           ? "text-base"
           : resolved === "desktop"
             ? "text-sm"
             : "text-base sm:text-sm",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function Select({
+  size,
+  touch = false,
+  recessed = true,
+  className,
+  ...props
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> &
+  Sized & { recessed?: boolean }) {
+  return (
+    <select
+      className={cn(
+        recessed ? recessedClass : controlClass,
+        heightClass(resolveSize(size, touch)),
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** v4 monochrome checkbox (replaces native unstyled boxes in forms). */
+export function Checkbox({
+  className,
+  ...props
+}: Omit<ComponentPropsWithRef<"input">, "type">) {
+  return (
+    <input
+      type="checkbox"
+      className={cn(
+        "size-4 shrink-0 appearance-none rounded-[4px] border border-line bg-bg",
+        "checked:border-ink checked:bg-ink",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40",
+        "disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}
@@ -208,15 +250,19 @@ export function InputWithSuffix({
   suffix,
   size,
   touch = false,
+  recessed = false,
   onChange,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> &
-  Sized & { prefix?: ReactNode; suffix?: ReactNode }) {
+  Sized & { prefix?: ReactNode; suffix?: ReactNode; recessed?: boolean }) {
   return (
     <div
       className={cn(
-        "flex items-center rounded-control border border-[#E2E2E2] bg-bg px-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink",
-        props["aria-invalid"] && "border-error",
+        recessed
+          ? "flex items-center rounded-[10px] border-0 bg-[#F3F3F5] px-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-ink/20"
+          : "flex items-center rounded-control border border-[#E2E2E2] bg-bg px-3 focus-within:border-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink",
+        !recessed && props["aria-invalid"] && "border-error",
+        recessed && props["aria-invalid"] && "outline outline-2 outline-error/40",
         heightClass(resolveSize(size, touch)),
       )}
     >

@@ -32,7 +32,7 @@ export function Wordmark({
  */
 export function WordmarkBar() {
   return (
-    <header className="flex h-16 items-center border-b border-black/[0.06] px-6">
+    <header className="flex h-16 items-center border-b border-black/[0.06] px-6 min-[900px]:px-12">
       <Wordmark href="/login" />
     </header>
   );

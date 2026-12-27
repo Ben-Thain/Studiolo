@@ -83,7 +83,7 @@ export function ClientRoomMessages({
               key={msg.id}
               className={cn(
                 "rounded-[9px] border border-line p-3 text-sm",
-                isYou && "bg-[#FAFAFA]",
+                isYou && "bg-surface-2",
               )}
             >
               <div className="flex justify-between gap-2 text-xs">

@@ -244,6 +244,7 @@ export function ContactFormSettings({
                   </span>
                 </div>
                 <Input
+                  recessed
                   value={question.label}
                   maxLength={60}
                   aria-invalid={

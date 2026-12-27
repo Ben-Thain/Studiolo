@@ -8,7 +8,7 @@ import {
 } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
@@ -179,12 +179,7 @@ function ClientLinkFormBody({
   clientEmail?: string;
   onClientEmail?: (v: string) => void;
 }) {
-  const fieldH = phone ? "h-12 text-base" : "h-8 text-sm";
-  const selectClass = cn(
-    "w-full rounded-control border border-line bg-bg px-3 text-ink",
-    fieldH,
-  );
-
+  const controlSize = phone ? ("touch" as const) : ("desktop" as const);
   function updateService(index: number, patch: Partial<ServiceRow>) {
     const next = services.map((row, i) =>
       i === index ? { ...row, ...patch } : row,
@@ -197,9 +192,10 @@ function ClientLinkFormBody({
       <Field label={CLIENT_COPY.whoLabel} error={nameError ?? undefined}>
         <Input
           ref={nameInputRef}
+                    recessed
+                    size={controlSize}
           value={name}
           onChange={(e) => onName(e.target.value)}
-          className={fieldH}
           autoFocus={!phone}
         />
       </Field>
@@ -223,7 +219,8 @@ function ClientLinkFormBody({
               <Input
                 value={projectLabel}
                 onChange={(e) => onProjectLabel(e.target.value)}
-                className={fieldH}
+                    recessed
+                    size={controlSize}
               />
             </Field>
             <div className="mt-3">
@@ -232,7 +229,8 @@ function ClientLinkFormBody({
                 type="email"
                 value={clientEmail}
                 onChange={(e) => onClientEmail(e.target.value)}
-                className={fieldH}
+                    recessed
+                    size={controlSize}
               />
             </Field>
             </div>
@@ -261,6 +259,7 @@ function ClientLinkFormBody({
           phone={phone}
         >
           <Textarea
+            recessed
             value={note}
             onChange={(e) => {
               const next = collapseNote(e.target.value);
@@ -289,9 +288,9 @@ function ClientLinkFormBody({
             <label className="sr-only" htmlFor="client-link-project">
               {CLIENT_COPY.projectRow}
             </label>
-            <select
+            <Select
               id="client-link-project"
-              className={selectClass}
+              size={controlSize}
               value={pinnedId}
               onChange={(e) => onPinned(e.target.value)}
             >
@@ -301,7 +300,7 @@ function ClientLinkFormBody({
                   {p.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </OptionalRow>
         ) : null}
 
@@ -337,7 +336,8 @@ function ClientLinkFormBody({
                   <Input
                     placeholder={CLIENT_COPY.serviceName}
                     value={row.name}
-                    className={fieldH}
+                    recessed
+                    size={controlSize}
                     onChange={(e) =>
                       updateService(index, { name: e.target.value })
                     }
@@ -345,7 +345,8 @@ function ClientLinkFormBody({
                   <Input
                     placeholder={CLIENT_COPY.serviceLine}
                     value={row.line}
-                    className={fieldH}
+                    recessed
+                    size={controlSize}
                     onChange={(e) =>
                       updateService(index, { line: e.target.value })
                     }
@@ -355,9 +356,11 @@ function ClientLinkFormBody({
                       from £
                     </span>
                     <Input
+                    recessed
+                    size={controlSize}
                       inputMode="numeric"
                       value={row.price}
-                      className={cn(fieldH, "tabular-nums pl-[4.25rem]")}
+                      className="tabular-nums pl-[4.25rem]"
                       onChange={(e) =>
                         updateService(index, {
                           price: e.target.value.replace(/[^\d]/g, ""),
@@ -411,17 +414,20 @@ function ClientLinkFormBody({
           phone={phone}
         >
           <Input
+                    recessed
+                    size={controlSize}
             placeholder={CLIENT_COPY.holdPlaceholder}
             value={holdText}
-            className={fieldH}
             onChange={(e) => onHoldText(e.target.value)}
           />
           <div className="mt-3">
             <Field label={CLIENT_COPY.holdUntil}>
               <Input
+                    recessed
+                    size={controlSize}
                 type="date"
                 value={holdUntil}
-                className={cn(fieldH, !phone && "max-w-[176px]")}
+                className={cn(!phone && "max-w-[176px]")}
                 onChange={(e) => onHoldUntil(e.target.value)}
               />
             </Field>
@@ -710,6 +716,7 @@ function ClientLinkFormDialogMounted({
           </p>
         ) : (
           <Input
+            recessed
             readOnly
             value={readyUrl}
             data-testid="client-link-ready-url"

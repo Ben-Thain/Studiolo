@@ -11,7 +11,7 @@ export default function AppError({ reset }: { reset: () => void }) {
   const router = useRouter();
   return (
     <>
-      <header className="flex h-14 items-center border-b border-line px-6">
+      <header className="flex h-16 items-center border-b border-black/[0.06] px-6 min-[900px]:px-12">
         <Wordmark />
       </header>
       <main className="mx-auto w-full max-w-[528px] px-6 pt-16 min-[900px]:pt-[200px]">

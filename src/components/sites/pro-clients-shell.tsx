@@ -254,7 +254,7 @@ function RoomListItem({
         aria-current={selected ? "page" : undefined}
         className={cn(
           "block rounded-[10px] px-2 py-2.5 transition-colors",
-          selected ? "bg-[#F3F3F5]" : "hover:bg-[#FAFAFA]",
+          selected ? "bg-[#F3F3F5]" : "hover:bg-fill-hover",
           !room.active && !selected && "opacity-70",
         )}
       >

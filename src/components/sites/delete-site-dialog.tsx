@@ -141,6 +141,7 @@ export function DeleteSiteDialog({
       <div className="mt-6">
         <Field label={SITES_COPY.deleteConfirmLabel(name)}>
           <Input
+            recessed
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             autoComplete="off"

@@ -799,6 +799,7 @@ function PageFormDialog({
       <label className="mt-4 block text-xs leading-4 font-medium text-ink">
         Title
         <Input
+          recessed
           data-autofocus=""
           className="mt-1"
           size="desktop"
@@ -815,6 +816,7 @@ function PageFormDialog({
         <Icon name="document" size={16} />
         {editingSlug ? (
           <Input
+            recessed
             id={slugId}
             aria-label="Address"
             size="desktop"

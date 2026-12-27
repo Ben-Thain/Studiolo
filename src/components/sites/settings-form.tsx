@@ -427,6 +427,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   error={nameError ?? undefined}
                 >
                   <Input
+                    recessed
                     value={name}
                     maxLength={60}
                     onChange={(event) => setName(event.target.value)}
@@ -443,6 +444,7 @@ export function SettingsForm(props: SettingsFormProps) {
                     />
                   ) : (
                     <InputWithSuffix
+                      recessed
                       aria-label={AREA_COPY.studioloAddress}
                       value={slug}
                       prefix={props.addressParts.before || undefined}
@@ -500,6 +502,7 @@ export function SettingsForm(props: SettingsFormProps) {
                   <div className="flex min-w-0 w-full max-w-full flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center">
                     <div className="min-w-0 w-full flex-1">
                       <InputWithSuffix
+                        recessed
                         aria-label={AREA_COPY.customDomain}
                         readOnly
                         value={props.domain?.hostname ?? ""}
@@ -552,6 +555,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 <div className="mt-3 flex min-w-0 w-full max-w-full flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center">
                   <div className="min-w-0 w-full flex-1">
                     <Input
+                      recessed
                       readOnly
                       type="password"
                       value="••••••••••"
@@ -595,6 +599,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 }
               >
                 <Input
+                  recessed
                   value={seoTitle}
                   maxLength={70}
                   onChange={(event) => setSeoTitle(event.target.value)}
@@ -610,6 +615,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 }
               >
                 <Textarea
+                  recessed
                   value={seoDescription}
                   maxLength={200}
                   rows={3}
@@ -757,7 +763,7 @@ export function SettingsForm(props: SettingsFormProps) {
           ) : null}
           <button
             type="button"
-            className="row-action ml-auto text-[13.5px] leading-5 font-medium text-[#B91C1C] hover:bg-[#FAFAFA]"
+            className="row-action ml-auto text-[13.5px] leading-5 font-medium text-destructive hover:bg-fill-hover"
             onClick={() => setDeleteOpen(true)}
           >
             {SITES_COPY.deleteSite}
@@ -797,6 +803,7 @@ export function SettingsForm(props: SettingsFormProps) {
               error={passwordError ?? undefined}
             >
               <Input
+                recessed
                 type={showPassword ? "text" : "password"}
                 value={password}
                 autoComplete="new-password"

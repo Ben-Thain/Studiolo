@@ -473,6 +473,7 @@ export function PublishControl({
         <div className="mt-6">
           <Field label={AREA_COPY.passwordField}>
             <Input
+              recessed
               id={passwordId}
               type="password"
               value={passwordDraft}
