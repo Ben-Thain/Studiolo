@@ -499,6 +499,31 @@ export function EditorDesktop({
     [bumpLocalEdits, syncHistoryUi],
   );
 
+  const applyMobileTextAutofit = useCallback(
+    (elementId: string, rows: number) => {
+      const current = docRef.current.layouts.find(
+        (item) =>
+          item.elementId === elementId && item.breakpoint === "mobile",
+      );
+      if (!current || rows <= current.rows) return;
+      const element = docRef.current.elements.find((e) => e.id === elementId);
+      if (!element) return;
+      void runCommands([
+        {
+          type: "resize",
+          elementId,
+          breakpoint: "mobile",
+          col: current.col,
+          row: current.row,
+          span: current.span,
+          rows,
+        },
+        { type: "restackSection", sectionId: element.sectionId },
+      ]);
+    },
+    [runCommands],
+  );
+
   const amend = useCallback(
     (command: EditorCommand) => {
       const prevDoc = snapshotDoc(docRef.current);
@@ -1219,23 +1244,7 @@ export function EditorDesktop({
               });
               setUndoChip(true);
             }}
-            onAutofit={(elementId, rows) => {
-              if (historyRef.current.past.length === 0) return;
-              const current = docRef.current.layouts.find(
-                (item) =>
-                  item.elementId === elementId && item.breakpoint === "mobile",
-              );
-              if (!current || rows <= current.rows) return;
-              amend({
-                type: "resize",
-                elementId,
-                breakpoint: "mobile",
-                col: current.col,
-                row: current.row,
-                span: current.span,
-                rows,
-              });
-            }}
+            onAutofit={applyMobileTextAutofit}
             onMoveToSection={(elementId, sectionId, col, row) => {
               run({
                 type: "moveToSection",

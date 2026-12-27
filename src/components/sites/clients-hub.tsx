@@ -75,6 +75,7 @@ export function ClientsHub({
 }) {
   const enquiriesBlock = (
     <div className="mb-10 min-[900px]:mb-10">
+      <MobileSectionLabel title={SUBMISSIONS_COPY.enquiriesTitle} className="mb-3" />
       <div className="mb-4 hidden min-[900px]:block">
         <h2 className="text-sm font-medium leading-5 text-ink">
           {SUBMISSIONS_COPY.enquiriesTitle}
@@ -99,6 +100,7 @@ export function ClientsHub({
 
   const roomsBlock = (
     <div className="mb-10 min-[900px]:mb-0">
+      <MobileSectionLabel title={ROOM_COPY.sectionTitle} className="mb-3" />
       <SectionHeader
         title={ROOM_COPY.sectionTitle}
         lead={ROOM_COPY.sectionLead}
@@ -130,6 +132,25 @@ export function ClientsHub({
         {roomsBlock}
       </div>
     </>
+  );
+}
+
+function MobileSectionLabel({
+  title,
+  className,
+}: {
+  title: string;
+  className?: string;
+}) {
+  return (
+    <h2
+      className={cn(
+        "text-[13px] font-medium leading-5 text-ink-3 min-[900px]:hidden",
+        className,
+      )}
+    >
+      {title}
+    </h2>
   );
 }
 

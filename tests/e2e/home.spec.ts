@@ -553,7 +553,7 @@ test.describe("mobile home", () => {
     const title = page.getByRole("heading", { level: 1, name: "Sites" });
     await expect(title).toHaveCSS("font-size", "32px");
     await expect(title).toHaveCSS("line-height", "40px");
-    const plus = page.getByRole("link", { name: "New site" });
+    const plus = page.getByRole("button", { name: "New site" });
     const plusBox = await plus.boundingBox();
     expect(plusBox!.width).toBeGreaterThanOrEqual(44);
     expect(plusBox!.height).toBeGreaterThanOrEqual(44);

@@ -54,7 +54,7 @@ export default async function SitesPage({
     );
   }
   return (
-    <PageColumn className="max-w-[820px] py-8 min-[900px]:py-12">
+    <PageColumn className="max-w-[820px] py-8 pb-12 min-[900px]:py-12">
       <PageHead
         size="responsive"
         title={HOME_COPY.sitesTitle}

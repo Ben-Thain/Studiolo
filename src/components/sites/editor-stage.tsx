@@ -748,13 +748,18 @@ export function EditorStage({
               Original
             </div>
           ) : null}
-          {orderedSectionsForPage(doc, pageId).map((section) => (
+          {orderedSectionsForPage(doc, pageId).map((section, index, sections) => (
             <div
               key={section.id}
               data-section={section.name}
               data-section-id={section.id}
               data-site-wide={section.pageId === null ? "true" : "false"}
-              className="relative grid px-8 py-4"
+              className={cn(
+                "relative grid px-8 py-4",
+                layout === "mobile" &&
+                  index < sections.length - 1 &&
+                  "mb-6",
+              )}
               style={{
                 gridTemplateColumns: GRID_TEMPLATE,
                 gridTemplateRows: `repeat(${Math.max(
