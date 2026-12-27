@@ -102,6 +102,7 @@ function snapAxis(
   size: number,
   targets: SnapTarget[],
   threshold: number,
+  axis: "x" | "y",
 ): { origin: number; guides: DragGuide[] } {
   const points = [0, size / 2, size];
   let bestShift = 0;
@@ -118,7 +119,7 @@ function snapAxis(
     }
     if (guides.length < 2) {
       guides.push({
-        axis: "x",
+        axis,
         position: hit.value,
         label: hit.guide.label,
       });
@@ -139,14 +140,11 @@ export function snapPxBox(
   alt = false,
 ): { box: PxBox; guides: DragGuide[] } {
   if (alt || threshold <= 0) return { box, guides: [] };
-  const x = snapAxis(box.x, box.w, targets.x, threshold);
-  const y = snapAxis(box.y, box.h, targets.y, threshold);
+  const x = snapAxis(box.x, box.w, targets.x, threshold, "x");
+  const y = snapAxis(box.y, box.h, targets.y, threshold, "y");
   return {
     box: { ...box, x: x.origin, y: y.origin },
-    guides: [
-      ...x.guides.map((guide) => ({ ...guide, axis: "x" as const })),
-      ...y.guides.map((guide) => ({ ...guide, axis: "y" as const })),
-    ],
+    guides: [...x.guides, ...y.guides],
   };
 }
 

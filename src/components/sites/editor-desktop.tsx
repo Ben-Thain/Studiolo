@@ -20,6 +20,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { inverseChanges, mergeChanges, snapshotDoc } from "@/editor/changes";
 import { applyCommand } from "@/editor/commands";
 import { arrangeFromCode } from "@/editor/arrange-shortcuts";
+import { GRID_COLUMNS } from "@/editor/grid";
 import { orderedSectionsForPage } from "@/editor/section-order";
 import { hydrateDraft } from "@/editor/persist";
 import { authHref } from "@/lib/auth/next";
@@ -54,11 +55,16 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { registerEditorFlush } from "./editor-flush";
 import { EditorLayersList } from "./editor-layers-list";
 import {
+  MobileBlockActionBar,
   MobileEditorTabBar,
   MobileSaveStatus,
-  MobileSelectionToolbar,
   MobileUndoChip,
 } from "./editor-mobile-chrome";
+import {
+  escDismissTarget,
+  nudgeGridStep,
+  shouldHandleCanvasKeyboard,
+} from "@/lib/editor/interactions";
 
 const AskEditorShell = dynamic(
   () =>
@@ -235,6 +241,11 @@ export function EditorDesktop({
   const fileRef = useRef<HTMLInputElement>(null);
   const addTriggerRef = useRef<HTMLDivElement>(null);
   const replaceRef = useRef(false);
+  const dropPlacementRef = useRef<{
+    sectionId: string;
+    col: number;
+    row: number;
+  } | null>(null);
   const persistRef = useRef<ReturnType<typeof createEditorPersist> | null>(
     null,
   );
@@ -669,7 +680,21 @@ export function EditorDesktop({
             content: { assetId: ticket.assetId, alt: "", aspectLocked: true },
           });
           if (docRef.current.elements.length > count) {
-            setSelectedId(docRef.current.elements.at(-1)?.id ?? null);
+            const newest = docRef.current.elements.at(-1);
+            if (newest) {
+              setSelectedId(newest.id);
+              const placement = dropPlacementRef.current;
+              dropPlacementRef.current = null;
+              if (placement) {
+                run({
+                  type: "move",
+                  elementId: newest.id,
+                  breakpoint: layout,
+                  col: placement.col,
+                  row: placement.row,
+                });
+              }
+            }
           }
         }
       } catch (error) {
@@ -692,8 +717,100 @@ export function EditorDesktop({
         if (fileRef.current) fileRef.current.value = "";
       }
     },
-    [pageId, run, selectedId, siteId, targetSection],
+    [layout, pageId, run, selectedId, siteId, targetSection],
   );
+
+  const handleDropImageFile = useCallback(
+    (
+      file: File,
+      target:
+        | { kind: "replace"; elementId: string }
+        | { kind: "insert"; sectionId: string; col: number; row: number },
+    ) => {
+      if (target.kind === "replace") {
+        setSelectedId(target.elementId);
+        replaceRef.current = true;
+      } else {
+        replaceRef.current = false;
+        dropPlacementRef.current = {
+          sectionId: target.sectionId,
+          col: target.col,
+          row: target.row,
+        };
+      }
+      void onFile(file);
+    },
+    [onFile],
+  );
+
+  const insertAtSection = useCallback(
+    (sectionId: string, kind: "text" | "image" | "section") => {
+      if (kind === "section") {
+        const after = docRef.current.sections.find((s) => s.id === sectionId);
+        if (!after) return;
+        const pageSections = docRef.current.sections
+          .filter((s) => s.pageId === pageId)
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+        const idx = pageSections.findIndex((s) => s.id === sectionId);
+        const next = pageSections[idx + 1];
+        const sortOrder = next
+          ? Math.floor((after.sortOrder + next.sortOrder) / 2) || after.sortOrder + 1
+          : after.sortOrder + 1;
+        run({ type: "addSection", pageId, name: "Section", sortOrder });
+        return;
+      }
+      const before = docRef.current.elements.length;
+      run({
+        type: "addElement",
+        sectionId,
+        elementType: kind,
+        name: kind === "text" ? "Text" : "Image",
+        pageId,
+      });
+      const newest = docRef.current.elements.at(-1);
+      if (newest && docRef.current.elements.length > before) {
+        setSelectedId(newest.id);
+        if (kind === "text") setEditingId(newest.id);
+        run({
+          type: "move",
+          elementId: newest.id,
+          breakpoint: layout,
+          col: 1,
+          row: 1,
+        });
+      }
+    },
+    [layout, pageId, run],
+  );
+
+  const reorderSelected = useCallback(
+    (direction: -1 | 1) => {
+      if (!selectedId) return;
+      const element = docRef.current.elements.find(
+        (item) => item.id === selectedId,
+      );
+      if (!element) return;
+      const siblings = elementsIn(docRef.current, element.sectionId);
+      const index = siblings.findIndex((item) => item.id === selectedId);
+      const swap = siblings[index + direction];
+      if (!swap) return;
+      run({
+        type: "reorderElement",
+        elementId: selectedId,
+        sortOrder: swap.sortOrder,
+      });
+      setUndoChip(true);
+    },
+    [run, selectedId],
+  );
+
+  const deleteSelected = useCallback(() => {
+    if (!selectedId) return;
+    run({ type: "deleteElement", elementId: selectedId });
+    setSelectedId(null);
+    setEditingId(null);
+    setConfirmDelete(false);
+  }, [run, selectedId]);
 
   useEffect(() => {
     const expiries = Object.values(doc.assets ?? {})
@@ -728,7 +845,8 @@ export function EditorDesktop({
       const inField =
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
-        target?.isContentEditable;
+        target?.isContentEditable ||
+        Boolean(target?.closest("[data-ask-dock]"));
       const onCanvas =
         !target?.closest("[data-editor-toolbar-right]") &&
         !target?.closest("[data-editor-toolbar-left]") &&
@@ -747,6 +865,7 @@ export function EditorDesktop({
         }
         return;
       }
+      if (!shouldHandleCanvasKeyboard(document.activeElement)) return;
       if (meta && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redo();
@@ -754,9 +873,17 @@ export function EditorDesktop({
         return;
       }
       if (event.key === "Escape") {
-        setSelectedId(null);
-        setEditingId(null);
-        setConfirmDelete(false);
+        event.preventDefault();
+        const step = escDismissTarget({ editingId, selectedId });
+        if (step === "editing") {
+          setEditingId(null);
+        } else if (step === "selection") {
+          setSelectedId(null);
+          setConfirmDelete(false);
+        } else {
+          setConfirmDelete(false);
+        }
+        return;
       }
       if (
         !meta &&
@@ -781,7 +908,8 @@ export function EditorDesktop({
       if (!selectedId) return;
       if (event.key === "Backspace" || event.key === "Delete") {
         event.preventDefault();
-        setConfirmDelete(true);
+        deleteSelected();
+        return;
       }
       if (meta && event.key.toLowerCase() === "d") {
         event.preventDefault();
@@ -833,6 +961,7 @@ export function EditorDesktop({
         (item) => item.elementId === selectedId && item.breakpoint === layout,
       );
       if (!box) return;
+      const step = nudgeGridStep(event.shiftKey);
       event.preventDefault();
       run(
         {
@@ -840,20 +969,27 @@ export function EditorDesktop({
           elementId: selectedId,
           breakpoint: layout,
           col: Math.min(
-            96,
-            Math.max(1, box.col + (event.shiftKey ? delta[0] * 8 : delta[0])),
+            GRID_COLUMNS - box.span + 1,
+            Math.max(1, box.col + delta[0] * step),
           ),
-          row: Math.max(
-            1,
-            box.row + (event.shiftKey ? delta[1] * 8 : delta[1]),
-          ),
+          row: Math.max(1, box.row + delta[1] * step),
         },
         { coalesce: event.repeat },
       );
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [addText, editingId, layout, redo, run, selectedId, startImage, undo]);
+  }, [
+    addText,
+    deleteSelected,
+    editingId,
+    layout,
+    redo,
+    run,
+    selectedId,
+    startImage,
+    undo,
+  ]);
 
   const page = doc.pages.find((item) => item.id === pageId);
   const selected = doc.elements.find((item) => item.id === selectedId) ?? null;
@@ -1258,24 +1394,13 @@ export function EditorDesktop({
             }}
           />
         </div>
-        {selected ? (
-          <MobileSelectionToolbar
+        {selected && !mobileAskTab ? (
+          <MobileBlockActionBar
             element={selected}
-            onFont={() => setFontSheet(true)}
-            onSize={() => setSizeSheet(true)}
-            onAlign={() => setAlignSheet(true)}
-            onLink={() => setLinkSheet(true)}
-            onHide={() => {
-              run({
-                type: "setHidden",
-                elementId: selected.id,
-                breakpoint: "mobile",
-                hidden: !(mobileBox?.hidden ?? false),
-              });
-              setUndoChip(true);
-            }}
+            onEdit={() => setEditingId(selected.id)}
             onReplace={() => startImage(true)}
-            onAlt={() => setAltSheet(true)}
+            onMoveUp={() => reorderSelected(-1)}
+            onMoveDown={() => reorderSelected(1)}
             onDelete={() => setDeleteSheet(true)}
           />
         ) : null}
@@ -1543,6 +1668,17 @@ export function EditorDesktop({
           composerMentionHoverId={composerMentionHoverId}
           onMentionHover={setMentionHoverId}
           onShiftMentionPick={handleShiftMentionPick}
+          enableDesktopChrome={!phone && layout === "desktop"}
+          onDuplicate={(elementId) =>
+            run({ type: "duplicateElement", elementId })
+          }
+          onDelete={() => deleteSelected()}
+          onAskElement={(elementId) => {
+            selectCanvasElement(elementId);
+            askComposerRef.current?.focus();
+          }}
+          onDropImageFile={handleDropImageFile}
+          onInsertAtSection={insertAtSection}
         />
         </div>
         {uploadError ? (
