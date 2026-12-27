@@ -459,11 +459,15 @@ type FormSeed = {
   holdOpen: boolean;
 };
 
-function seedCreate(initialName?: string): FormSeed {
+function seedCreate(
+  initialName?: string,
+  initialNote?: string,
+): FormSeed {
+  const note = initialNote?.trim() ?? "";
   return {
     name: initialName?.trim().slice(0, 60) ?? "",
-    note: "",
-    noteOpen: false,
+    note,
+    noteOpen: note.length > 0,
     pinnedId: "",
     projectOpen: false,
     showPrices: false,
@@ -497,6 +501,8 @@ export function ClientLinkFormDialog({
   mode,
   initial,
   initialName,
+  initialEmail,
+  initialNote,
   projects: projectsProp,
   dialogVariant = "link",
   onSaved,
@@ -509,6 +515,8 @@ export function ClientLinkFormDialog({
   initial?: ClientLinkFormInitial;
   /** Prefill "Who's it for?" on create; caret at end. */
   initialName?: string;
+  initialEmail?: string;
+  initialNote?: string;
   projects?: ClientLinkProjectOption[];
   /** Clients hub uses room copy and optional email / project fields. */
   dialogVariant?: "link" | "room";
@@ -518,13 +526,16 @@ export function ClientLinkFormDialog({
   const seed =
     mode === "edit" && initial
       ? seedFromInitial(initial)
-      : seedCreate(initialName);
+      : seedCreate(initialName, initialNote);
   return (
     <ClientLinkFormDialogMounted
       key={
-        mode === "edit" ? initial!.id : `create:${initialName?.trim() ?? ""}`
+        mode === "edit"
+          ? initial!.id
+          : `create:${initialName?.trim() ?? ""}:${initialEmail?.trim() ?? ""}`
       }
       seed={seed}
+      initialEmailPrefill={initialEmail?.trim() ?? ""}
       onClose={onClose}
       siteId={siteId}
       siteName={siteName}
@@ -539,6 +550,7 @@ export function ClientLinkFormDialog({
 
 function ClientLinkFormDialogMounted({
   seed,
+  initialEmailPrefill = "",
   onClose,
   siteId,
   siteName,
@@ -549,6 +561,7 @@ function ClientLinkFormDialogMounted({
   onSaved,
 }: {
   seed: FormSeed;
+  initialEmailPrefill?: string;
   onClose: () => void;
   siteId: string;
   siteName: string;
@@ -577,8 +590,10 @@ function ClientLinkFormDialogMounted({
   const [holdText, setHoldText] = useState(seed.holdText);
   const [holdUntil, setHoldUntil] = useState(seed.holdUntil);
   const [projectLabel, setProjectLabel] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [roomExtrasOpen, setRoomExtrasOpen] = useState(false);
+  const [clientEmail, setClientEmail] = useState(initialEmailPrefill);
+  const [roomExtrasOpen, setRoomExtrasOpen] = useState(
+    Boolean(initialEmailPrefill.trim()),
+  );
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const [readyName, setReadyName] = useState("");
   const [copied, setCopied] = useState(false);

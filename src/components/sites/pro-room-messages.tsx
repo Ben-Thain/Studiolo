@@ -91,114 +91,140 @@ export function ProRoomMessages({
     router.refresh();
   }
 
-  return (
-    <section
-      className={cn(
-        "space-y-4",
-        !embedded && "min-[1100px]:sticky min-[1100px]:top-24",
-      )}
-    >
-      <div>
-        <h2 className="text-sm font-medium leading-5 text-ink">
-          {ROOM_COPY.messagesTitle}
-        </h2>
-        <p className="mt-1 text-xs leading-4 text-ink-3">
-          {ROOM_COPY.messagesCount(initial.filter((m) => m.verified).length)}
-        </p>
-        <p className="mt-2 text-xs leading-5 text-ink-3">
-          {ROOM_COPY.messagesHelpPrefix}{" "}
+  const header = (
+    <div className={cn(embedded ? "px-4 pt-4" : "")}>
+      <h2 className="text-sm font-medium leading-5 text-ink">
+        {ROOM_COPY.messagesTitle}
+      </h2>
+      <p className="mt-1 text-xs leading-4 text-ink-3">
+        {ROOM_COPY.messagesCount(initial.filter((m) => m.verified).length)}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-ink-3">
+        {ROOM_COPY.messagesHelpPrefix}{" "}
+        <button
+          type="button"
+          className="max-w-full truncate text-left text-ink-2 underline decoration-line underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          title={replyAddress}
+          onClick={() => void copyAddress()}
+        >
+          {replyAddress}
+        </button>{" "}
+        {ROOM_COPY.messagesHelpSuffix}
+      </p>
+    </div>
+  );
+
+  const thread = (
+    <ul className={cn("space-y-3", embedded && "px-4")}>
+      {hiddenCount > 0 ? (
+        <li>
           <button
             type="button"
-            className="max-w-full truncate text-left text-ink-2 underline decoration-line underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            title={replyAddress}
-            onClick={() => void copyAddress()}
+            className="text-xs text-ink-2 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            onClick={() => setShowEarlier(true)}
           >
-            {replyAddress}
-          </button>{" "}
-          {ROOM_COPY.messagesHelpSuffix}
-        </p>
-      </div>
-
-      <ul className="space-y-3">
-        {hiddenCount > 0 ? (
-          <li>
-            <button
-              type="button"
-              className="text-xs text-ink-2 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              onClick={() => setShowEarlier(true)}
-            >
-              {ROOM_COPY.showEarlier(hiddenCount)}
-            </button>
-          </li>
-        ) : null}
-        {visible.map((msg) => (
-          <MessageCard
-            key={msg.id}
-            msg={msg}
-            clientName={clientName}
-            projectLabel={projectLabel}
-            onRetry={() =>
-              void retryProRoomMessage(siteId, linkId, msg.id).then(() =>
-                router.refresh(),
-              )
-            }
-            onAccept={() =>
-              void acceptUnverifiedMessage(siteId, linkId, msg.id).then(() =>
-                router.refresh(),
-              )
-            }
-            onDismiss={() =>
-              void dismissUnverifiedMessage(siteId, linkId, msg.id).then(() =>
-                router.refresh(),
-              )
-            }
-          />
-        ))}
-      </ul>
-
-      <div className="space-y-2 border-t border-black/[0.06] pt-4">
-        {!clientEmail && !emailDraft.trim() ? (
-          <label className="block text-xs text-ink-2">
-            {ROOM_COPY.clientEmailLabel}
-            <Input
-              recessed
-              type="email"
-              className="mt-1"
-              value={emailDraft}
-              onChange={(e) => setEmailDraft(e.target.value)}
-              placeholder="clara@example.com"
-            />
-          </label>
-        ) : (
-          <p
-            className="truncate text-xs text-ink-3"
-            title={emailDraft || clientEmail || ""}
-          >
-            {ROOM_COPY.toClient(emailDraft || clientEmail || "")}
-          </p>
-        )}
-        <textarea
-          rows={4}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={ROOM_COPY.proComposerPlaceholder(
-            emailDraft || clientEmail || "your client",
-          )}
-          className="w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 py-2 text-sm leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20"
+            {ROOM_COPY.showEarlier(hiddenCount)}
+          </button>
+        </li>
+      ) : null}
+      {visible.map((msg) => (
+        <MessageCard
+          key={msg.id}
+          msg={msg}
+          clientName={clientName}
+          projectLabel={projectLabel}
+          onRetry={() =>
+            void retryProRoomMessage(siteId, linkId, msg.id).then(() =>
+              router.refresh(),
+            )
+          }
+          onAccept={() =>
+            void acceptUnverifiedMessage(siteId, linkId, msg.id).then(() =>
+              router.refresh(),
+            )
+          }
+          onDismiss={() =>
+            void dismissUnverifiedMessage(siteId, linkId, msg.id).then(() =>
+              router.refresh(),
+            )
+          }
         />
-        <p className="text-xs text-ink-3">{ROOM_COPY.proComposerHint}</p>
-        {!emailConfigured ? (
-          <p className="text-xs text-ink-3">{ROOM_COPY.emailNotConfigured}</p>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          className="min-h-11 w-full min-[1100px]:w-auto"
-          loading={busy}
-          onClick={() => void send()}
+      ))}
+    </ul>
+  );
+
+  const composer = (
+    <div className="space-y-2">
+      {!clientEmail && !emailDraft.trim() ? (
+        <label className="block text-xs text-ink-2">
+          {ROOM_COPY.clientEmailLabel}
+          <Input
+            recessed
+            type="email"
+            className="mt-1"
+            value={emailDraft}
+            onChange={(e) => setEmailDraft(e.target.value)}
+            placeholder="clara@example.com"
+          />
+        </label>
+      ) : (
+        <p
+          className="truncate text-xs text-ink-3"
+          title={emailDraft || clientEmail || ""}
         >
-          {ROOM_COPY.sendEmail}
-        </Button>
+          {ROOM_COPY.toClient(emailDraft || clientEmail || "")}
+        </p>
+      )}
+      <textarea
+        rows={embedded ? 2 : 4}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={ROOM_COPY.proComposerPlaceholder(
+          emailDraft || clientEmail || "your client",
+        )}
+        className="w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 py-2 text-base leading-6 min-[900px]:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20"
+      />
+      {!embedded ? (
+        <p className="text-xs text-ink-3">{ROOM_COPY.proComposerHint}</p>
+      ) : null}
+      {!emailConfigured ? (
+        <p className="text-xs text-ink-3">{ROOM_COPY.emailNotConfigured}</p>
+      ) : null}
+      <Button
+        type="button"
+        size={embedded ? "touch" : "sm"}
+        className={cn(
+          "min-h-11 w-full",
+          !embedded && "min-[1100px]:w-auto",
+        )}
+        loading={busy}
+        onClick={() => void send()}
+      >
+        {ROOM_COPY.sendEmail}
+      </Button>
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {header}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-3">
+          {thread}
+        </div>
+        <div className="shrink-0 border-t border-black/[0.06] bg-[#FFFFFF] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+          {composer}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-4 min-[1100px]:sticky min-[1100px]:top-24">
+      {header}
+      {thread}
+      <div className="space-y-2 border-t border-black/[0.06] pt-4">
+        {composer}
       </div>
     </section>
   );

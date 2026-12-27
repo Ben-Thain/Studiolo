@@ -26,6 +26,8 @@ import {
 import { viaLinkLabel } from "@/lib/forms/waiting";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
 import { SiteBreadcrumbTail } from "@/components/sites/site-shell";
+import { useSuppressSiteTabBar } from "@/components/sites/site-shell-chrome-context";
+import { usePhoneViewport } from "@/hooks/use-phone-viewport";
 import {
   siteClientRoomPath,
   siteClientsPath,
@@ -66,6 +68,8 @@ export function SubmissionDetail({
   const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
   const [sendLinkOpen, setSendLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const phone = usePhoneViewport();
+  useSuppressSiteTabBar("enquiry-actions", phone);
 
   useEffect(() => {
     void markSubmissionRead(siteId, submission.id);
@@ -210,8 +214,20 @@ export function SubmissionDetail({
 
   const mobileStickyActions = (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-bg px-6 py-4 min-[900px]:hidden">
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-[#FFFFFF] px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] min-[900px]:hidden"
+      >
         <div className="mx-auto flex max-w-[880px] flex-col gap-2">
+          <Button
+            type="button"
+            size="touch"
+            className="w-full"
+            disabled={!siteLive}
+            loading={busy}
+            onClick={() => void onTurnIntoRoom()}
+          >
+            {ROOM_COPY.turnIntoRoom}
+          </Button>
           <Button
             type="button"
             size="touch"
@@ -395,6 +411,8 @@ export function SubmissionDetail({
         mode="create"
         dialogVariant="room"
         initialName={submission.name}
+        initialEmail={submission.email}
+        initialNote={submission.message}
         onSaved={() => setSendLinkOpen(false)}
       />
     </PageColumn>
