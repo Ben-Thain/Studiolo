@@ -179,7 +179,7 @@ export type CanvasSection = {
  * The draft of one page for the editor placeholder: the site-wide sections
  * first, then the page's own, each with its elements and both layouts.
  */
-export async function getPageCanvas(
+export const getPageCanvas = cache(async function getPageCanvas(
   siteId: string,
   pageId: string,
 ): Promise<CanvasSection[]> {
@@ -247,4 +247,4 @@ export async function getPageCanvas(
           mobile: layout(e.element_layouts ?? [], "mobile"),
         })),
     }));
-}
+});

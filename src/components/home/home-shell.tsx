@@ -44,7 +44,7 @@ export function HomeShell({
   const onDeleted = pathname === "/sites/deleted";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-[#F7F7F8]">
       <WorkspaceTopBar initials={initials} name={name} back={back} />
 
       {onDeleted ? (

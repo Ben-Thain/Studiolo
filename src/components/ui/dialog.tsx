@@ -54,7 +54,7 @@ function DialogPanel({
       aria-describedby={lead ? descriptionId : undefined}
       data-inline={inline ? "dialog" : undefined}
       className={cn(
-        "relative w-[440px] max-w-full rounded-dialog bg-bg p-6 shadow-dialog max-[479px]:w-[calc(100vw-32px)]",
+        "animate-modal-in relative w-[440px] max-w-full rounded-[22px] bg-bg p-6 shadow-dialog max-[479px]:w-[calc(100vw-32px)]",
         panelClassName,
       )}
     >

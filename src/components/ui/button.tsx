@@ -122,8 +122,9 @@ export function Button({
         data-variant={variant}
         id={props.id}
         aria-label={props["aria-label"]}
+        prefetch
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap",
+          "pressable inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap",
           linkVariants[variant],
           size ? sizes[size] : responsiveSize,
           className,
@@ -151,7 +152,7 @@ export function Button({
       >
         <span
           className={cn(
-            "inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-sm font-medium whitespace-nowrap",
+            "pressable inline-flex h-9 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap",
             visual,
           )}
           data-force-state={forceState}
@@ -169,7 +170,7 @@ export function Button({
       data-force-state={forceState}
       data-variant={variant}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap",
+        "pressable inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap",
         "disabled:cursor-not-allowed",
         visual,
         size ? sizes[size] : responsiveSize,

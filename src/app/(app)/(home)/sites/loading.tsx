@@ -1,16 +1,17 @@
-import { Skeleton } from "@/components/ui/feedback";
-import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
+import { RouteLoadingShell, SkeletonBlock } from "@/components/ui/route-loading-shell";
 import { HOME_COPY } from "@/lib/home/copy";
 
 export default function SitesLoading() {
   return (
-    <PageColumn className="max-w-[820px] py-8 min-[900px]:py-12">
+    <RouteLoadingShell className="max-w-[820px]">
       <PageHead size="responsive" title={HOME_COPY.sitesTitle} />
-      <div role="status" className="w-full">
+      <div role="status" className="mt-6 space-y-3">
         <span className="sr-only">Loading sites</span>
-        <Skeleton rows={3} size="responsive" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <SkeletonBlock key={i} className="h-[108px] w-full rounded-[16px]" />
+        ))}
       </div>
-    </PageColumn>
+    </RouteLoadingShell>
   );
 }

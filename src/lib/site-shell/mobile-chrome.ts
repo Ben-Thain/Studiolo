@@ -1,5 +1,6 @@
 /** Visible tab bar chrome height (excluding safe-area). */
-export const SITE_MOBILE_TAB_BAR_HEIGHT_PX = 56;
+/** Floating pill tab bar + bottom margin (excluding safe-area). */
+export const SITE_MOBILE_TAB_BAR_HEIGHT_PX = 72;
 
 export function siteMobileTabBarInsetCss(tabBarVisible: boolean): string {
   if (!tabBarVisible) {

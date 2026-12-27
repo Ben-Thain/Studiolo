@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/sites/site-shell";
 import { getAccountLine } from "@/lib/home/data";
-import { listClientLinks } from "@/app/(app)/sites/[siteId]/actions/client-links";
-import { countClientsSidebarBadge } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
+import { listClientLinksForShell } from "@/lib/sites/client-links-data";
+import { countClientsSidebarBadge } from "@/lib/sites/clients-badge";
 import { clientLinkUrl } from "@/lib/client-links/urls";
 import { getPublicEnv } from "@/lib/env";
 import { getSite, getSitePages, homePageOf } from "@/lib/sites/data";
@@ -18,19 +18,18 @@ export default async function SiteLayout({
   params: Promise<{ siteId: string }>;
 }) {
   const { siteId } = await params;
-  const site = await getSite(siteId);
-  const [pages, account, unreadEnquiries, clientLinks] = await Promise.all([
-    getSitePages(siteId),
-    getAccountLine(),
-    countClientsSidebarBadge(siteId),
-    site.status === "live" ? listClientLinks(siteId) : Promise.resolve([]),
-  ]);
+  const [site, pages, account, unreadEnquiries, clientLinks] =
+    await Promise.all([
+      getSite(siteId),
+      getSitePages(siteId),
+      getAccountLine(),
+      countClientsSidebarBadge(siteId),
+      listClientLinksForShell(siteId),
+    ]);
   const home = homePageOf(pages);
   if (!home) notFound();
   const env = getPublicEnv();
-  const linkRows =
-    site.status === "live"
-      ? clientLinks.map((row) => ({
+  const linkRows = clientLinks.map((row) => ({
           id: row.id,
           name: row.name,
           token: row.token,
@@ -55,8 +54,7 @@ export default async function SiteLayout({
             line?: string;
             price: number;
           }[],
-        }))
-      : [];
+        }));
   return (
     <SiteShell
       site={{

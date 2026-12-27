@@ -58,18 +58,18 @@ function initialsOf(name: string, email: string): string {
 }
 
 /** The sidebar footer of both shells: trial line and account row. */
-export async function getAccountLine(): Promise<{
+export const getAccountLine = cache(async (): Promise<{
   trialText: string;
   initials: string;
   name: string;
-}> {
+}> => {
   const { email, profile } = await getHomeContext();
   return {
     trialText: trialLineText(profile),
     initials: initialsOf(profile.display_name, email),
     name: profile.display_name.trim() || email,
   };
-}
+});
 
 export type SiteListItem = {
   id: string;
@@ -119,35 +119,36 @@ export async function listSites(): Promise<SiteListItem[]> {
   if (error) throw new Error("Could not load your sites.");
   if (!sites.length) return [];
 
-  const { data: domains, error: domainError } = await supabase
-    .from("domains")
-    .select("site_id, hostname, status")
-    .in(
-      "site_id",
-      sites.map((site) => site.id),
-    );
-  if (domainError) throw new Error("Could not load your sites.");
-  const bySite = new Map<string, SiteDomain>(
-    domains.map((d) => [d.site_id, { hostname: d.hostname, status: d.status }]),
-  );
-
   const siteIds = sites.map((site) => site.id);
-  const { data: unreadRows, error: unreadError } = await supabase
-    .from("submissions")
-    .select("site_id")
-    .in("site_id", siteIds)
-    .is("read_at", null);
-  if (unreadError) throw new Error("Could not load your sites.");
+  const [domainResult, unreadResult, linkResult] = await Promise.all([
+    supabase
+      .from("domains")
+      .select("site_id, hostname, status")
+      .in("site_id", siteIds),
+    supabase
+      .from("submissions")
+      .select("site_id")
+      .in("site_id", siteIds)
+      .is("read_at", null),
+    supabase
+      .from("client_links")
+      .select("site_id, last_opened_at, opens_count")
+      .in("site_id", siteIds),
+  ]);
+  if (domainResult.error || unreadResult.error || linkResult.error) {
+    throw new Error("Could not load your sites.");
+  }
+  const bySite = new Map<string, SiteDomain>(
+    (domainResult.data ?? []).map((d) => [
+      d.site_id,
+      { hostname: d.hostname, status: d.status },
+    ]),
+  );
   const unreadBySite = new Map<string, number>();
-  for (const row of unreadRows ?? []) {
+  for (const row of unreadResult.data ?? []) {
     unreadBySite.set(row.site_id, (unreadBySite.get(row.site_id) ?? 0) + 1);
   }
-
-  const { data: linkRows, error: linkError } = await supabase
-    .from("client_links")
-    .select("site_id, last_opened_at, opens_count")
-    .in("site_id", siteIds);
-  if (linkError) throw new Error("Could not load your sites.");
+  const linkRows = linkResult.data ?? [];
   const roomActivityBySite = new Map<string, string>();
   for (const row of linkRows ?? []) {
     if (!row.opens_count || !row.last_opened_at) continue;

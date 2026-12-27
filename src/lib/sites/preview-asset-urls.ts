@@ -29,11 +29,18 @@ export async function loadPreviewAssetUrls(
   } catch {
     return map;
   }
-  for (const row of data ?? []) {
-    const signed = await admin.storage
-      .from("site-assets")
-      .createSignedUrl(row.path, 3600);
-    if (signed.data?.signedUrl) map.set(row.id, signed.data.signedUrl);
+  const rows = data ?? [];
+  if (!rows.length) return map;
+  const paths = rows.map((row) => row.path);
+  const signed = await admin.storage
+    .from("site-assets")
+    .createSignedUrls(paths, 3600);
+  const byPath = new Map(
+    (signed.data ?? []).map((item) => [item.path, item.signedUrl]),
+  );
+  for (const row of rows) {
+    const url = byPath.get(row.path);
+    if (url) map.set(row.id, url);
   }
   return map;
 }
