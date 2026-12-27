@@ -62,9 +62,10 @@ describe("mobile island state machine", () => {
 });
 
 describe("mobile island swipe helpers", () => {
-  it("rubber-bands downward drag", () => {
-    expect(mobileIslandRubberBandOffset(-8)).toBe(-8);
-    expect(mobileIslandRubberBandOffset(20)).toBeCloseTo(4.4);
+  it("tracks downward swipe and rubber-bands upward pull", () => {
+    expect(mobileIslandRubberBandOffset(20)).toBe(20);
+    expect(mobileIslandRubberBandOffset(-8)).toBeCloseTo(-1.76);
+    expect(mobileIslandRubberBandOffset(-200)).toBe(-24);
   });
 
   it("collapses past threshold or on fast flick", () => {

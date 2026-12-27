@@ -34,6 +34,7 @@ import type { AskBarProps } from "./ask-bar";
 
 const ISLAND_MORPH_MS = 280;
 const ISLAND_EASE = "cubic-bezier(0.32, 1.12, 0.42, 1)";
+const WRAPPER_SPRING_MS = 240;
 const ISLAND_SHADOW =
   "0 8px 28px rgba(10, 10, 10, 0.12), 0 1px 2px rgba(10, 10, 10, 0.06)";
 
@@ -107,11 +108,13 @@ export function AskMobileIsland({
   const [keyboardLift, setKeyboardLift] = useState(0);
   const [pressSquish, setPressSquish] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{
     pointerId: number;
     startY: number;
     lastY: number;
     lastTime: number;
+    velocityY: number;
   } | null>(null);
 
   const busy = state === "sending" || state === "streaming";
@@ -234,11 +237,13 @@ export function AskMobileIsland({
   const onDragPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (phase !== "expanded") return;
+      setIsDragging(true);
       dragRef.current = {
         pointerId: event.pointerId,
         startY: event.clientY,
         lastY: event.clientY,
         lastTime: event.timeStamp,
+        velocityY: 0,
       };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
@@ -250,6 +255,9 @@ export function AskMobileIsland({
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
       const delta = event.clientY - drag.startY;
+      const dy = event.clientY - drag.lastY;
+      const dt = Math.max(1, event.timeStamp - drag.lastTime);
+      drag.velocityY = dy / dt;
       drag.lastY = event.clientY;
       drag.lastTime = event.timeStamp;
       setDragOffsetY(mobileIslandRubberBandOffset(delta));
@@ -262,9 +270,9 @@ export function AskMobileIsland({
       const drag = dragRef.current;
       if (!drag || drag.pointerId !== event.pointerId) return;
       const delta = event.clientY - drag.startY;
-      const dt = Math.max(1, event.timeStamp - drag.lastTime);
-      const velocityY = (event.clientY - drag.lastY) / dt;
+      const velocityY = drag.velocityY;
       dragRef.current = null;
+      setIsDragging(false);
       setDragOffsetY(0);
       if (shouldCollapseMobileIslandSwipe(delta, velocityY)) {
         onExpandedChange(false);
@@ -286,15 +294,24 @@ export function AskMobileIsland({
     !reducedMotion && "animate-[ask-mobile-island-content-in_140ms_ease-out_both]",
   );
 
+  const wrapperTransform =
+    dragOffsetY || pressSquish
+      ? `translateY(${dragOffsetY}px) scale(${pressSquish && phase === "resting" ? 0.96 : 1})`
+      : undefined;
+
+  const wrapperTransition = reducedMotion
+    ? undefined
+    : isDragging
+      ? "none"
+      : `transform ${WRAPPER_SPRING_MS}ms ${ISLAND_EASE}`;
+
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 min-[900px]:hidden"
       style={{
         bottom: bottomStyle,
-        transform:
-          dragOffsetY || pressSquish
-            ? `translateY(${dragOffsetY}px) scale(${pressSquish && phase === "resting" ? 0.96 : 1})`
-            : undefined,
+        transform: wrapperTransform,
+        transition: wrapperTransition,
       }}
     >
       <form
