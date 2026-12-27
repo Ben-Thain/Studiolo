@@ -12,6 +12,14 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Studiolo",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Studiolo",
+  },
+  icons: {
+    apple: [{ url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 // Lets the mobile tab bar sit above the home indicator (safe-area insets).
@@ -19,6 +27,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#FFFFFF",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

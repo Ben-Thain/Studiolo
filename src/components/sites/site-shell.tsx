@@ -196,7 +196,8 @@ function SiteShellLayout({
     pages.map((page) => page.id),
   );
   const slots = useEditorShellSlots();
-  const { tabBarVisible, tabBarInsetCss } = useSiteShellChrome();
+  const { tabBarVisible, tabBarInsetCss, mobileEditorHeaderHidden } =
+    useSiteShellChrome();
   const [breadcrumbTail, setBreadcrumbTail] =
     useState<BreadcrumbTailState>(null);
   const breadcrumbLabel =
@@ -343,7 +344,14 @@ function SiteShellLayout({
             />
           </div>
 
-          <div className="sticky top-0 z-20 min-[900px]:hidden">
+          <div
+            className={cn(
+              "sticky top-0 z-20 min-[900px]:hidden transition-[transform,opacity] duration-200 ease-out",
+              area === "editor" &&
+                mobileEditorHeaderHidden &&
+                "-translate-y-full opacity-0 pointer-events-none",
+            )}
+          >
             {customDomainMobile ? (
               <header className="flex h-11 items-center border-b border-line bg-bg px-1">
                 <Link

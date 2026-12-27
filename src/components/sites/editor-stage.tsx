@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
 import { mobileFontSize } from "@/editor/fonts";
 import {
@@ -44,7 +45,11 @@ import {
 } from "@/components/sites/editor-canvas-chrome";
 import {
   imageFileFromDataTransfer,
+  isCanvasBackgroundTarget,
   isImageDragEvent,
+  shouldSelectBlockOnTouchEnd,
+  touchSelectionSample,
+  type TouchSelectionSample,
 } from "@/lib/editor/interactions";
 import { cn } from "@/lib/utils";
 
@@ -170,6 +175,7 @@ export function EditorStage({
   onDropImageFile,
   onInsertAtSection,
   enableDesktopChrome = false,
+  scrollContainerRef,
 }: {
   doc: EditorDoc;
   pageId: string;
@@ -214,6 +220,7 @@ export function EditorStage({
     kind: "text" | "image" | "section",
   ) => void;
   enableDesktopChrome?: boolean;
+  scrollContainerRef?: RefObject<HTMLElement | null>;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -779,7 +786,15 @@ export function EditorStage({
               : undefined
           }
           onPointerDown={(event) => {
-            if (event.target === event.currentTarget) {
+            if (layout === "mobile" && event.pointerType === "touch") return;
+            if (isCanvasBackgroundTarget(event.target, event.currentTarget)) {
+              onSelect(null);
+              onFocus(null);
+            }
+          }}
+          onPointerUp={(event) => {
+            if (layout !== "mobile" || event.pointerType !== "touch") return;
+            if (isCanvasBackgroundTarget(event.target, event.currentTarget)) {
               onSelect(null);
               onFocus(null);
             }
@@ -914,6 +929,15 @@ export function EditorStage({
                     "mb-6",
                   canvasFileDrag && "outline outline-1 outline-[rgba(10,132,255,0.25)]",
                 )}
+                onPointerUp={(event) => {
+                  if (layout !== "mobile" || event.pointerType !== "touch") {
+                    return;
+                  }
+                  if (isCanvasBackgroundTarget(event.target, event.currentTarget)) {
+                    onSelect(null);
+                    onFocus(null);
+                  }
+                }}
                 style={{
                   gridTemplateColumns: GRID_TEMPLATE,
                   gridTemplateRows: `repeat(${Math.max(
@@ -1049,6 +1073,7 @@ export function EditorStage({
                     onHoverChange={(active) =>
                       setHoveredId(active ? element.id : null)
                     }
+                    scrollContainerRef={scrollContainerRef}
                   />
                 );
               })}
@@ -1192,6 +1217,7 @@ function CanvasItem({
   onHoverChange,
   onMentionHover,
   onShiftMentionPick,
+  scrollContainerRef,
 }: {
   doc: EditorDoc;
   element: EditorElement;
@@ -1232,12 +1258,14 @@ function CanvasItem({
   onHoverChange?: (active: boolean) => void;
   onMentionHover?: (id: string | null) => void;
   onShiftMentionPick?: (elementId: string) => void;
+  scrollContainerRef?: RefObject<HTMLElement | null>;
 }) {
   const moveOrigin = useRef<{
     x: number;
     y: number;
     dragging: boolean;
   } | null>(null);
+  const touchSelectRef = useRef<TouchSelectionSample | null>(null);
   const text = String(element.content.text ?? "");
   const size = Number(element.content.fontSize ?? 18);
   const shown = layout === "mobile" ? mobileFontSize(size) : size;
@@ -1266,7 +1294,13 @@ function CanvasItem({
     ) {
       event.preventDefault();
     }
-    onSelect();
+    const scrollTop = scrollContainerRef?.current?.scrollTop ?? 0;
+    if (layout === "mobile" && event.pointerType === "touch") {
+      touchSelectRef.current = touchSelectionSample(event, scrollTop);
+    } else {
+      touchSelectRef.current = null;
+      onSelect();
+    }
     moveOrigin.current = {
       x: event.clientX,
       y: event.clientY,
@@ -1287,6 +1321,18 @@ function CanvasItem({
     });
   };
   const endGesture = (event: ReactPointerEvent) => {
+    const pending = touchSelectRef.current;
+    if (
+      pending &&
+      layout === "mobile" &&
+      event.pointerType === "touch"
+    ) {
+      const scrollTop = scrollContainerRef?.current?.scrollTop ?? 0;
+      if (shouldSelectBlockOnTouchEnd(pending, event, scrollTop)) {
+        onSelect();
+      }
+      touchSelectRef.current = null;
+    }
     moveOrigin.current = null;
     const node = event.currentTarget;
     if (node.hasPointerCapture(event.pointerId)) {
@@ -1407,8 +1453,14 @@ function CanvasItem({
           <textarea
             autoFocus
             defaultValue={text}
-            className="w-full bg-transparent text-ink outline-none"
-            style={{ fontSize: shown, lineHeight }}
+            className={cn(
+              "w-full bg-transparent text-ink outline-none",
+              layout === "mobile" && "text-[16px]",
+            )}
+            style={{
+              fontSize: layout === "mobile" ? 16 : shown,
+              lineHeight,
+            }}
             onFocus={(event) => {
               if (element.content.sample === true) event.currentTarget.select();
             }}

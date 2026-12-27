@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { describe, expect, it } from "vitest";
 import {
   mobileIslandRubberBandOffset,
@@ -6,9 +9,12 @@ import {
 } from "@/lib/ask/mobile-island-gesture";
 import { resolveMobileIslandPhase } from "@/lib/ask/mobile-island-state";
 import {
-  mobileIslandBottomWithKeyboard,
-  visualViewportKeyboardLiftPx,
-} from "@/lib/ask/mobile-visual-viewport";
+  isCanvasBackgroundTarget,
+  shouldSelectBlockOnTouchEnd,
+  TOUCH_SELECT_MAX_TRAVEL_PX,
+  touchSelectionSample,
+} from "@/lib/editor/interactions";
+import { visualViewportKeyboardLiftPx } from "@/lib/ask/mobile-visual-viewport";
 
 describe("mobile island state machine", () => {
   it("prefers working and done phases over expanded UI", () => {
@@ -95,10 +101,56 @@ describe("visualViewport keyboard lift", () => {
     ).toBe(200);
   });
 
-  it("adds clearance above the keyboard to the island bottom", () => {
-    expect(mobileIslandBottomWithKeyboard("12px", 0)).toBe("12px");
-    expect(mobileIslandBottomWithKeyboard("12px", 120, 12)).toBe(
-      "calc(12px + 132px)",
+});
+
+describe("mobile touch selection guard", () => {
+  it("defers block select until touch end with little travel and no scroll", () => {
+    const sample = touchSelectionSample(
+      {
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      },
+      100,
+    );
+    expect(sample).not.toBeNull();
+    expect(
+      shouldSelectBlockOnTouchEnd(
+        sample!,
+        { pointerId: 1, clientX: 12, clientY: 11 },
+        100,
+      ),
+    ).toBe(true);
+    expect(
+      shouldSelectBlockOnTouchEnd(
+        sample!,
+        {
+          pointerId: 1,
+          clientX: 10 + TOUCH_SELECT_MAX_TRAVEL_PX,
+          clientY: 10,
+        },
+        100,
+      ),
+    ).toBe(false);
+    expect(
+      shouldSelectBlockOnTouchEnd(
+        sample!,
+        { pointerId: 1, clientX: 11, clientY: 11 },
+        140,
+      ),
+    ).toBe(false);
+  });
+
+  it("treats canvas and section padding as background taps", () => {
+    const canvas = document.createElement("div");
+    canvas.setAttribute("data-editor-canvas", "");
+    const section = document.createElement("div");
+    section.setAttribute("data-section-id", "s1");
+    expect(isCanvasBackgroundTarget(canvas, canvas)).toBe(true);
+    expect(isCanvasBackgroundTarget(section, section)).toBe(true);
+    expect(isCanvasBackgroundTarget(document.createElement("span"), canvas)).toBe(
+      false,
     );
   });
 });

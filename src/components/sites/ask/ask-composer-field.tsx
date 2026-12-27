@@ -35,6 +35,8 @@ type AskComposerFieldProps = {
   theme?: "light" | "obsidian";
   className?: string;
   compactTypography?: boolean;
+  /** 16px type on mobile (<900px) to prevent iOS Safari focus zoom. */
+  mobileTypography?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
   doc?: EditorDoc;
@@ -131,6 +133,7 @@ export const AskComposerField = forwardRef<
     theme = "light",
     className,
     compactTypography,
+    mobileTypography = false,
     onFocus,
     onBlur,
     doc,
@@ -244,7 +247,12 @@ export const AskComposerField = forwardRef<
       {empty ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-y-0 left-0 flex items-center text-[14px] leading-[22px]",
+            "pointer-events-none absolute inset-y-0 left-0 flex items-center leading-[22px]",
+            mobileTypography
+              ? "text-[16px]"
+              : compactTypography
+                ? "text-[14px]"
+                : "text-[14px]",
             theme === "obsidian" ? "text-[#8A8A86]" : "text-[#737373]",
           )}
           aria-hidden
@@ -261,8 +269,18 @@ export const AskComposerField = forwardRef<
         className={cn(
           "w-full outline-none",
           compactTypography
-            ? "min-h-0 py-0 text-[14px] leading-[22px]"
-            : "min-h-[22px] max-h-[160px] overflow-y-auto py-0 text-[14px] leading-[22px]",
+            ? cn(
+                "min-h-0 py-0 leading-[22px]",
+                mobileTypography
+                  ? "text-[16px]"
+                  : "text-[14px] min-[900px]:text-[14px]",
+              )
+            : cn(
+                "min-h-[22px] max-h-[160px] overflow-y-auto py-0 leading-[22px]",
+                mobileTypography
+                  ? "text-[16px]"
+                  : "text-[14px] min-[900px]:text-[14px]",
+              ),
           theme === "obsidian" ? "text-[#FAF9F7]" : "text-[#0A0A0A]",
           disabled && "opacity-60",
         )}
