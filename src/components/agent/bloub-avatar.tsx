@@ -19,15 +19,20 @@ export function BloubAvatar({
   label?: string;
 }) {
   return (
-    <BloubBot
-      size={size}
-      color={color}
-      shape={shape}
-      state={state}
-      follow={follow}
-      paper="#FFFFFF"
-      ariaLabel={label}
-      expression={state === "wink" ? "happy" : "neutral"}
-    />
+    <span
+      className="inline-flex shrink-0 items-center justify-center overflow-visible leading-none"
+      style={{ width: size, height: size, minWidth: size, minHeight: size }}
+    >
+      <BloubBot
+        size={size}
+        color={color}
+        shape={shape}
+        state={state}
+        follow={follow}
+        paper="#FFFFFF"
+        ariaLabel={label}
+        expression={state === "wink" ? "happy" : "neutral"}
+      />
+    </span>
   );
 }

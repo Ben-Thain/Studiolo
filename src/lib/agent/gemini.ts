@@ -21,6 +21,17 @@ export type GeminiContent = {
   parts: GeminiPart[];
 };
 
+export class AgentGeminiError extends Error {
+  readonly code = "provider_failed" as const;
+
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super("provider_failed");
+  }
+}
+
 function functionDeclarations() {
   return listAgentTools().map((tool) => ({
     name: tool.name,
@@ -49,7 +60,13 @@ export async function generateAgentTurn(args: {
       generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
     }),
   });
-  if (!response.ok) throw new Error("provider_failed");
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 800);
+    console.error(
+      `[agent/gemini] generateContent failed status=${response.status} model=${ASK_MODEL} body=${detail}`,
+    );
+    throw new AgentGeminiError(response.status, detail);
+  }
   const json = (await response.json()) as {
     candidates?: { content?: { parts?: GeminiPart[] } }[];
     promptFeedback?: { blockReason?: string };

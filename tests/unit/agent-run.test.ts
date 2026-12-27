@@ -27,4 +27,24 @@ describe("runAgentTurn conversational replies", () => {
     );
     expect(events.some((event) => event.t === "done")).toBe(true);
   });
+
+  it('returns visible assistant text for a plain "hi" message', async () => {
+    vi.stubEnv("E2E_STACK", "1");
+    const events: AgentSseEvent[] = [];
+    await runAgentTurn({
+      ctx: { userId: "user-1", route: "/sites" },
+      messages: [],
+      request: "hi",
+      emit: (chunk) => {
+        const line = chunk.split("\n").find((part) => part.startsWith("data:"));
+        if (line) events.push(JSON.parse(line.slice(5).trim()) as AgentSseEvent);
+      },
+    });
+
+    const textEvent = events.find((event) => event.t === "text");
+    expect(textEvent?.t).toBe("text");
+    if (textEvent?.t === "text") {
+      expect(textEvent.text.toLowerCase()).not.toContain("couldn't");
+    }
+  });
 });

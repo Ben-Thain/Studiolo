@@ -28,6 +28,7 @@ import {
   getAgentSiteMetaSnapshot,
   subscribeAgentSiteMeta,
 } from "@/lib/agent/site-meta";
+import { parseSse, parseSseTrailing } from "@/lib/agent/sse-parse";
 import type {
   AgentConfirmCard,
   AgentSseEvent,
@@ -83,23 +84,14 @@ function parseRoute(pathname: string): AgentUiContext {
   };
 }
 
-function parseSse(buffer: string): { events: AgentSseEvent[]; rest: string } {
-  const events: AgentSseEvent[] = [];
-  const parts = buffer.split("\n\n");
-  const rest = parts.pop() ?? "";
-  for (const part of parts) {
-    const line = part.split("\n").find((item) => item.startsWith("data:"));
-    if (!line) continue;
-    try {
-      events.push(JSON.parse(line.slice(5).trim()) as AgentSseEvent);
-    } catch {
-      // ignore
-    }
-  }
-  return { events, rest };
-}
-
-export function AgentProvider({ children }: { children: ReactNode }) {
+export function AgentProvider({
+  children,
+  seedMessages,
+}: {
+  children: ReactNode;
+  /** Dev/preview only — initial transcript without hitting the API. */
+  seedMessages?: AgentMessage[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const siteMeta = useSyncExternalStore(
@@ -112,7 +104,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     [pathname, siteMeta.siteName],
   );
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<AgentMessage[]>([]);
+  const [messages, setMessages] = useState<AgentMessage[]>(seedMessages ?? []);
   const [sending, setSending] = useState(false);
   const [happy, setHappy] = useState(false);
   const prefs = useSyncExternalStore(
@@ -207,22 +199,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         let assistantId = crypto.randomUUID();
         let mutated = false;
         let sawAssistantText = false;
-        const ensureAssistant = () => {
-          setMessages((prev) => {
-            if (prev.some((message) => message.id === assistantId)) return prev;
-            return [
-              ...prev,
-              { id: assistantId, role: "assistant", text: "" },
-            ];
-          });
-        };
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const parsed = parseSse(buffer);
-          buffer = parsed.rest;
-          for (const event of parsed.events) {
+
+        const handleEvents = (events: AgentSseEvent[]) => {
+          for (const event of events) {
             if (event.t === "text") {
               ensureAssistant();
               sawAssistantText = Boolean(event.text.trim());
@@ -294,6 +273,29 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               );
             }
             if (event.t === "done") mutated = mutated || event.mutated;
+          }
+        };
+
+        const ensureAssistant = () => {
+          setMessages((prev) => {
+            if (prev.some((message) => message.id === assistantId)) return prev;
+            return [
+              ...prev,
+              { id: assistantId, role: "assistant", text: "" },
+            ];
+          });
+        };
+        while (true) {
+          const { done, value } = await reader.read();
+          if (value) {
+            buffer += decoder.decode(value, { stream: true });
+            const parsed = parseSse(buffer);
+            buffer = parsed.rest;
+            handleEvents(parsed.events);
+          }
+          if (done) {
+            handleEvents(parseSseTrailing(buffer));
+            break;
           }
         }
         if (!sawAssistantText) {

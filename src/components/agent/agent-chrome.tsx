@@ -8,11 +8,18 @@ import {
 } from "motion/react";
 import { IOS_SHEET_SPRING, iosTapHaptic } from "@/lib/motion/ios";
 import { mobileHaptic } from "@/lib/motion/haptics";
-import { Palette, X } from "lucide-react";
+import { ChevronDown, Palette, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useClientMounted } from "@/hooks/use-client-mounted";
+import { useIosKeyboardInset } from "@/hooks/use-ios-keyboard-inset";
 import { AskLimitDialog } from "@/components/sites/ask/ask-limit-dialog";
 import { BLOUB_COLORS, BLOUB_COPY, BLOUB_SHAPES } from "@/lib/agent/copy";
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
@@ -53,13 +60,13 @@ function Composer({
         placeholder={
           compact ? BLOUB_COPY.placeholderShort : BLOUB_COPY.placeholder
         }
-        className="max-h-24 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-3 text-[16px] leading-5 text-ink outline-none placeholder:text-ink-3 min-[900px]:text-[15px]"
+        className="max-h-24 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-3 text-[16px] leading-[1.45] text-[#111111] outline-none placeholder:text-ink-3 min-[900px]:text-[15px]"
       />
       <button
         type="submit"
         disabled={sending || !draft.trim()}
         aria-label={BLOUB_COPY.send}
-        className="pressable inline-flex size-8 items-center justify-center rounded-full bg-[#F2F2F5] text-ink disabled:opacity-40"
+        className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F2F2F5] text-ink disabled:opacity-40"
       >
         ↑
       </button>
@@ -67,16 +74,23 @@ function Composer({
   );
 }
 
-function Stream() {
+function Stream({ mobile = false }: { mobile?: boolean }) {
   const { messages, undo, confirm, sending, setDraft, setOpen } = useAgent();
   const reduce = useReducedMotion();
   if (messages.length === 0) {
     return (
-      <p className="px-1 text-[15px] leading-6 text-ink-3">{BLOUB_COPY.empty}</p>
+      <p
+        className={cn(
+          "px-1 text-[16px] leading-[1.45] text-ink-3",
+          mobile && "pt-2 text-center",
+        )}
+      >
+        {BLOUB_COPY.empty}
+      </p>
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {messages.map((message) => (
         <motion.div
           key={message.id}
@@ -85,13 +99,26 @@ function Stream() {
           transition={{ type: "spring", stiffness: 420, damping: 32 }}
         >
           {message.role === "user" ? (
-            <div className="ml-8 rounded-[22px] bg-[#F2F2F5] px-4 py-3 text-[15px] leading-6 text-ink">
+            <div
+              className={cn(
+                "rounded-[20px] bg-[#F2F2F5] px-4 py-[14px] text-[16px] leading-[1.45] text-[#111111]",
+                mobile ? "ml-10" : "ml-8",
+              )}
+            >
               {message.text}
             </div>
           ) : (
             <div className="space-y-3">
               {message.text ? (
-                <p className="text-[15px] leading-6 text-ink">{message.text}</p>
+                <div
+                  className={cn(
+                    mobile
+                      ? "rounded-[20px] bg-[#F2F2F5] px-4 py-[14px] text-[16px] leading-[1.45] text-[#111111]"
+                      : "text-[15px] leading-6 text-ink",
+                  )}
+                >
+                  {message.text}
+                </div>
               ) : null}
               {message.undoToken ? (
                 <motion.button
@@ -259,6 +286,27 @@ function Customiser() {
   );
 }
 
+function FrostIconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="pressable pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
+    >
+      {children}
+    </button>
+  );
+}
+
 function BloubMobileSheet({
   reduce,
   subtitle,
@@ -272,21 +320,50 @@ function BloubMobileSheet({
 }) {
   const dragControls = useDragControls();
   const mounted = useClientMounted();
+  const keyboardInset = useIosKeyboardInset();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const composerPad = 112;
+
+  const updateScrollHint = useCallback(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+    setShowScrollDown(distance > 72);
+  }, []);
+
+  const { messages } = useAgent();
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    updateScrollHint();
+    node.addEventListener("scroll", updateScrollHint, { passive: true });
+    return () => node.removeEventListener("scroll", updateScrollHint);
+  }, [updateScrollHint]);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+  }, [messages.length]);
+
+  const scrollToBottom = () => {
+    const node = scrollRef.current;
+    if (!node) return;
+    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+  };
+
   if (!mounted) return null;
 
   const sheet = (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center min-[900px]:hidden"
+      className="fixed inset-0 z-50 overflow-hidden bg-white min-[900px]:hidden"
       initial={reduce ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={reduce ? undefined : { opacity: 0 }}
+      data-no-swipe-back=""
     >
-      <button
-        type="button"
-        aria-label={BLOUB_COPY.close}
-        className="absolute inset-0 bg-[var(--scrim)]"
-        onClick={onClose}
-      />
       <motion.div
         role="dialog"
         aria-modal
@@ -295,61 +372,94 @@ function BloubMobileSheet({
         dragControls={dragControls}
         dragListener={false}
         dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0.02, bottom: 0.42 }}
+        dragElastic={{ top: 0.02, bottom: 0.18 }}
         onDragEnd={(_, info) => {
-          if (info.offset.y > 96 || info.velocity.y > 520) {
+          if (info.offset.y > 120 || info.velocity.y > 520) {
             iosTapHaptic(8);
             onClose();
           }
         }}
-        initial={reduce ? false : { y: "100%" }}
-        animate={{ y: 0 }}
+        initial={reduce ? false : { y: 24, opacity: 0.98 }}
+        animate={{ y: 0, opacity: 1 }}
         exit={reduce ? undefined : { y: "100%" }}
         transition={IOS_SHEET_SPRING}
-        data-no-swipe-back=""
-        className="relative flex h-[94dvh] max-h-[94dvh] w-full shrink-0 flex-col overflow-hidden rounded-t-[24px] bg-white shadow-dialog"
+        className="relative flex h-full w-full flex-col overflow-hidden bg-white"
       >
-        <div
+        <header
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-3 pb-2 pt-[max(8px,env(safe-area-inset-top,0px))]"
           data-no-swipe-back=""
-          className="shrink-0 cursor-grab touch-none px-4 pt-3 pb-1 active:cursor-grabbing"
-          style={{ touchAction: "none" }}
           onPointerDown={(event) => dragControls.start(event)}
         >
-          <div className="mx-auto h-[5px] w-9 rounded-full bg-[#EBEBEF]" />
-        </div>
-        <header className="pointer-events-none flex h-12 shrink-0 items-center px-1 pb-1">
-          <button
-            type="button"
-            aria-label={BLOUB_COPY.close}
-            onClick={onClose}
-            className="pressable pointer-events-auto inline-flex size-11 items-center justify-center"
+          <FrostIconButton
+            label={BLOUB_COPY.close}
+            onClick={() => {
+              iosTapHaptic(8);
+              onClose();
+            }}
           >
             <X size={20} />
-          </button>
-          <div className="pointer-events-auto flex min-w-0 flex-1 flex-col items-center justify-center">
-            <BloubPressTrigger size={32} />
-            <p className="pointer-events-none mt-0.5 text-[16px] font-medium text-ink">
-              {BLOUB_COPY.name}
+          </FrostIconButton>
+          <div className="pointer-events-auto flex min-w-0 max-w-[58%] flex-1 flex-col items-center gap-1 px-2">
+            <motion.div
+              data-no-swipe-back=""
+              className="bloub-frost flex max-w-full shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4"
+            >
+              <span className="inline-flex shrink-0 items-center justify-center overflow-visible">
+                <BloubPressTrigger
+                  size={28}
+                  className="pointer-events-auto !size-9 shrink-0"
+                />
+              </span>
+              <span className="truncate text-[16px] font-medium leading-none text-ink">
+                {BLOUB_COPY.name}
+              </span>
+            </motion.div>
+            <p className="pointer-events-none max-w-full truncate text-center text-[12px] text-ink-3">
+              {subtitle}
             </p>
-            <p className="pointer-events-none text-[12px] text-ink-3">{subtitle}</p>
           </div>
-          <button
-            type="button"
-            aria-label={BLOUB_COPY.palette}
+          <FrostIconButton
+            label={BLOUB_COPY.palette}
             onClick={() => {
               mobileHaptic(8);
               setCustomiserOpen(true);
             }}
-            className="pressable pointer-events-auto inline-flex size-11 items-center justify-center"
           >
             <Palette size={18} />
-          </button>
+          </FrostIconButton>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-3">
-          <Stream />
+
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[calc(max(8px,env(safe-area-inset-top,0px))+5.75rem)]"
+          style={{ paddingBottom: composerPad + keyboardInset + 16 }}
+        >
+          <Stream mobile />
         </div>
-        <div className="shrink-0 px-4 pt-1 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
-          <div className="bloub-frost rounded-full px-4">
+
+        {showScrollDown ? (
+          <button
+            type="button"
+            aria-label="Scroll to latest"
+            onClick={scrollToBottom}
+            className="pressable pointer-events-auto absolute right-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
+            style={{
+              bottom: composerPad + keyboardInset + 12,
+              transition: "transform 200ms ease",
+            }}
+          >
+            <ChevronDown size={20} />
+          </button>
+        ) : null}
+
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-[max(12px,env(safe-area-inset-bottom,0px))]"
+          style={{
+            transform: `translate3d(0, -${keyboardInset}px, 0)`,
+            transition: "transform 180ms ease-out",
+          }}
+        >
+          <div className="pointer-events-auto rounded-[24px] border border-black/[0.08] bg-white/90 px-4 shadow-[0_8px_32px_-12px_rgba(17,17,17,0.22)] backdrop-blur-md">
             <Composer compact autoFocus />
           </div>
         </div>
@@ -445,10 +555,10 @@ export function AgentChrome() {
       ) : null}
 
       {!open && phone && !inSite ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex items-end gap-2 px-6">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex items-end gap-2.5 px-5">
           <BloubPressTrigger
-            size={28}
-            className="bloub-frost pointer-events-auto size-12 rounded-full"
+            size={26}
+            className="bloub-frost pointer-events-auto size-12 shrink-0 items-center justify-center overflow-visible rounded-full"
             onTap={() => {
               iosTapHaptic();
               setOpen(true);
@@ -460,7 +570,7 @@ export function AgentChrome() {
               iosTapHaptic();
               setOpen(true);
             }}
-            className="pressable bloub-frost pointer-events-auto flex h-12 min-w-0 flex-1 items-center rounded-full px-4 text-left text-[15px] text-ink-3 touch-manipulation"
+            className="pressable bloub-frost pointer-events-auto flex h-12 min-w-0 flex-1 items-center rounded-full px-4 text-left text-[16px] text-ink-3 touch-manipulation"
           >
             {BLOUB_COPY.placeholderCompact}
           </button>

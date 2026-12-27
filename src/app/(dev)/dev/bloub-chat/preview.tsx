@@ -1,0 +1,55 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AgentChrome } from "@/components/agent/agent-chrome";
+import { AgentProvider, useAgent } from "@/components/agent/agent-provider";
+
+const SAMPLE_MESSAGES = [
+  { id: "u1", role: "user" as const, text: "hi" },
+  {
+    id: "a1",
+    role: "assistant" as const,
+    text: "Hey — I can list your sites, create a draft, or open one for you.",
+  },
+];
+
+function OpenBloub() {
+  const { setOpen } = useAgent();
+  useEffect(() => {
+    setOpen(true);
+  }, [setOpen]);
+  return null;
+}
+
+export type BloubPreviewVariant = "empty" | "chat" | "customiser";
+
+export function BloubMobilePreview({
+  variant = "empty",
+}: {
+  variant?: BloubPreviewVariant;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+
+  return (
+    <AgentProvider
+      seedMessages={variant === "chat" ? SAMPLE_MESSAGES : undefined}
+    >
+      <div className="min-h-dvh bg-white">
+        <OpenBloub />
+        <AgentChrome />
+        {variant === "customiser" ? <CustomiserAutoOpen /> : null}
+      </div>
+    </AgentProvider>
+  );
+}
+
+function CustomiserAutoOpen() {
+  const { setOpen, setCustomiserOpen } = useAgent();
+  useEffect(() => {
+    setOpen(true);
+    setCustomiserOpen(true);
+  }, [setOpen, setCustomiserOpen]);
+  return null;
+}
