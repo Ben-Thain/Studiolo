@@ -33,7 +33,7 @@ export function AskLimitDialog({
             variant="secondary"
             size="desktop"
             type="button"
-            className={cn(actionButtonClass, "border border-[#E5E5E5] bg-[#FFFFFF]")}
+            className={actionButtonClass}
             onClick={onClose}
           >
             {ASK_COPY.close}
@@ -43,10 +43,7 @@ export function AskLimitDialog({
               variant="secondary"
               size="desktop"
               type="button"
-              className={cn(
-                actionButtonClass,
-                "border border-[#E5E5E5] bg-[#FFFFFF] font-medium text-[#0A0A0A]",
-              )}
+              className={cn(actionButtonClass, "font-medium")}
               onClick={() => {
                 onContinueTesting();
                 onClose();
@@ -58,11 +55,11 @@ export function AskLimitDialog({
         </>
       }
     >
-      <p className="mt-2 text-[15px] leading-[22px] font-normal text-[#525252]">
+      <p className="mt-2 text-[15px] leading-[22px] font-normal text-ink-2">
         {ASK_COPY.limitDialogBody}
       </p>
       {showTestingContinue ? (
-        <p className="mt-3 text-[13px] leading-4 text-[#737373]">
+        <p className="mt-3 text-[13px] leading-4 text-ink-3">
           {ASK_COPY.limitDialogTestingCaption}
         </p>
       ) : null}

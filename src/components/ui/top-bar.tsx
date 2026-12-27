@@ -29,15 +29,6 @@ export function StatusDot({ status }: { status: "live" | "draft" }) {
   );
 }
 
-export function ActivityDot() {
-  return (
-    <span
-      className="inline-block size-1.5 shrink-0 rounded-full bg-[#0A84FF]"
-      aria-hidden="true"
-    />
-  );
-}
-
 export function SiteStatus({
   name,
   status,

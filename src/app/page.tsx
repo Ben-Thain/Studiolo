@@ -31,7 +31,7 @@ export default function LandingPage() {
           Log in
         </Button>
       </header>
-      <main className="px-6 pt-16 pb-16 min-[900px]:pt-[200px] min-[900px]:pl-[160px]">
+      <main className="mx-auto w-full max-w-[600px] px-6 pt-16 pb-16 min-[900px]:px-12 min-[900px]:pt-[200px]">
         <AccountDeletedNotice />
         <h1 className="max-w-[600px] text-[40px] leading-[44px] font-medium tracking-[-0.03em] text-ink min-[900px]:text-[56px] min-[900px]:leading-[60px]">
           A stunning personal website, in 5 minutes.

@@ -370,6 +370,7 @@ export function DomainSettingsFlow({
               error={fieldErrorMessage}
             >
               <Input
+                recessed
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="example.com"

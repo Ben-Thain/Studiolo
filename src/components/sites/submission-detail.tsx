@@ -278,7 +278,7 @@ export function SubmissionDetail({
       <article className={cn("max-w-[640px] pb-28 min-[900px]:pb-0")}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl leading-8 font-medium tracking-[-0.015em] text-ink min-[900px]:font-semibold">
+            <h1 className="text-2xl leading-8 font-semibold tracking-[-0.015em] text-ink">
               {submission.name}
             </h1>
             <p className="mt-1 text-sm leading-5 text-ink-3">

@@ -45,6 +45,7 @@
   --color-error: var(--error);
   --color-ink-hover: var(--ink-hover);
   --color-error-hover: var(--error-hover);
+  --color-destructive: var(--destructive-text);
   --radius-control: var(--r-control);
   --radius-control-inner: var(--r-control-inner);
   --radius-pop: var(--r-pop);

@@ -155,7 +155,7 @@ export function SubmissionsList({
             <li key={row.id}>
               <Link
                 href={rowHref(row.id)}
-                className="flex min-h-11 items-start gap-2 border-b border-black/[0.06] py-3 hover:bg-[#FAFAFA]"
+                className="flex min-h-11 items-start gap-2 border-b border-black/[0.06] py-3 hover:bg-fill-hover"
               >
                 <span className="mt-2">
                   <UnreadDot unread={unread} />

@@ -147,6 +147,7 @@ export function DomainMobileAdd({
             error={fieldErrorMessage}
           >
             <Input
+              recessed
               size="touch"
               value={input}
               onChange={(event) => onInput(event.target.value)}

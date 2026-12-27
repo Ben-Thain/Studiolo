@@ -150,7 +150,7 @@ export function SettingsMobileHome({
       <div className="min-[900px]:hidden pb-28">
         <div className="flex flex-col gap-6">
           <Field label={AREA_COPY.siteName} error={nameError ?? undefined}>
-            <Input size="touch" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+            <Input recessed size="touch" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="flex flex-col gap-1">
             <span className="text-[13px] leading-5 font-medium text-ink">
@@ -163,6 +163,7 @@ export function SettingsMobileHome({
               />
             ) : (
               <Input
+                recessed
                 size="touch"
                 aria-label={AREA_COPY.studioloAddress}
                 value={slug}
@@ -245,7 +246,7 @@ export function SettingsMobilePassword({
       {passwordOn && hasPassword ? (
         <div className="mt-6 flex flex-col gap-3">
           <Field label={AREA_COPY.passwordField} error={passwordError ?? undefined}>
-            <Input size="touch" readOnly type="password" value="••••••••••" />
+            <Input recessed size="touch" readOnly type="password" value="••••••••••" />
           </Field>
           <Button type="button" variant="secondary" size="touch" className="w-full" onClick={onChangePassword}>
             {AREA_COPY.change}
@@ -260,6 +261,7 @@ export function SettingsMobilePassword({
             error={passwordError ?? undefined}
           >
             <Input
+              recessed
               size="touch"
               type={showPassword ? "text" : "password"}
               value={password}
@@ -327,7 +329,7 @@ export function SettingsMobileSharing({
         <MobileBack label={AREA_COPY.settingsTitle} onBack={onBack} />
         <div className="flex flex-col gap-4">
           <Field label={AREA_COPY.seoTitle} error={titleError ?? undefined}>
-            <Input size="touch" value={seoTitle} maxLength={70} onChange={(e) => setSeoTitle(e.target.value)} />
+            <Input recessed size="touch" value={seoTitle} maxLength={70} onChange={(e) => setSeoTitle(e.target.value)} />
           </Field>
           <Field label={AREA_COPY.seoDescription} error={descriptionError ?? undefined}>
             <Textarea size="touch" value={seoDescription} maxLength={200} rows={3} onChange={(e) => setSeoDescription(e.target.value)} />

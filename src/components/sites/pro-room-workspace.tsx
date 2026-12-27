@@ -14,7 +14,7 @@ import {
   uploadRoomFile,
 } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { CopyField } from "@/components/ui/copy-field";
 import { useToast } from "@/components/ui/toast";
@@ -136,6 +136,7 @@ export function ProRoomWorkspace({
             <SectionTitle title={ROOM_COPY.proposal} />
             <Field label={ROOM_COPY.proposalSummary}>
               <Textarea
+                recessed
                 value={proposal}
                 onChange={(e) => setProposal(e.target.value)}
                 rows={4}
@@ -143,6 +144,7 @@ export function ProRoomWorkspace({
             </Field>
             <Field label={ROOM_COPY.price}>
               <Input
+                recessed
                 value={priceText}
                 onChange={(e) => setPriceText(e.target.value)}
               />
@@ -150,18 +152,21 @@ export function ProRoomWorkspace({
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={ROOM_COPY.paymentLink}>
                 <Input
+                  recessed
                   value={paymentUrl}
                   onChange={(e) => setPaymentUrl(e.target.value)}
                 />
               </Field>
               <Field label={ROOM_COPY.booking}>
                 <Input
+                  recessed
                   value={bookingUrl}
                   onChange={(e) => setBookingUrl(e.target.value)}
                 />
               </Field>
               <Field label={ROOM_COPY.phone}>
                 <Input
+                  recessed
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="tel:+44…"
@@ -169,6 +174,7 @@ export function ProRoomWorkspace({
               </Field>
               <Field label={ROOM_COPY.whatsapp}>
                 <Input
+                  recessed
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="https://wa.me/…"
@@ -202,8 +208,7 @@ export function ProRoomWorkspace({
               <ul className="space-y-2">
                 {todos.map((todo) => (
                   <li key={todo.id} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={todo.done}
                       onChange={(e) =>
                         void toggleRoomTodo(
@@ -437,6 +442,7 @@ function DraftAddRow({
   return (
     <div className="flex items-center gap-2 border-t border-black/[0.06] pt-3">
       <Input
+        recessed
         value={draft}
         onChange={(e) => onDraft(e.target.value)}
         placeholder={placeholder}

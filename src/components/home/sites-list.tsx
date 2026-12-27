@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { ActivityDot, StatusDot } from "@/components/ui/top-bar";
+import { StatusDot } from "@/components/ui/top-bar";
 import { HOME_COPY } from "@/lib/home/copy";
 import { cn } from "@/lib/utils";
 import type { SiteListItem } from "@/lib/home/data";
@@ -130,7 +130,10 @@ function SiteRow({
               {site.unreadCount > 0 ? (
                 <span aria-hidden>·</span>
               ) : null}
-              <ActivityDot />
+              <span
+                className="inline-block size-1.5 shrink-0 rounded-full bg-[#111111]"
+                aria-hidden
+              />
               {roomActivityLine(site.clientRoomActivity)}
             </span>
           ) : null}

@@ -19,6 +19,7 @@ const config = {
         error: "var(--error)",
         "ink-hover": "var(--ink-hover)",
         "error-hover": "var(--error-hover)",
+        destructive: "var(--destructive-text)",
       },
       borderRadius: {
         control: "var(--r-control)",

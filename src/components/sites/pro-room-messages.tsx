@@ -161,6 +161,7 @@ export function ProRoomMessages({
           <label className="block text-xs text-ink-2">
             {ROOM_COPY.clientEmailLabel}
             <Input
+              recessed
               type="email"
               className="mt-1"
               value={emailDraft}
@@ -250,7 +251,7 @@ function MessageCard({
     <li
       className={cn(
         "rounded-[9px] border border-line p-3 text-sm",
-        isClient && "bg-[#FAFAFA]",
+        isClient && "bg-surface-2",
       )}
     >
       <div className="flex items-start justify-between gap-2 text-xs">

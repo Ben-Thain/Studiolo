@@ -95,6 +95,7 @@ export function DeleteAccountDialog({
       <div className="mt-6">
         <Field label={ACCOUNT_COPY.deleteConfirmEmail}>
           <Input
+            recessed
             type="email"
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
