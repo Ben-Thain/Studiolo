@@ -291,7 +291,11 @@ export function SubmissionDetail({
         <Icon name="chevron-left" size={20} aria-hidden />
         {SUBMISSIONS_COPY.backToSubmissions}
       </Link>
-      <article className={cn("max-w-[640px] pb-28 min-[900px]:pb-0")}>
+      <article
+        className={cn(
+          "max-w-[640px] pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[900px]:pb-0",
+        )}
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl leading-8 font-semibold tracking-[-0.015em] text-ink">

@@ -66,7 +66,7 @@ export function MobileNavBar({
       {backHref ? (
         <Link
           href={backHref}
-          className="inline-flex size-11 items-center justify-center rounded-control text-ink"
+          className="pressable inline-flex size-11 items-center justify-center rounded-control text-ink touch-manipulation [-webkit-tap-highlight-color:transparent]"
         >
           <Icon name="chevron-left" size={20} />
           <span className="sr-only">{backLabel}</span>
@@ -218,7 +218,7 @@ export function MobileListRow({
   onClick?: () => void;
 }) {
   const className = cn(
-    "flex w-full items-center border-b border-line py-2 text-left",
+    "pressable mobile-tap-row flex w-full items-center border-b border-line py-2 text-left touch-manipulation [-webkit-tap-highlight-color:transparent]",
     leading ? "min-h-16 gap-4" : "min-h-14 gap-3",
   );
   const content = (

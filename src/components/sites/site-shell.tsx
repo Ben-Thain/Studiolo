@@ -12,6 +12,11 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import {
+  MobileScrollRootProvider,
+  useMainScrollRef,
+} from "@/components/ui/mobile-scroll-root";
+import { MobileRouteTransition } from "@/components/ui/mobile-route-transition";
 import { Button } from "@/components/ui/button";
 import {
   TopBreadcrumb,
@@ -245,6 +250,7 @@ function SiteShellLayout({
   );
   const slots = useEditorShellSlots();
   const { tabBarVisible, tabBarInsetCss } = useSiteShellChrome();
+  const mainScrollRef = useMainScrollRef();
   const [breadcrumbTail, setBreadcrumbTail] =
     useState<BreadcrumbTailState>(null);
   const breadcrumbLabel =
@@ -452,25 +458,28 @@ function SiteShellLayout({
           </div>
 
           <ToastRegion id="site" className="flex min-h-0 min-w-0 flex-1">
-            <main
-              className={cn(
-                "min-w-0 flex-1 max-[899px]:pb-[var(--site-tab-inset)]",
-                area === "editor"
-                  ? "hidden min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0 min-[900px]:flex"
-                  : area === "preview"
-                    ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
-                    : pathname.match(/\/clients\/[^/]+/)
+            <MobileScrollRootProvider scrollRef={mainScrollRef}>
+              <main
+                ref={mainScrollRef}
+                className={cn(
+                  "min-w-0 flex-1 max-[899px]:pb-[var(--site-tab-inset)]",
+                  area === "editor"
+                    ? "hidden min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0 min-[900px]:flex"
+                    : area === "preview"
                       ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
-                      : "overflow-y-auto bg-white pb-36",
-              )}
-              style={
-                {
-                  "--site-tab-inset": tabBarInsetCss,
-                } as CSSProperties
-              }
-            >
-              {children}
-            </main>
+                      : pathname.match(/\/clients\/[^/]+/)
+                        ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                        : "overflow-y-auto bg-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]",
+                )}
+                style={
+                  {
+                    "--site-tab-inset": tabBarInsetCss,
+                  } as CSSProperties
+                }
+              >
+                <MobileRouteTransition>{children}</MobileRouteTransition>
+              </main>
+            </MobileScrollRootProvider>
           </ToastRegion>
         </div>
 

@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { usePhoneViewport } from "@/hooks/use-phone-viewport";
+import { IOS_TAB_SPRING, iosTapHaptic } from "@/lib/motion/ios";
 import {
   addRoomDeliverable,
   addRoomTodo,
@@ -388,9 +391,11 @@ function StageSwitcher({
   busy: boolean;
   onChange: (stage: "pitch" | "active" | "done") => void;
 }) {
+  const phone = usePhoneViewport();
+  const reduce = useReducedMotion();
   return (
     <div
-      className="inline-flex max-w-full items-center rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]"
+      className="relative inline-flex max-w-full items-center rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]"
       role="group"
       aria-label="Room stage"
     >
@@ -409,14 +414,26 @@ function StageSwitcher({
             disabled={busy}
             aria-current={selected ? "step" : undefined}
             className={cn(
-              "min-h-8 rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-              selected
+              "pressable relative z-[1] min-h-8 rounded-full px-3 py-1 text-[13px] font-medium transition-colors touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              selected && !phone
                 ? "bg-[#111111] text-white shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]"
-                : "text-[#525252] hover:text-[#0A0A0A]",
+                : selected
+                  ? "text-white"
+                  : "text-[#525252] hover:text-[#0A0A0A]",
             )}
-            onClick={() => onChange(item)}
+            onClick={() => {
+              iosTapHaptic(6);
+              onChange(item);
+            }}
           >
-            {label}
+            {phone && selected && !reduce ? (
+              <motion.span
+                layoutId="room-stage-pill"
+                className="absolute inset-0 rounded-full bg-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                transition={IOS_TAB_SPRING}
+              />
+            ) : null}
+            <span className="relative z-[1]">{label}</span>
           </button>
         );
       })}

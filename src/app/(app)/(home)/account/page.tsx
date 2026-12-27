@@ -22,6 +22,7 @@ export default async function AccountPage() {
     <PageColumn className="max-w-[640px] py-8 pb-32 min-[900px]:py-12" surface>
       <PageHead
         size="responsive"
+        iosLargeTitle
         title={ACCOUNT_COPY.title}
         action={<AccountSignOut />}
       />

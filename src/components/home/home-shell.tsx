@@ -58,7 +58,9 @@ export function HomeShell({
       ) : null}
 
       <ToastRegion id="home" offset={64} className="flex min-w-0 flex-1">
-        <main className="mx-auto w-full min-w-0 flex-1 pb-28">{children}</main>
+        <main className="mx-auto w-full min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
+          {children}
+        </main>
       </ToastRegion>
     </div>
   );

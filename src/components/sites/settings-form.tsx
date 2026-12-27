@@ -306,7 +306,7 @@ export function SettingsForm(props: SettingsFormProps) {
     : null;
 
   return (
-    <PageColumn className="max-w-[640px] pb-40">
+    <PageColumn className="max-w-[640px] pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] min-[900px]:pb-40">
       <form
         className="min-w-0 w-full max-w-full"
         data-gate-version={gateVersion}
@@ -317,6 +317,8 @@ export function SettingsForm(props: SettingsFormProps) {
       >
         <PageHead
           size="responsive"
+          iosLargeTitle
+          iosCompactTop="top-14"
           title={AREA_COPY.settingsTitle}
           lead={AREA_COPY.settingsLead}
           className={mobilePanel ? "hidden min-[900px]:flex" : undefined}

@@ -141,20 +141,46 @@
 
 .pressable {
   transition: transform 150ms var(--ease-out-expo);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pressable:active {
   transform: scale(0.97);
 }
 
+.mobile-tap-row:active {
+  background-color: #f5f5f7;
+}
+
+#app-root {
+  transform-origin: top center;
+  transition: transform 320ms var(--ease-out-expo);
+}
+
+html[data-bloub-sheet="1"] #app-root,
+html[data-mobile-sheet="1"] #app-root {
+  transform: scale(0.97);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-root {
+    transition: none;
+  }
+
+  html[data-bloub-sheet="1"] #app-root,
+  html[data-mobile-sheet="1"] #app-root {
+    transform: none;
+  }
+}
+
 @keyframes surface-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
