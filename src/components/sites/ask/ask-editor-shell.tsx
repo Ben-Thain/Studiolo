@@ -18,6 +18,8 @@ import {
   type ComposerSegment,
 } from "@/lib/ask/composer";
 import { AskBar } from "./ask-bar";
+import { AskMobileIsland } from "./ask-mobile-island";
+import type { MobileIslandPhase } from "@/lib/ask/mobile-island-state";
 import { AskHand, type AskHandTarget } from "./ask-hand";
 import { AskLimitDialog } from "./ask-limit-dialog";
 import {
@@ -67,6 +69,14 @@ export type AskEditorShellProps = {
   onAskActivityChange?: (active: boolean) => void;
   onComposerMentionHover?: (elementId: string | null) => void;
   pinAskDockExpanded?: boolean;
+  mobileIslandExpanded?: boolean;
+  onMobileIslandExpandedChange?: (expanded: boolean) => void;
+  tabBarVisible?: boolean;
+  blockActionBarVisible?: boolean;
+  blockLabel?: string | null;
+  onMobileIslandPhaseChange?: (phase: MobileIslandPhase) => void;
+  /** Bumped when the mobile canvas is tapped to dismiss the done capsule. */
+  mobileCanvasInteractNonce?: number;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -134,6 +144,13 @@ export function AskEditorShell({
   onAskActivityChange,
   onComposerMentionHover,
   pinAskDockExpanded = false,
+  mobileIslandExpanded = false,
+  onMobileIslandExpandedChange,
+  tabBarVisible = true,
+  blockActionBarVisible = false,
+  blockLabel = null,
+  onMobileIslandPhaseChange,
+  mobileCanvasInteractNonce = 0,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -162,6 +179,7 @@ export function AskEditorShell({
   const [doneInteractionActive, setDoneInteractionActive] = useState(false);
   const [reverseUndoIds, setReverseUndoIds] = useState<string[]>([]);
   const preferShortDoneDismissRef = useRef(false);
+  const isMobileShell = variant === "mobile";
 
   const attachments = useAskAttachments(siteId);
 
@@ -269,6 +287,19 @@ export function AskEditorShell({
     controller.resetTurn();
   }, [controller, onCompareCanvas]);
 
+  useEffect(() => {
+    if (!isMobileShell || mobileCanvasInteractNonce === 0) return;
+    if (controller.state === "done" && controller.lastDoneApplied > 0) {
+      dismissDone();
+    }
+  }, [
+    isMobileShell,
+    mobileCanvasInteractNonce,
+    dismissDone,
+    controller.state,
+    controller.lastDoneApplied,
+  ]);
+
   const showDoneCapsule =
     controller.state === "done" &&
     controller.lastDoneApplied > 0 &&
@@ -293,7 +324,11 @@ export function AskEditorShell({
       return;
     }
 
-    const delayMs = preferShortDoneDismissRef.current ? 3500 : 5500;
+    const delayMs = isMobileShell
+      ? 4000
+      : preferShortDoneDismissRef.current
+        ? 3500
+        : 5500;
     setDoneDismissMs(delayMs);
     const id = window.setTimeout(() => {
       dismissDone();
@@ -547,54 +582,108 @@ export function AskEditorShell({
         reducedMotion={reducedMotion}
         onQueueDrained={() => setMotionHandRect(null)}
       />
-      <AskBar
-        variant={variant}
-        pageId={pageId}
-        view={view}
-        doc={doc}
-        segments={segments}
-        onSegmentsChange={setSegments}
-        composerRef={composerRef}
-        state={controller.state}
-        error={controller.error}
-        partialMessage={controller.partialMessage}
-        statusLine={statusLine}
-        question={controller.question}
-        askOptions={controller.askOptions}
-        onSelectOption={handleSelectOption}
-        available={controller.available}
-        used={controller.used}
-        limit={controller.limit}
-        lastDoneApplied={controller.lastDoneApplied}
-        showSelectionChip={showSelectionChip}
-        selectionLabel={selectionLabel}
-        onClearSelection={onClearSelection}
-        attachments={attachments.items}
-        attachmentError={attachments.bannerErrorMessage}
-        onAddFiles={attachments.addFiles}
-        onRemoveAttachment={attachments.removeAt}
-        onPickLibraryAsset={attachments.addFromLibrary}
-        canAddAttachments={attachments.canAdd}
-        isUploading={attachments.isUploading}
-        onSend={handleSend}
-        onStop={controller.stop}
-        onUndo={handleDoneUndo}
-        canUndo={canUndoLastGroup}
-        shiftMentionHintActive={shiftMentionHintActive}
-        reducedMotion={reducedMotion}
-        testingOverride={testingOverride}
-        comparing={comparing}
-        canCompare={hasBeforeSnapshot}
-        onCompareActive={setCompareActive}
-        onDismissDone={dismissDone}
-        onDoneCapsuleInteraction={onDoneCapsuleInteraction}
-        onUndoHoverChange={setUndoPreview}
-        doneDismissMs={doneDismissMs}
-        doneDismissPaused={comparing || doneInteractionActive}
-        doneDismissKey={doneDismissScheduleKey}
-        onComposerMentionHover={onComposerMentionHover}
-        pinExpanded={pinAskDockExpanded}
-      />
+      {isMobileShell && onMobileIslandExpandedChange ? (
+        <AskMobileIsland
+          pageId={pageId}
+          view={view}
+          doc={doc}
+          segments={segments}
+          onSegmentsChange={setSegments}
+          composerRef={composerRef}
+          state={controller.state}
+          error={controller.error}
+          partialMessage={controller.partialMessage}
+          statusLine={statusLine}
+          question={controller.question}
+          askOptions={controller.askOptions}
+          onSelectOption={handleSelectOption}
+          available={controller.available}
+          used={controller.used}
+          limit={controller.limit}
+          lastDoneApplied={controller.lastDoneApplied}
+          showSelectionChip={showSelectionChip}
+          selectionLabel={selectionLabel}
+          onClearSelection={onClearSelection}
+          attachments={attachments.items}
+          attachmentError={attachments.bannerErrorMessage}
+          onAddFiles={attachments.addFiles}
+          onRemoveAttachment={attachments.removeAt}
+          onPickLibraryAsset={attachments.addFromLibrary}
+          canAddAttachments={attachments.canAdd}
+          isUploading={attachments.isUploading}
+          onSend={handleSend}
+          onStop={controller.stop}
+          onUndo={handleDoneUndo}
+          canUndo={canUndoLastGroup}
+          reducedMotion={reducedMotion}
+          testingOverride={testingOverride}
+          comparing={comparing}
+          canCompare={hasBeforeSnapshot}
+          onCompareActive={setCompareActive}
+          onDismissDone={dismissDone}
+          onDoneCapsuleInteraction={onDoneCapsuleInteraction}
+          onUndoHoverChange={setUndoPreview}
+          doneDismissMs={4000}
+          doneDismissPaused={comparing || doneInteractionActive}
+          doneDismissKey={doneDismissScheduleKey}
+          onComposerMentionHover={onComposerMentionHover}
+          expanded={mobileIslandExpanded}
+          onExpandedChange={onMobileIslandExpandedChange}
+          tabBarVisible={tabBarVisible}
+          blockActionBarVisible={blockActionBarVisible}
+          blockLabel={blockLabel}
+          onPhaseChange={onMobileIslandPhaseChange}
+        />
+      ) : (
+        <AskBar
+          variant={variant}
+          pageId={pageId}
+          view={view}
+          doc={doc}
+          segments={segments}
+          onSegmentsChange={setSegments}
+          composerRef={composerRef}
+          state={controller.state}
+          error={controller.error}
+          partialMessage={controller.partialMessage}
+          statusLine={statusLine}
+          question={controller.question}
+          askOptions={controller.askOptions}
+          onSelectOption={handleSelectOption}
+          available={controller.available}
+          used={controller.used}
+          limit={controller.limit}
+          lastDoneApplied={controller.lastDoneApplied}
+          showSelectionChip={showSelectionChip}
+          selectionLabel={selectionLabel}
+          onClearSelection={onClearSelection}
+          attachments={attachments.items}
+          attachmentError={attachments.bannerErrorMessage}
+          onAddFiles={attachments.addFiles}
+          onRemoveAttachment={attachments.removeAt}
+          onPickLibraryAsset={attachments.addFromLibrary}
+          canAddAttachments={attachments.canAdd}
+          isUploading={attachments.isUploading}
+          onSend={handleSend}
+          onStop={controller.stop}
+          onUndo={handleDoneUndo}
+          canUndo={canUndoLastGroup}
+          shiftMentionHintActive={shiftMentionHintActive}
+          reducedMotion={reducedMotion}
+          testingOverride={testingOverride}
+          comparing={comparing}
+          canCompare={hasBeforeSnapshot}
+          onCompareActive={setCompareActive}
+          onDismissDone={dismissDone}
+          onDoneCapsuleInteraction={onDoneCapsuleInteraction}
+          onUndoHoverChange={setUndoPreview}
+          doneDismissMs={doneDismissMs}
+          doneDismissPaused={comparing || doneInteractionActive}
+          doneDismissKey={doneDismissScheduleKey}
+          onComposerMentionHover={onComposerMentionHover}
+          pinExpanded={pinAskDockExpanded}
+        />
+      )}
       <AskLimitDialog
         open={
           !limitDismissed &&
