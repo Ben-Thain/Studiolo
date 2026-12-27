@@ -18,6 +18,7 @@ import { InlineError } from "@/components/ui/feedback";
 import { Popover, PopoverRow, PopoverSection } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
 import { Toggle } from "@/components/ui/toggle";
+import { useToast } from "@/components/ui/toast";
 import { formatPublishAt } from "@/lib/dates";
 import {
   AREA_COPY,
@@ -26,6 +27,7 @@ import {
 } from "@/lib/sites/copy";
 import type { SiteDomain } from "@/lib/addresses";
 import { flushEditorSave } from "./editor-flush";
+import { shareOrCopyUrl } from "@/lib/share";
 
 export type PublishSiteProps = {
   id: string;
@@ -55,29 +57,16 @@ function domainLabel(domain: SiteDomain) {
   return AREA_COPY.notConnected;
 }
 
-async function copyUrl(url: string) {
-  const write = navigator.clipboard.writeText(url);
-  try {
-    await Promise.race([
-      write,
-      new Promise((_, reject) => {
-        window.setTimeout(() => reject(new Error("clipboard timeout")), 300);
-      }),
-    ]);
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = url;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.left = "-9999px";
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-  }
-}
-
-function LiveActions({ url, tall }: { url: string; tall: boolean }) {
+function LiveActions({
+  url,
+  tall,
+  siteName,
+}: {
+  url: string;
+  tall: boolean;
+  siteName: string;
+}) {
+  const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const canShare =
     tall &&
@@ -96,19 +85,16 @@ function LiveActions({ url, tall }: { url: string; tall: boolean }) {
         size={size}
         className="w-full"
         onClick={() => {
-          if (canShare) {
-            void navigator.share({ url, title: document.title }).catch(() => {
+          void shareOrCopyUrl({ title: siteName, url }).then((result) => {
+            if (result === "copied") {
               setCopied(true);
-              void copyUrl(url);
-            });
-            return;
-          }
-          setCopied(true);
-          void copyUrl(url);
+              toast({ message: "Link copied", region: "site" });
+            }
+          });
         }}
       >
         <Icon name={copied ? "check" : canShare ? "external" : "copy"} size={16} />
-        {copied ? "Copied" : canShare ? "Share" : SITES_COPY.copyLink}
+        {copied ? "Copied" : canShare ? "Share link" : SITES_COPY.copyLink}
       </Button>
       <a
         href={url}
@@ -175,7 +161,7 @@ function PublishBody({
             {PUBLISH_COPY.liveAt(host)}
           </p>
         </PopoverSection>
-        <LiveActions url={site.url} tall={sheet} />
+        <LiveActions url={site.url} tall={sheet} siteName={site.name} />
       </>
     );
   }

@@ -18,7 +18,8 @@ const controlClass =
 const recessedClass =
   "w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 text-ink placeholder:text-ink-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20 disabled:bg-[#EFEFF1] disabled:text-ink-4 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-error/40";
 
-const responsiveHeight = "h-12 text-base sm:h-9 sm:text-sm";
+const responsiveHeight =
+  "h-12 text-base min-[900px]:h-9 min-[900px]:text-sm";
 
 /**
  * desktop: 32px. touch: 48px. block: the full-width auth and landing controls,
@@ -82,7 +83,7 @@ export function Textarea({
           ? "text-base"
           : resolved === "desktop"
             ? "text-sm"
-            : "text-base sm:text-sm",
+            : "text-base min-[900px]:text-sm",
         className,
       )}
       {...props}

@@ -10,6 +10,7 @@ import { Menu } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { HOME_COPY } from "@/lib/home/copy";
 import { SITES_COPY } from "@/lib/sites/copy";
+import { shareOrCopyUrl } from "@/lib/share";
 
 /**
  * The row ⋯ menu (d-sites.png): Duplicate, View live (only when Live),
@@ -104,6 +105,22 @@ export function SiteRowMenu({
           },
           ...(live
             ? [
+                {
+                  id: "share",
+                  label:
+                    typeof navigator !== "undefined" &&
+                    typeof navigator.share === "function"
+                      ? "Share link"
+                      : SITES_COPY.copyLink,
+                  icon: <Icon name="copy" size={16} />,
+                  onSelect: () => {
+                    void shareOrCopyUrl({ title: name, url }).then((result) => {
+                      if (result === "copied") {
+                        toast({ message: "Link copied", region: "home" });
+                      }
+                    });
+                  },
+                },
                 {
                   id: "view-live",
                   label: HOME_COPY.menu.viewLive,

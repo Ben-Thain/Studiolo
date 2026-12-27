@@ -14,10 +14,14 @@ export type EditorShellSlots = {
   toolbarRightHost: HTMLElement | null;
   layersHost: HTMLElement | null;
   mobileSaveHost: HTMLElement | null;
+  mobileHeaderCenterHost: HTMLElement | null;
+  mobileHeaderActionsHost: HTMLElement | null;
   bindToolbarLeftRef: (node: HTMLElement | null) => void;
   bindToolbarRightRef: (node: HTMLElement | null) => void;
   bindLayersRef: (node: HTMLElement | null) => void;
   bindMobileSaveRef: (node: HTMLElement | null) => void;
+  bindMobileHeaderCenterRef: (node: HTMLElement | null) => void;
+  bindMobileHeaderActionsRef: (node: HTMLElement | null) => void;
   /** @deprecated use toolbarRightHost */
   addHost: HTMLElement | null;
   /** @deprecated use toolbarRightHost */
@@ -43,6 +47,10 @@ export function EditorShellSlotsProvider({
   const [mobileSaveHost, setMobileSaveHost] = useState<HTMLElement | null>(
     null,
   );
+  const [mobileHeaderCenterHost, setMobileHeaderCenterHost] =
+    useState<HTMLElement | null>(null);
+  const [mobileHeaderActionsHost, setMobileHeaderActionsHost] =
+    useState<HTMLElement | null>(null);
 
   const bindToolbarLeftRef = useCallback((node: HTMLElement | null) => {
     setToolbarLeftHost(node);
@@ -56,6 +64,12 @@ export function EditorShellSlotsProvider({
   const bindMobileSaveRef = useCallback((node: HTMLElement | null) => {
     setMobileSaveHost(node);
   }, []);
+  const bindMobileHeaderCenterRef = useCallback((node: HTMLElement | null) => {
+    setMobileHeaderCenterHost(node);
+  }, []);
+  const bindMobileHeaderActionsRef = useCallback((node: HTMLElement | null) => {
+    setMobileHeaderActionsHost(node);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -63,10 +77,14 @@ export function EditorShellSlotsProvider({
       toolbarRightHost,
       layersHost,
       mobileSaveHost,
+      mobileHeaderCenterHost,
+      mobileHeaderActionsHost,
       bindToolbarLeftRef,
       bindToolbarRightRef,
       bindLayersRef,
       bindMobileSaveRef,
+      bindMobileHeaderCenterRef,
+      bindMobileHeaderActionsRef,
       addHost: toolbarRightHost,
       statusHost: toolbarRightHost,
       bindAddRef: bindToolbarRightRef,
@@ -77,10 +95,14 @@ export function EditorShellSlotsProvider({
       toolbarRightHost,
       layersHost,
       mobileSaveHost,
+      mobileHeaderCenterHost,
+      mobileHeaderActionsHost,
       bindToolbarLeftRef,
       bindToolbarRightRef,
       bindLayersRef,
       bindMobileSaveRef,
+      bindMobileHeaderCenterRef,
+      bindMobileHeaderActionsRef,
     ],
   );
 
@@ -99,10 +121,14 @@ export function useEditorShellSlots(): EditorShellSlots {
       toolbarRightHost: null,
       layersHost: null,
       mobileSaveHost: null,
+      mobileHeaderCenterHost: null,
+      mobileHeaderActionsHost: null,
       bindToolbarLeftRef: () => undefined,
       bindToolbarRightRef: () => undefined,
       bindLayersRef: () => undefined,
       bindMobileSaveRef: () => undefined,
+      bindMobileHeaderCenterRef: () => undefined,
+      bindMobileHeaderActionsRef: () => undefined,
       addHost: null,
       statusHost: null,
       bindAddRef: () => undefined,

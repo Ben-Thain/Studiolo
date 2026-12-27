@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,14 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
-import { Sheet } from "@/components/ui/sheet";
+import {
+  SiteShellChromeProvider,
+  useSiteShellChrome,
+} from "@/components/sites/site-shell-chrome-context";
+import {
+  SiteMobileTabBar,
+  type SiteTabId,
+} from "@/components/sites/site-mobile-tab-bar";
 import {
   SidebarBrandHeader,
   SidebarRow,
@@ -47,7 +55,7 @@ import { useEditorHref } from "./editor-href";
 
 export type ShellSite = PublishSiteProps;
 
-type NavId = "editor" | "pages" | "stats" | "settings" | "clients";
+type NavId = SiteTabId;
 
 type BreadcrumbTailState = { path: string; label: string } | null;
 
@@ -62,13 +70,6 @@ const SITE_ITEMS: { id: NavId; label: string; icon: IconName }[] = [
   { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
-
-const PHONE_MENU_ITEMS = SITE_ITEMS;
-
-function editorPageOf(pathname: string, siteId: string): string | null {
-  const match = pathname.match(new RegExp(`^/sites/${siteId}/editor/([^/]+)`));
-  return match ? match[1] : null;
-}
 
 function navArea(pathname: string, siteId: string): NavId {
   const base = pathname.slice(`/sites/${siteId}/`.length);
@@ -189,14 +190,13 @@ function SiteShellLayout({
 }) {
   const pathname = usePathname();
   const area = navArea(pathname, site.id);
-  const editorPage = editorPageOf(pathname, site.id);
   const editorHref = useEditorHref(
     site.id,
     homePageId,
     pages.map((page) => page.id),
   );
   const slots = useEditorShellSlots();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { tabBarVisible, tabBarInsetCss } = useSiteShellChrome();
   const [breadcrumbTail, setBreadcrumbTail] =
     useState<BreadcrumbTailState>(null);
   const breadcrumbLabel =
@@ -228,7 +228,6 @@ function SiteShellLayout({
     return `/sites/${site.id}/${id}`;
   };
 
-  const pageTitle = pages.find((page) => page.id === editorPage)?.title;
   const statusLabel = site.status === "live" ? "Live" : "Draft";
   const initial = site.name.trim().slice(0, 1).toUpperCase() || "S";
   const crumbs = breadcrumbSegments(pathname, site.id, breadcrumbLabel);
@@ -355,39 +354,52 @@ function SiteShellLayout({
                   {AREA_COPY.backToSettings}
                 </Link>
               </header>
+            ) : area === "editor" ? (
+              <header className="flex h-11 items-center border-b border-black/[0.06] bg-[#FFFFFF] px-1">
+                <Link
+                  href="/sites"
+                  className="inline-flex size-11 shrink-0 items-center justify-center text-ink"
+                >
+                  <Icon name="chevron-left" size={20} />
+                  <span className="sr-only">{SITES_COPY.backToSites}</span>
+                </Link>
+                <div
+                  ref={(node) => slots.bindMobileHeaderCenterRef(node)}
+                  data-mobile-editor-title=""
+                  className="flex min-h-11 min-w-0 flex-1 items-center justify-center px-1"
+                />
+                <div className="flex shrink-0 items-center gap-0.5 pr-1">
+                  <div
+                    ref={(node) => slots.bindMobileHeaderActionsRef(node)}
+                    data-mobile-editor-actions=""
+                    className="flex items-center"
+                  />
+                  <PublishControl
+                    site={site}
+                    size="nav"
+                    placement="sheet"
+                    tone={publishTone}
+                  />
+                </div>
+              </header>
             ) : (
               <MobileNavBar
                 title={site.name}
                 backHref="/sites"
                 backLabel={SITES_COPY.backToSites}
-                onTitle={() => setMenuOpen(true)}
                 subtitle={
-                  area === "editor" && pageTitle ? (
-                    pageTitle
-                  ) : (
-                    <>
-                      <StatusDot status={site.status} />
-                      <span className="ml-1.5">{statusLabel}</span>
-                      {site.passwordOn ? (
-                        <Icon
-                          name="lock"
-                          size={12}
-                          className="ml-1.5 text-ink-3"
-                          aria-hidden
-                        />
-                      ) : null}
-                    </>
-                  )
-                }
-                action={
-                  <span className="pr-1">
-                    <PublishControl
-                      site={site}
-                      size="nav"
-                      placement="sheet"
-                      tone={publishTone}
-                    />
-                  </span>
+                  <>
+                    <StatusDot status={site.status} />
+                    <span className="ml-1.5">{statusLabel}</span>
+                    {site.passwordOn ? (
+                      <Icon
+                        name="lock"
+                        size={12}
+                        className="ml-1.5 text-ink-3"
+                        aria-hidden
+                      />
+                    ) : null}
+                  </>
                 }
               />
             )}
@@ -404,76 +416,32 @@ function SiteShellLayout({
           <ToastRegion id="site" className="flex min-h-0 min-w-0 flex-1">
             <main
               className={cn(
-                "min-w-0 flex-1",
+                "min-w-0 flex-1 max-[899px]:pb-[var(--site-tab-inset)]",
                 area === "editor"
                   ? "flex min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0"
                   : pathname.match(/\/clients\/[^/]+/)
                     ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
                     : "",
               )}
+              style={
+                {
+                  "--site-tab-inset": tabBarInsetCss,
+                } as CSSProperties
+              }
             >
               {children}
             </main>
           </ToastRegion>
         </div>
 
-        <Sheet
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          title={site.name}
-        >
-          <p className="-mt-1 flex items-center gap-1.5 px-6 pb-4 text-[13px] leading-4 text-ink-3">
-            <StatusDot status={site.status} />
-            <span>{statusLabel}</span>
-            {site.passwordOn ? (
-              <Icon name="lock" size={12} className="text-ink-3" aria-hidden />
-            ) : null}
-            <span className="truncate">{site.address}</span>
-          </p>
-          <nav aria-label="Site">
-            <ul>
-              {PHONE_MENU_ITEMS.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={hrefOf(item.id)}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={area === item.id ? "page" : undefined}
-                    className={cn(
-                      "flex h-14 items-center gap-4 border-b border-line px-6 text-base leading-6 text-ink",
-                      area === item.id && "font-medium",
-                    )}
-                  >
-                    <Icon name={item.icon} size={20} className="text-ink-2" />
-                    <span className="flex-1">{item.label}</span>
-                    {item.id === "clients" && unreadEnquiries > 0 ? (
-                      <span
-                        className="text-sm text-ink-3 tabular"
-                        aria-hidden
-                        title={`${unreadEnquiries} unread`}
-                      >
-                        {unreadEnquiries}
-                      </span>
-                    ) : null}
-                    {area === item.id ? (
-                      <Icon name="check" size={16} className="text-ink" />
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {site.status === "live" ? (
-              <a
-                href={site.url}
-                target="_blank"
-                rel="noopener"
-                className="flex h-14 items-center gap-4 px-6 text-base leading-6 text-ink"
-              >
-                <Icon name="external" size={20} className="text-ink-2" />
-                <span className="flex-1">{SITES_COPY.viewLive}</span>
-              </a>
-            ) : null}
-          </nav>
-        </Sheet>
+        {tabBarVisible ? (
+          <SiteMobileTabBar
+            siteId={site.id}
+            active={area}
+            editorHref={editorHref}
+            unreadEnquiries={unreadEnquiries}
+          />
+        ) : null}
       </div>
     </BreadcrumbTailContext.Provider>
   );
@@ -500,7 +468,7 @@ export function SiteShell({
 }) {
   const pathname = usePathname();
   const area = navArea(pathname, site.id);
-  const body = (
+  const layout = (
     <SiteShellLayout
       site={site}
       pages={pages}
@@ -512,6 +480,9 @@ export function SiteShell({
     >
       {children}
     </SiteShellLayout>
+  );
+  const body = (
+    <SiteShellChromeProvider>{layout}</SiteShellChromeProvider>
   );
   if (area === "editor") {
     return <EditorShellSlotsProvider>{body}</EditorShellSlotsProvider>;

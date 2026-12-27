@@ -55,11 +55,18 @@ import { useEditorShellSlots } from "./editor-shell-slots";
 import { registerEditorFlush } from "./editor-flush";
 import { EditorLayersList } from "./editor-layers-list";
 import {
+  MobileAskPill,
   MobileBlockActionBar,
-  MobileEditorTabBar,
+  MobileEditorQuickActions,
   MobileSaveStatus,
+  MobileTextEditSheet,
   MobileUndoChip,
 } from "./editor-mobile-chrome";
+import {
+  useSiteShellChrome,
+  useSuppressSiteTabBar,
+} from "./site-shell-chrome-context";
+import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
 import {
   escDismissTarget,
   nudgeGridStep,
@@ -303,8 +310,15 @@ export function EditorDesktop({
     router.replace(`${url.pathname}${url.search}`, { scroll: false });
   }, [fromTemplate, router, siteName, toast]);
 
-  const { toolbarLeftHost, toolbarRightHost, layersHost, mobileSaveHost } =
-    useEditorShellSlots();
+  const {
+    toolbarLeftHost,
+    toolbarRightHost,
+    layersHost,
+    mobileSaveHost,
+    mobileHeaderCenterHost,
+    mobileHeaderActionsHost,
+  } = useEditorShellSlots();
+  const { tabBarVisible } = useSiteShellChrome();
   const [layersPanelOpen, setLayersPanelOpen] = useState(false);
   const [layersSheet, setLayersSheet] = useState(false);
   const [addSheet, setAddSheet] = useState(false);
@@ -315,7 +329,8 @@ export function EditorDesktop({
   const [altSheet, setAltSheet] = useState(false);
   const [deleteSheet, setDeleteSheet] = useState(false);
   const [undoChip, setUndoChip] = useState(false);
-  const [mobileAskTab, setMobileAskTab] = useState(false);
+  const [mobileAskOpen, setMobileAskOpen] = useState(false);
+  const [textEditSheet, setTextEditSheet] = useState(false);
   const [chipDismissedFor, setChipDismissedFor] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [askCompareCanvas, setAskCompareCanvas] = useState<{
@@ -337,6 +352,11 @@ export function EditorDesktop({
   const [canvasDragActive, setCanvasDragActive] = useState(false);
   const [askActivity, setAskActivity] = useState(false);
   const phone = usePhoneViewport();
+  useSuppressSiteTabBar(
+    "editor-block-actions",
+    phone && Boolean(selectedId) && !mobileAskOpen,
+  );
+  useSuppressSiteTabBar("editor-ask", phone && mobileAskOpen);
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
 
@@ -1050,6 +1070,21 @@ export function EditorDesktop({
     />
   );
 
+  const pagePickerItems = doc.pages
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => ({
+      id: item.id,
+      label: item.title,
+      icon: item.id === pageId ? <Icon name="check" size={14} /> : undefined,
+      onSelect: () => {
+        void (async () => {
+          await persistRef.current?.flush();
+          router.push(`/sites/${siteId}/editor/${item.id}?layout=${layout}`);
+        })();
+      },
+    }));
+
   const pageToolbar = (
     <div className="inline-flex max-w-full items-center rounded-full bg-[#F3F3F5] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
       <Menu
@@ -1064,23 +1099,7 @@ export function EditorDesktop({
             <Icon name="chevron-down" size={14} className="shrink-0 text-[#737373]" />
           </button>
         }
-        items={doc.pages
-          .slice()
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((item) => ({
-            id: item.id,
-            label: item.title,
-            icon:
-              item.id === pageId ? <Icon name="check" size={14} /> : undefined,
-            onSelect: () => {
-              void (async () => {
-                await persistRef.current?.flush();
-                router.push(
-                  `/sites/${siteId}/editor/${item.id}?layout=${layout}`,
-                );
-              })();
-            },
-          }))}
+        items={pagePickerItems}
       />
       <div className="mx-0.5 h-5 w-px shrink-0 bg-black/[0.06]" aria-hidden />
       <Segmented
@@ -1286,6 +1305,36 @@ export function EditorDesktop({
     ? String((selected.content.link as { value?: string }).value ?? "")
     : "";
 
+  const mobilePagePicker = (
+    <Menu
+      align="start"
+      trigger={
+        <button
+          type="button"
+          data-page-picker=""
+          className="inline-flex min-h-11 max-w-[min(100%,220px)] items-center gap-1 rounded-[10px] px-2 text-base font-medium leading-5 text-[#0A0A0A]"
+        >
+          <span className="truncate">{page?.title ?? "Page"}</span>
+          <Icon name="chevron-down" size={16} className="shrink-0 text-[#6E6E73]" />
+        </button>
+      }
+      items={pagePickerItems}
+    />
+  );
+
+  const mobileUndoControl = (
+    <button
+      type="button"
+      disabled={!undoEnabled}
+      onClick={() => undo()}
+      className={cn(
+        "inline-flex min-h-11 items-center px-2 text-[13px] font-medium text-[#0A0A0A] disabled:text-[#C7C7CC]",
+      )}
+    >
+      Undo
+    </button>
+  );
+
   return (
     <>
       <input
@@ -1306,37 +1355,6 @@ export function EditorDesktop({
           )
         : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[900px]:hidden">
-        {mobileAskTab ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#F7F7F7] px-4 pt-3 pb-2">
-            <AskEditorShell
-              getDoc={() => docRef.current}
-              variant="mobile"
-              siteId={siteId}
-              pageId={pageId}
-              view="mobile"
-              doc={doc}
-              selection={askScopeId}
-              showSelectionChip={Boolean(askScopeElement)}
-              selectionLabel={askScopeElement?.name}
-              onClearSelection={() => {
-                if (selectedId) setChipDismissedFor(selectedId);
-              }}
-              targetRect={handTarget}
-              reducedMotion={reducedMotion}
-              getSaveStatus={getSaveStatus}
-              runCommands={runCommands}
-              beginUndoGroup={beginUndoGroup}
-              endUndoGroup={endUndoGroup}
-              undoLastGroup={undoLastGroup}
-              canUndoLastGroup={undoEnabled}
-              onCompareCanvas={setAskCompareCanvas}
-              onAskActivityChange={setAskActivity}
-              onComposerMentionHover={setComposerMentionHoverId}
-              pinAskDockExpanded={askDockPinExpanded}
-            />
-          </div>
-        ) : (
-          <>
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2">
           <EditorStage
             doc={canvasDoc}
@@ -1345,11 +1363,17 @@ export function EditorDesktop({
             navTitles={navTitles}
             label={`${page?.title ?? "Page"} page`}
             selectedId={selectedId}
-            editingId={editingId}
+            editingId={null}
             focusedId={focusedId}
             onSelect={selectCanvasElement}
             onFocus={setFocusedId}
-            onEdit={setEditingId}
+            onEdit={(id) => {
+              const el = doc.elements.find((item) => item.id === id);
+              if (el?.type === "text") {
+                selectCanvasElement(id);
+                setTextEditSheet(true);
+              }
+            }}
             onCommitText={(elementId, text) => {
               const current = docRef.current.elements.find(
                 (item) => item.id === elementId,
@@ -1394,39 +1418,91 @@ export function EditorDesktop({
             }}
           />
         </div>
-        {selected && !mobileAskTab ? (
+        {selected && !mobileAskOpen ? (
           <MobileBlockActionBar
             element={selected}
-            onEdit={() => setEditingId(selected.id)}
+            tabBarVisible={tabBarVisible}
+            onEdit={() => {
+              if (selected.type === "text") setTextEditSheet(true);
+              else if (selected.type === "image") startImage(true);
+            }}
             onReplace={() => startImage(true)}
             onMoveUp={() => reorderSelected(-1)}
             onMoveDown={() => reorderSelected(1)}
             onDelete={() => setDeleteSheet(true)}
+            onAsk={() => setMobileAskOpen(true)}
           />
         ) : null}
+        {selectedId || mobileAskOpen ? null : (
+          <>
+            <MobileAskPill
+              onAsk={() => setMobileAskOpen(true)}
+              tabBarVisible={tabBarVisible}
+            />
+            <MobileEditorQuickActions
+              tabBarVisible={tabBarVisible}
+              onLayers={() => setLayersSheet(true)}
+              onAdd={() => setAddSheet(true)}
+            />
           </>
         )}
-        <MobileEditorTabBar
-          siteId={siteId}
-          pageId={pageId}
-          askActive={mobileAskTab}
-          onLayers={() => {
-            setLayersSheet(true);
-            setMobileAskTab(false);
-          }}
-          onAdd={() => {
-            setAddSheet(true);
-            setMobileAskTab(false);
-          }}
-          onAsk={() => setMobileAskTab(true)}
-        />
         <MobileUndoChip
           visible={undoChip}
+          tabBarVisible={tabBarVisible}
           onUndo={() => {
             undo();
             setUndoChip(false);
           }}
         />
+        {selected?.type === "text" ? (
+          <MobileTextEditSheet
+            open={textEditSheet}
+            value={String(selected.content.text ?? "")}
+            onClose={() => setTextEditSheet(false)}
+            onSave={(text) => {
+              if (String(selected.content.text ?? "") === text) return;
+              run({
+                type: "updateContent",
+                elementId: selected.id,
+                content: { text },
+              });
+            }}
+          />
+        ) : null}
+        <MobileBottomSheet
+          open={mobileAskOpen}
+          onClose={() => setMobileAskOpen(false)}
+          title="Ask Studiolo"
+        >
+          <div className="flex max-h-[min(80dvh,640px)] min-h-[min(50dvh,480px)] flex-col">
+            <AskEditorShell
+              getDoc={() => docRef.current}
+              variant="mobile"
+              siteId={siteId}
+              pageId={pageId}
+              view="mobile"
+              doc={doc}
+              selection={askScopeId}
+              showSelectionChip={Boolean(askScopeElement)}
+              selectionLabel={askScopeElement?.name}
+              onClearSelection={() => {
+                if (selectedId) setChipDismissedFor(selectedId);
+              }}
+              targetRect={handTarget}
+              reducedMotion={reducedMotion}
+              getSaveStatus={getSaveStatus}
+              runCommands={runCommands}
+              beginUndoGroup={beginUndoGroup}
+              endUndoGroup={endUndoGroup}
+              undoLastGroup={undoLastGroup}
+              canUndoLastGroup={undoEnabled}
+              onCompareCanvas={setAskCompareCanvas}
+              onAskActivityChange={setAskActivity}
+              onComposerMentionHover={setComposerMentionHoverId}
+              pinAskDockExpanded={askDockPinExpanded}
+            />
+          </div>
+        </MobileBottomSheet>
         <MobileLayersSheet
           open={layersSheet}
           onClose={() => setLayersSheet(false)}
@@ -1775,6 +1851,12 @@ export function EditorDesktop({
         : null}
       {toolbarRightHost && !phone
         ? createPortal(toolbarRight, toolbarRightHost)
+        : null}
+      {mobileHeaderCenterHost && phone
+        ? createPortal(mobilePagePicker, mobileHeaderCenterHost)
+        : null}
+      {mobileHeaderActionsHost && phone
+        ? createPortal(mobileUndoControl, mobileHeaderActionsHost)
         : null}
       {layersHost && !phone
         ? createPortal(<span className="sr-only" aria-hidden />, layersHost)

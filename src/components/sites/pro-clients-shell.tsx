@@ -3,12 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { setRoomStage } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
+import { usePhoneViewport } from "@/hooks/use-phone-viewport";
+import { shareOrCopyUrl } from "@/lib/share";
+import {
+  useSuppressSiteTabBar,
+} from "@/components/sites/site-shell-chrome-context";
+import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
+import { useToast } from "@/components/ui/toast";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
 import { ProRoomWorkspace } from "@/components/sites/pro-room-workspace";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
-import { Sheet } from "@/components/ui/sheet";
 import { extrasLine } from "@/lib/client-links/copy-lines";
 import { roomStatusPill } from "@/lib/client-rooms/list-status";
 import type { ClientRoomWorkspace } from "@/lib/client-rooms/types";
@@ -61,6 +68,26 @@ export function ProClientsShell({
   const [createOpen, setCreateOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("details");
+  const [stageSheetOpen, setStageSheetOpen] = useState(false);
+  const [stageBusy, setStageBusy] = useState(false);
+  const phone = usePhoneViewport();
+  const { toast } = useToast();
+  useSuppressSiteTabBar(
+    "client-room-composer",
+    phone && mobilePanel === "messages",
+  );
+
+  async function changeStage(stage: ClientRoomStage) {
+    setStageBusy(true);
+    const result = await setRoomStage(siteId, workspace.link.id, stage);
+    setStageBusy(false);
+    if (!result.ok) {
+      toast({ message: ROOM_COPY.failed, region: "site" });
+      return;
+    }
+    setStageSheetOpen(false);
+    router.refresh();
+  }
 
   return (
     <>
@@ -119,6 +146,35 @@ export function ProClientsShell({
               <span className="truncate">{workspace.link.name}</span>
               <Icon name="chevron-down" size={16} className="shrink-0 text-ink-3" />
             </button>
+            <button
+              type="button"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] bg-[#F3F3F5] px-3 text-[13px] font-medium text-ink"
+              onClick={() => setStageSheetOpen(true)}
+            >
+              {workspace.link.stage === "pitch"
+                ? ROOM_COPY.stagePitch
+                : workspace.link.stage === "active"
+                  ? ROOM_COPY.stageActive
+                  : ROOM_COPY.stageDone}
+              <span className="text-ink-3">▾</span>
+            </button>
+            <button
+              type="button"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-ink-2"
+              aria-label="Share client room link"
+              onClick={() => {
+                void shareOrCopyUrl({
+                  title: workspace.link.name,
+                  url: workspace.url,
+                }).then((result) => {
+                  if (result === "copied") {
+                    toast({ message: "Link copied", region: "site" });
+                  }
+                });
+              }}
+            >
+              <Icon name="external" size={18} />
+            </button>
           </div>
 
           <div
@@ -159,11 +215,18 @@ export function ProClientsShell({
             </div>
             <div
               className={cn(
-                "min-h-0 min-w-0 flex-1 overflow-y-auto bg-white",
-                mobilePanel === "messages" ? "block" : "hidden min-[900px]:block",
+                "min-h-0 min-w-0 flex-1 bg-white",
+                mobilePanel === "messages"
+                  ? "flex flex-col overflow-hidden"
+                  : "hidden min-[900px]:block min-[900px]:overflow-y-auto",
               )}
             >
-              <div className="px-4 py-5 min-[900px]:px-6 min-[900px]:py-6">
+              <div
+                className={cn(
+                  "px-4 py-5 min-[900px]:px-6 min-[900px]:py-6",
+                  mobilePanel === "messages" && "flex min-h-0 flex-1 flex-col p-0",
+                )}
+              >
                 <ProRoomWorkspace
                   siteId={siteId}
                   workspace={workspace}
@@ -176,7 +239,41 @@ export function ProClientsShell({
         </div>
       </div>
 
-      <Sheet
+      <MobileBottomSheet
+        open={stageSheetOpen}
+        onClose={() => setStageSheetOpen(false)}
+        title="Stage"
+      >
+        <ul className="divide-y divide-black/[0.06]">
+          {(["pitch", "active", "done"] as const).map((stage) => {
+            const label =
+              stage === "pitch"
+                ? `${ROOM_COPY.stagePitch} ▾`
+                : stage === "active"
+                  ? `${ROOM_COPY.stageActive} ▾`
+                  : `${ROOM_COPY.stageDone} ▾`;
+            const selected = workspace.link.stage === stage;
+            return (
+              <li key={stage}>
+                <button
+                  type="button"
+                  disabled={stageBusy}
+                  className={cn(
+                    "flex min-h-12 w-full items-center justify-between px-2 text-base text-ink",
+                    selected && "font-medium",
+                  )}
+                  onClick={() => void changeStage(stage)}
+                >
+                  {label.replace(" ▾", "")}
+                  {selected ? <Icon name="check" size={18} /> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </MobileBottomSheet>
+
+      <MobileBottomSheet
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title={ROOM_COPY.sectionTitle}
@@ -212,7 +309,7 @@ export function ProClientsShell({
             + {ROOM_COPY.newRoom}
           </Button>
         </div>
-      </Sheet>
+      </MobileBottomSheet>
 
       <ClientLinkFormDialog
         open={createOpen}
