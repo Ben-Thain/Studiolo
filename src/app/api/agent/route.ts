@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
-import { agentProviderAvailable } from "@/lib/agent/gemini";
+import { agentProviderAvailable, AgentGeminiError } from "@/lib/agent/gemini";
 import { runAgentTurn } from "@/lib/agent/run";
 import type { AgentChatMessage, AgentUiContext } from "@/lib/agent/types";
 
@@ -75,8 +75,17 @@ export async function POST(request: Request) {
           request: body.request,
           emit,
         });
-      } catch {
-        emit(`data: ${JSON.stringify({ t: "error", message: "Bloub couldn't reply." })}\n\n`);
+      } catch (error) {
+        const message =
+          error instanceof AgentGeminiError
+            ? "Bloub couldn't reach the model. Try again in a moment."
+            : error instanceof Error && error.message === "provider_unavailable"
+              ? "Bloub isn't available right now."
+              : "Bloub couldn't reply.";
+        if (!(error instanceof AgentGeminiError)) {
+          console.error("[agent/route] turn failed", error);
+        }
+        emit(`data: ${JSON.stringify({ t: "error", message })}\n\n`);
         emit(`data: ${JSON.stringify({ t: "done", mutated: false })}\n\n`);
       } finally {
         controller.close();
