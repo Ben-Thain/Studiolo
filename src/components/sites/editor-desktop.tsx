@@ -67,6 +67,7 @@ import {
 } from "./editor-mobile-chrome";
 import {
   useSiteShellChrome,
+  useSuppressMobileEditorHeader,
   useSuppressSiteTabBar,
 } from "./site-shell-chrome-context";
 import {
@@ -348,7 +349,10 @@ export function EditorDesktop({
       : doc;
 
   const desktopStageRef = useRef<HTMLDivElement>(null);
+  const mobileCanvasScrollRef = useRef<HTMLDivElement>(null);
   const askComposerRef = useRef<AskComposerFieldHandle>(null);
+  const [mobileAskKeyboardLift, setMobileAskKeyboardLift] = useState(0);
+  const [mobileAskInputFocused, setMobileAskInputFocused] = useState(false);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [mentionHoverId, setMentionHoverId] = useState<string | null>(null);
   const [composerMentionHoverId, setComposerMentionHoverId] = useState<
@@ -365,6 +369,41 @@ export function EditorDesktop({
     "editor-ask",
     phone && mobileIslandPhase !== "resting",
   );
+  useSuppressMobileEditorHeader(
+    "editor-ask-keyboard",
+    phone &&
+      mobileIslandPhase === "expanded" &&
+      (mobileAskKeyboardLift > 0 || mobileAskInputFocused),
+  );
+
+  const openMobileAsk = useCallback(() => {
+    setMobileAskExpanded(true);
+    askComposerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!phone || !mobileAskExpanded || !selectedId) return;
+    const scroller = mobileCanvasScrollRef.current;
+    const node = document.querySelector(
+      `[data-element-id="${selectedId}"]`,
+    ) as HTMLElement | null;
+    if (!scroller || !node) return;
+    const id = window.requestAnimationFrame(() => {
+      const scRect = scroller.getBoundingClientRect();
+      const elRect = node.getBoundingClientRect();
+      const reservedBottom = mobileAskKeyboardLift + 64;
+      const visibleBottom = scRect.bottom - reservedBottom;
+      const anchorY = scRect.top + (visibleBottom - scRect.top) * 0.35;
+      const delta = elRect.top + elRect.height / 2 - anchorY;
+      scroller.scrollBy({ top: delta, behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [
+    phone,
+    mobileAskExpanded,
+    selectedId,
+    mobileAskKeyboardLift,
+  ]);
   const [undoEnabled, setUndoEnabled] = useState(false);
   const [redoEnabled, setRedoEnabled] = useState(false);
 
@@ -1370,11 +1409,22 @@ export function EditorDesktop({
           )
         : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col min-[900px]:hidden">
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2">
+        <div
+          ref={mobileCanvasScrollRef}
+          data-mobile-canvas-scroller=""
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#F7F7F7] py-2"
+          onPointerUp={(event) => {
+            if (event.pointerType === "touch" && event.target === event.currentTarget) {
+              selectCanvasElement(null);
+              setFocusedId(null);
+            }
+          }}
+        >
           <EditorStage
             doc={canvasDoc}
             pageId={pageId}
             layout="mobile"
+            scrollContainerRef={mobileCanvasScrollRef}
             navTitles={navTitles}
             label={`${page?.title ?? "Page"} page`}
             selectedId={selectedId}
@@ -1445,7 +1495,8 @@ export function EditorDesktop({
             onMoveUp={() => reorderSelected(-1)}
             onMoveDown={() => reorderSelected(1)}
             onDelete={() => setDeleteSheet(true)}
-            onAsk={() => setMobileAskExpanded(true)}
+            onAsk={openMobileAsk}
+            onUnselect={() => selectCanvasElement(null)}
           />
         ) : null}
         {!selectedId && mobileIslandPhase === "resting" ? (
@@ -1519,6 +1570,8 @@ export function EditorDesktop({
             }
             onMobileIslandPhaseChange={setMobileIslandPhase}
             mobileCanvasInteractNonce={mobileCanvasInteractNonce}
+            onMobileAskKeyboardLiftChange={setMobileAskKeyboardLift}
+            onMobileAskInputFocusedChange={setMobileAskInputFocused}
             composerRef={askComposerRef}
           />
         ) : null}

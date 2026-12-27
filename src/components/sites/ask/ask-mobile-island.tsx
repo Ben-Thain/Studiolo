@@ -22,10 +22,7 @@ import {
   shouldCollapseMobileIslandSwipe,
 } from "@/lib/ask/mobile-island-gesture";
 import { resolveMobileIslandPhase } from "@/lib/ask/mobile-island-state";
-import {
-  mobileIslandBottomWithKeyboard,
-  visualViewportKeyboardLiftPx,
-} from "@/lib/ask/mobile-visual-viewport";
+import { visualViewportKeyboardLiftPx } from "@/lib/ask/mobile-visual-viewport";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/icons";
 import { AskComposerField, type AskComposerFieldHandle } from "./ask-composer-field";
@@ -35,6 +32,7 @@ import type { AskBarProps } from "./ask-bar";
 const ISLAND_MORPH_MS = 280;
 const ISLAND_EASE = "cubic-bezier(0.32, 1.12, 0.42, 1)";
 const WRAPPER_SPRING_MS = 240;
+const KEYBOARD_CLEARANCE_PX = 12;
 const ISLAND_SHADOW =
   "0 8px 28px rgba(10, 10, 10, 0.12), 0 1px 2px rgba(10, 10, 10, 0.06)";
 
@@ -45,6 +43,8 @@ export type AskMobileIslandProps = Omit<AskBarProps, "variant" | "pinExpanded"> 
   blockActionBarVisible: boolean;
   blockLabel?: string | null;
   onPhaseChange?: (phase: ReturnType<typeof resolveMobileIslandPhase>) => void;
+  onKeyboardLiftChange?: (liftPx: number) => void;
+  onInputFocusedChange?: (focused: boolean) => void;
 };
 
 function SendArrow({ active }: { active: boolean }) {
@@ -70,6 +70,8 @@ export function AskMobileIsland({
   blockActionBarVisible,
   blockLabel,
   onPhaseChange,
+  onKeyboardLiftChange,
+  onInputFocusedChange,
   doc,
   segments,
   onSegmentsChange,
@@ -106,6 +108,7 @@ export function AskMobileIsland({
   const mergedComposerRef = composerRef ?? localComposerRef;
 
   const [keyboardLift, setKeyboardLift] = useState(0);
+  const [inputFocused, setInputFocused] = useState(false);
   const [pressSquish, setPressSquish] = useState(false);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -125,21 +128,24 @@ export function AskMobileIsland({
     error,
   });
 
+  const keyboardMode =
+    phase === "expanded" && (keyboardLift > 0 || inputFocused);
+
   useEffect(() => {
     onPhaseChange?.(phase);
   }, [onPhaseChange, phase]);
 
   useEffect(() => {
-    if (phase === "working") onExpandedChange(false);
-  }, [phase, onExpandedChange]);
+    onKeyboardLiftChange?.(keyboardLift);
+  }, [keyboardLift, onKeyboardLiftChange]);
 
   useEffect(() => {
-    if (phase !== "expanded") return;
-    const id = window.requestAnimationFrame(() => {
-      mergedComposerRef.current?.focus();
-    });
-    return () => window.cancelAnimationFrame(id);
-  }, [phase, mergedComposerRef]);
+    onInputFocusedChange?.(inputFocused);
+  }, [inputFocused, onInputFocusedChange]);
+
+  useEffect(() => {
+    if (phase === "working") onExpandedChange(false);
+  }, [phase, onExpandedChange]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -187,8 +193,6 @@ export function AskMobileIsland({
     [tabBarVisible, blockActionBarVisible, phase],
   );
 
-  const bottomStyle = mobileIslandBottomWithKeyboard(baseBottom, keyboardLift);
-
   const restingLabel = blockLabel ? `Ask · ${blockLabel}` : "Ask";
 
   const showErrorLine = phase === "error" && (error || partialMessage);
@@ -197,6 +201,9 @@ export function AskMobileIsland({
     (selectionLabel ? `Editing ${selectionLabel}…` : ASK_COPY.statusUpdating);
 
   const shellSizeClass = useMemo(() => {
+    if (phase === "expanded" && keyboardMode) {
+      return "h-[52px] w-[calc(100vw-24px)] max-w-[420px] rounded-full px-3";
+    }
     switch (phase) {
       case "resting":
         return cn(
@@ -214,29 +221,27 @@ export function AskMobileIsland({
       default:
         return "rounded-full";
     }
-  }, [phase, blockLabel]);
+  }, [phase, blockLabel, keyboardMode]);
 
   const morphStyle = reducedMotion
     ? undefined
     : {
-        transition: `width ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}, height ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}, border-radius ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}, transform ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}`,
+        transition: `width ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}, height ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}, border-radius ${ISLAND_MORPH_MS}ms ${ISLAND_EASE}`,
       };
 
   const handleDockBlurCapture = useCallback(
     (event: FocusEvent<HTMLFormElement>) => {
       const next = event.relatedTarget as Node | null;
       if (!next || !event.currentTarget.contains(next)) {
-        if (phase === "expanded" && !busy) {
-          // Keep expanded while interacting; blur alone does not collapse.
-        }
+        setInputFocused(false);
       }
     },
-    [phase, busy],
+    [],
   );
 
   const onDragPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (phase !== "expanded") return;
+      if (phase !== "expanded" || keyboardMode) return;
       setIsDragging(true);
       dragRef.current = {
         pointerId: event.pointerId,
@@ -247,7 +252,7 @@ export function AskMobileIsland({
       };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
-    [phase],
+    [phase, keyboardMode],
   );
 
   const onDragPointerMove = useCallback(
@@ -276,6 +281,9 @@ export function AskMobileIsland({
       setDragOffsetY(0);
       if (shouldCollapseMobileIslandSwipe(delta, velocityY)) {
         onExpandedChange(false);
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
       }
       try {
         event.currentTarget.releasePointerCapture(event.pointerId);
@@ -283,21 +291,23 @@ export function AskMobileIsland({
         /* already released */
       }
     },
-    [onExpandedChange],
+    [onExpandedChange, mergedComposerRef],
   );
 
-  const openExpanded = useCallback(() => {
+  const openExpandedFromUser = useCallback(() => {
     onExpandedChange(true);
-  }, [onExpandedChange]);
+    mergedComposerRef.current?.focus();
+  }, [onExpandedChange, mergedComposerRef]);
 
   const contentEnter = cn(
     !reducedMotion && "animate-[ask-mobile-island-content-in_140ms_ease-out_both]",
   );
 
-  const wrapperTransform =
-    dragOffsetY || pressSquish
-      ? `translateY(${dragOffsetY}px) scale(${pressSquish && phase === "resting" ? 0.96 : 1})`
-      : undefined;
+  const keyboardTranslateY =
+    keyboardLift > 0 ? keyboardLift + KEYBOARD_CLEARANCE_PX : 0;
+  const wrapperTransform = `translate3d(0, ${-(keyboardTranslateY + dragOffsetY)}px, 0) scale(${
+    pressSquish && phase === "resting" ? 0.96 : 1
+  })`;
 
   const wrapperTransition = reducedMotion
     ? undefined
@@ -305,13 +315,84 @@ export function AskMobileIsland({
       ? "none"
       : `transform ${WRAPPER_SPRING_MS}ms ${ISLAND_EASE}`;
 
+  const composerMountHidden =
+    phase === "resting" ||
+    phase === "working" ||
+    phase === "done" ||
+    phase === "error";
+
+  const composerRow = (
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-2",
+        keyboardMode ? "h-full" : "items-end",
+      )}
+    >
+      {keyboardMode && showSelectionChip && selectionLabel ? (
+        <span className="inline-flex max-w-[38%] shrink-0 items-center gap-0.5 rounded-full bg-[#F3F3F1] px-2 py-0.5 text-[11px] text-[#525252] ring-1 ring-black/[0.08]">
+          <span className="truncate">{selectionLabel}</span>
+          {onClearSelection ? (
+            <button
+              type="button"
+              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[#737373]"
+              aria-label="Clear selection"
+              onClick={onClearSelection}
+            >
+              <Icon name="plus" size={8} className="rotate-45" />
+            </button>
+          ) : null}
+        </span>
+      ) : null}
+      <div
+        className={cn(
+          "min-w-0 flex-1 text-[16px] leading-[22px]",
+          composerMountHidden &&
+            "pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0",
+        )}
+        aria-hidden={composerMountHidden}
+      >
+        <AskComposerField
+          ref={mergedComposerRef}
+          segments={segments}
+          onChange={onSegmentsChange}
+          placeholder={
+            !available ? ASK_COPY.placeholderUnavailable : ASK_COPY.placeholder
+          }
+          disabled={!available || disabled || busy}
+          onSubmit={() => canSend && onSend()}
+          theme="light"
+          mobileTypography
+          className="min-w-0"
+          doc={doc}
+          onComposerMentionHover={onComposerMentionHover}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
+        />
+      </div>
+      <button
+        type="submit"
+        aria-label={ASK_COPY.send}
+        disabled={!canSend}
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] transition-opacity",
+          keyboardMode ? "size-9" : "size-10",
+          canSend ? "opacity-100" : "opacity-40",
+          composerMountHidden && "hidden",
+        )}
+      >
+        <SendArrow active={canSend} />
+      </button>
+    </div>
+  );
+
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 min-[900px]:hidden"
       style={{
-        bottom: bottomStyle,
+        bottom: baseBottom,
         transform: wrapperTransform,
         transition: wrapperTransition,
+        willChange: reducedMotion ? undefined : "transform",
       }}
     >
       <form
@@ -324,9 +405,10 @@ export function AskMobileIsland({
         onBlurCapture={handleDockBlurCapture}
         style={morphStyle}
         className={cn(
-          "pointer-events-auto relative overflow-hidden bg-[#FFFFFF] font-[family-name:var(--font-inter)] text-[#0A0A0A]",
+          "pointer-events-auto relative flex overflow-hidden bg-[#FFFFFF] font-[family-name:var(--font-inter)] text-[#0A0A0A]",
           "border border-black/[0.08]",
           shellSizeClass,
+          phase === "expanded" && keyboardMode && "items-center",
           pressSquish && phase === "resting" && !reducedMotion && "duration-80",
         )}
         onPointerDown={() => {
@@ -338,14 +420,16 @@ export function AskMobileIsland({
       >
         <IslandShadow style={{ boxShadow: ISLAND_SHADOW }} />
 
+        {(phase === "resting" || composerMountHidden) && composerRow}
+
         {phase === "resting" ? (
           <button
             type="button"
             className={cn(
-              "flex h-full w-full items-center justify-center gap-2 text-[13px] font-medium tracking-[-0.01em]",
+              "absolute inset-0 flex items-center justify-center gap-2 text-[13px] font-medium tracking-[-0.01em]",
               contentEnter,
             )}
-            onClick={openExpanded}
+            onClick={openExpandedFromUser}
           >
             <Icon name="text" size={16} className="shrink-0 text-[#525252]" />
             <span className="truncate">{restingLabel}</span>
@@ -353,43 +437,52 @@ export function AskMobileIsland({
         ) : null}
 
         {phase === "expanded" ? (
-          <div id={contentId} className={cn("flex w-full flex-col gap-2", contentEnter)}>
-            <div
-              className="flex cursor-grab touch-none flex-col items-center gap-2 active:cursor-grabbing"
-              onPointerDown={onDragPointerDown}
-              onPointerMove={onDragPointerMove}
-              onPointerUp={onDragPointerEnd}
-              onPointerCancel={onDragPointerEnd}
-            >
-              <span
-                className="mt-0.5 h-[3px] w-8 shrink-0 rounded-full bg-black/15"
-                aria-hidden
-              />
-              {showSelectionChip && selectionLabel ? (
-                <span className="inline-flex max-w-full items-center gap-1 self-start rounded-md bg-[#F3F3F1] px-2 py-1 text-[12px] text-[#0A0A0A] ring-1 ring-black/[0.08]">
-                  <span className="truncate">{selectionLabel}</span>
-                  {onClearSelection ? (
-                    <button
-                      type="button"
-                      className="inline-flex size-5 items-center justify-center rounded-md text-[#737373]"
-                      aria-label="Clear selection"
-                      onClick={onClearSelection}
-                    >
-                      <Icon name="plus" size={10} className="rotate-45" />
-                    </button>
-                  ) : null}
-                </span>
-              ) : null}
-            </div>
+          <div
+            id={contentId}
+            className={cn(
+              "flex w-full flex-col gap-2",
+              keyboardMode && "h-full justify-center gap-0",
+              !keyboardMode && contentEnter,
+            )}
+          >
+            {!keyboardMode ? (
+              <div
+                className="flex cursor-grab touch-none flex-col items-center gap-2 active:cursor-grabbing"
+                onPointerDown={onDragPointerDown}
+                onPointerMove={onDragPointerMove}
+                onPointerUp={onDragPointerEnd}
+                onPointerCancel={onDragPointerEnd}
+              >
+                <span
+                  className="mt-0.5 h-[3px] w-8 shrink-0 rounded-full bg-black/15"
+                  aria-hidden
+                />
+                {showSelectionChip && selectionLabel ? (
+                  <span className="inline-flex max-w-full items-center gap-1 self-start rounded-md bg-[#F3F3F1] px-2 py-1 text-[12px] text-[#0A0A0A] ring-1 ring-black/[0.08]">
+                    <span className="truncate">{selectionLabel}</span>
+                    {onClearSelection ? (
+                      <button
+                        type="button"
+                        className="inline-flex size-5 items-center justify-center rounded-md text-[#737373]"
+                        aria-label="Clear selection"
+                        onClick={onClearSelection}
+                      >
+                        <Icon name="plus" size={10} className="rotate-45" />
+                      </button>
+                    ) : null}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
-            {question && state === "asking" ? (
-              <p className="text-[14px] leading-5 text-[#0A0A0A] px-0.5">
+            {!keyboardMode && question && state === "asking" ? (
+              <p className="px-0.5 text-[14px] leading-5 text-[#0A0A0A]">
                 <span className="text-[#737373]">{ASK_COPY.askFollowUp}: </span>
                 {question}
               </p>
             ) : null}
 
-            {askOptions.length > 0 && state === "asking" ? (
+            {!keyboardMode && askOptions.length > 0 && state === "asking" ? (
               <div className="flex flex-wrap gap-2 px-0.5">
                 {askOptions.map((opt) => (
                   <button
@@ -404,39 +497,9 @@ export function AskMobileIsland({
               </div>
             ) : null}
 
-            <div className="flex items-end gap-2 px-0.5">
-              <div className="min-w-0 flex-1 text-[16px] leading-[22px]">
-                <AskComposerField
-                  ref={mergedComposerRef}
-                  segments={segments}
-                  onChange={onSegmentsChange}
-                  placeholder={
-                    !available
-                      ? ASK_COPY.placeholderUnavailable
-                      : ASK_COPY.placeholder
-                  }
-                  disabled={!available || disabled || busy}
-                  onSubmit={() => canSend && onSend()}
-                  theme="light"
-                  className="min-w-0"
-                  doc={doc}
-                  onComposerMentionHover={onComposerMentionHover}
-                />
-              </div>
-              <button
-                type="submit"
-                aria-label={ASK_COPY.send}
-                disabled={!canSend}
-                className={cn(
-                  "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] transition-opacity",
-                  canSend ? "opacity-100" : "opacity-40",
-                )}
-              >
-                <SendArrow active={canSend} />
-              </button>
-            </div>
+            {!composerMountHidden ? composerRow : null}
 
-            {error || partialMessage ? (
+            {!keyboardMode && (error || partialMessage) ? (
               <p className="px-0.5 text-[13px] text-[#F87171]" role="alert">
                 {error ?? partialMessage}
               </p>
@@ -536,7 +599,7 @@ export function AskMobileIsland({
               className="shrink-0 rounded-full bg-black/[0.06] px-2.5 py-1 font-medium"
               onClick={() => {
                 onDismissDone?.();
-                onExpandedChange(true);
+                openExpandedFromUser();
               }}
             >
               Retry

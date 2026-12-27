@@ -76,6 +76,7 @@ export function MobileBlockActionBar({
   onMoveDown,
   onDelete,
   onAsk,
+  onUnselect,
   tabBarVisible,
 }: {
   element: EditorElement;
@@ -85,6 +86,7 @@ export function MobileBlockActionBar({
   onMoveDown: () => void;
   onDelete: () => void;
   onAsk: () => void;
+  onUnselect: () => void;
   tabBarVisible: boolean;
 }) {
   const primary =
@@ -101,6 +103,14 @@ export function MobileBlockActionBar({
       style={{ bottom: siteMobileFloatingBottomCss(tabBarVisible, 8) }}
     >
       <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-black/[0.08] bg-white/95 p-1 shadow-[0_8px_32px_rgba(10,10,10,0.12)] backdrop-blur-sm">
+        <button
+          type="button"
+          aria-label="Unselect block"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[#525252] transition-colors active:bg-black/[0.06]"
+          onClick={onUnselect}
+        >
+          <Icon name="plus" size={18} className="rotate-45" />
+        </button>
         {primary ? (
           <button type="button" className={itemClass} onClick={primary.onClick}>
             {primary.label}

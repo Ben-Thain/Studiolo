@@ -82,3 +82,61 @@ export function imageFileFromDataTransfer(
   );
   return file ?? null;
 }
+
+/** Max finger travel (px) to treat a touch as a tap for block selection. */
+export const TOUCH_SELECT_MAX_TRAVEL_PX = 8;
+
+export type TouchSelectionSample = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startScrollTop: number;
+};
+
+export function touchSelectionSample(
+  event: {
+    pointerType: string;
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+  },
+  scrollTop: number,
+): TouchSelectionSample | null {
+  if (event.pointerType !== "touch") return null;
+  return {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    startScrollTop: scrollTop,
+  };
+}
+
+export function shouldSelectBlockOnTouchEnd(
+  sample: TouchSelectionSample,
+  event: { pointerId: number; clientX: number; clientY: number },
+  scrollTop: number,
+): boolean {
+  if (event.pointerId !== sample.pointerId) return false;
+  const travel = Math.hypot(
+    event.clientX - sample.startX,
+    event.clientY - sample.startY,
+  );
+  if (travel >= TOUCH_SELECT_MAX_TRAVEL_PX) return false;
+  if (scrollTop !== sample.startScrollTop) return false;
+  return true;
+}
+
+/** Canvas tap on empty chrome should clear selection. */
+export function isCanvasBackgroundTarget(
+  target: EventTarget | null,
+  currentTarget: EventTarget | null,
+): boolean {
+  if (!target || !currentTarget || target !== currentTarget) return false;
+  const el = target instanceof HTMLElement ? target : null;
+  if (!el) return false;
+  return (
+    el.hasAttribute("data-editor-canvas") ||
+    el.hasAttribute("data-section-id") ||
+    el.hasAttribute("data-mobile-canvas-scroller")
+  );
+}

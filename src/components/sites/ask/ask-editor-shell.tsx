@@ -77,6 +77,8 @@ export type AskEditorShellProps = {
   onMobileIslandPhaseChange?: (phase: MobileIslandPhase) => void;
   /** Bumped when the mobile canvas is tapped to dismiss the done capsule. */
   mobileCanvasInteractNonce?: number;
+  onMobileAskKeyboardLiftChange?: (liftPx: number) => void;
+  onMobileAskInputFocusedChange?: (focused: boolean) => void;
 };
 
 function cloneEditorDoc(doc: EditorDoc): EditorDoc {
@@ -151,6 +153,8 @@ export function AskEditorShell({
   blockLabel = null,
   onMobileIslandPhaseChange,
   mobileCanvasInteractNonce = 0,
+  onMobileAskKeyboardLiftChange,
+  onMobileAskInputFocusedChange,
 }: AskEditorShellProps) {
   const [segments, setSegments] = useState<ComposerSegment[]>(
     createEmptyComposer,
@@ -633,6 +637,8 @@ export function AskEditorShell({
           blockActionBarVisible={blockActionBarVisible}
           blockLabel={blockLabel}
           onPhaseChange={onMobileIslandPhaseChange}
+          onKeyboardLiftChange={onMobileAskKeyboardLiftChange}
+          onInputFocusedChange={onMobileAskInputFocusedChange}
         />
       ) : (
         <AskBar

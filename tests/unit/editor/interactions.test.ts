@@ -8,6 +8,8 @@ import {
   escDismissTarget,
   nudgeGridStep,
   shouldHandleCanvasKeyboard,
+  shouldSelectBlockOnTouchEnd,
+  touchSelectionSample,
 } from "@/lib/editor/interactions";
 import type { EditorElement } from "@/editor/types";
 
@@ -72,6 +74,22 @@ describe("keyboard helpers", () => {
     textarea.focus();
     expect(shouldHandleCanvasKeyboard(document.activeElement)).toBe(false);
     dock.remove();
+  });
+});
+
+describe("touch canvas selection", () => {
+  it("ignores mouse pointers for touch guard", () => {
+    expect(
+      touchSelectionSample(
+        {
+          pointerType: "mouse",
+          pointerId: 1,
+          clientX: 0,
+          clientY: 0,
+        },
+        0,
+      ),
+    ).toBeNull();
   });
 });
 
