@@ -12,6 +12,7 @@ import { FONT_FAMILIES, SIZE_STEPS } from "@/editor/fonts";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import type { EditorCommand } from "@/editor/command-types";
 import type { EditorElement, SaveStatus } from "@/editor/types";
+import { cn } from "@/lib/utils";
 
 export function MobileSaveStatus({
   status,
@@ -58,6 +59,55 @@ export function MobileUndoChip({
       >
         Undo
       </button>
+    </div>
+  );
+}
+
+export function MobileBlockActionBar({
+  element,
+  onEdit,
+  onReplace,
+  onMoveUp,
+  onMoveDown,
+  onDelete,
+}: {
+  element: EditorElement;
+  onEdit: () => void;
+  onReplace: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDelete: () => void;
+}) {
+  const primary =
+    element.type === "image"
+      ? { label: "Replace", onClick: onReplace }
+      : element.type === "text"
+        ? { label: "Edit", onClick: onEdit }
+        : null;
+  const itemClass =
+    "inline-flex min-h-11 min-w-[4.5rem] shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-medium text-[#0A0A0A] transition-colors active:bg-black/[0.06]";
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom)+8px)] z-30 flex justify-center px-4">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-black/[0.08] bg-white/95 p-1 shadow-[0_8px_32px_rgba(10,10,10,0.12)] backdrop-blur-sm">
+        {primary ? (
+          <button type="button" className={itemClass} onClick={primary.onClick}>
+            {primary.label}
+          </button>
+        ) : null}
+        <button type="button" className={itemClass} onClick={onMoveUp}>
+          Move up
+        </button>
+        <button type="button" className={itemClass} onClick={onMoveDown}>
+          Move down
+        </button>
+        <button
+          type="button"
+          className={cn(itemClass, "text-[#B91C1C]")}
+          onClick={onDelete}
+        >
+          Delete
+        </button>
+      </div>
     </div>
   );
 }

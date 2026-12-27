@@ -42,5 +42,6 @@ describe("magnet", () => {
       6,
     );
     expect(snapped.guides.every((guide) => guide.position >= 0)).toBe(true);
+    expect(snapped.guides.some((guide) => guide.axis === "y")).toBe(true);
   });
 });

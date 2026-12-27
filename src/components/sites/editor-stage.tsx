@@ -28,7 +28,6 @@ import { autofitRows } from "@/editor/textFit";
 import type { GridBox, SizeStep } from "@/editor/types";
 import { DESIGN_WIDTH, STAGE_PADDING_X } from "@/lib/editor/stage-coords";
 import { mentionLabelForElement } from "@/lib/ask/mention-label";
-import { Icon } from "@/components/ui/icons";
 import { ensureFontFace } from "@/lib/editor/load-font";
 import { lineHeightForSizeStep } from "@/lib/editor/typography";
 import type { EditorDoc, EditorElement } from "@/editor/types";
@@ -36,6 +35,17 @@ import {
   shouldFocusCanvasItemOnPointerDown,
   shouldPreventCanvasFocusSteal,
 } from "@/lib/editor/ask-selection";
+import {
+  blockHoverLabel,
+  CanvasActionPill,
+  DragLandingFootprint,
+  SectionGapInserter,
+  SNAP_BLUE,
+} from "@/components/sites/editor-canvas-chrome";
+import {
+  imageFileFromDataTransfer,
+  isImageDragEvent,
+} from "@/lib/editor/interactions";
 import { cn } from "@/lib/utils";
 
 const MOBILE_WIDTH = 393;
@@ -154,6 +164,12 @@ export function EditorStage({
   onShiftMentionPick,
   onDragActiveChange,
   showCompareOriginalPill,
+  onDuplicate,
+  onDelete,
+  onAskElement,
+  onDropImageFile,
+  onInsertAtSection,
+  enableDesktopChrome = false,
 }: {
   doc: EditorDoc;
   pageId: string;
@@ -184,11 +200,32 @@ export function EditorStage({
   onShiftMentionPick?: (elementId: string) => void;
   onDragActiveChange?: (active: boolean) => void;
   showCompareOriginalPill?: boolean;
+  onDuplicate?: (elementId: string) => void;
+  onDelete?: (elementId: string) => void;
+  onAskElement?: (elementId: string) => void;
+  onDropImageFile?: (
+    file: File,
+    target:
+      | { kind: "replace"; elementId: string }
+      | { kind: "insert"; sectionId: string; col: number; row: number },
+  ) => void;
+  onInsertAtSection?: (
+    sectionId: string,
+    kind: "text" | "image" | "section",
+  ) => void;
+  enableDesktopChrome?: boolean;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.75);
   const [drag, setDrag] = useState<DragMode | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [fileDropTargetId, setFileDropTargetId] = useState<string | null>(null);
+  const [canvasFileDrag, setCanvasFileDrag] = useState(false);
+  const [dragFootprint, setDragFootprint] = useState<{
+    sectionId: string;
+    px: PxBox;
+  } | null>(null);
   const dragRef = useRef<DragMode | null>(null);
   const liveRef = useRef<GridBox | null>(null);
   const chipRef = useRef<HTMLDivElement>(null);
@@ -318,6 +355,7 @@ export function EditorStage({
     liveRef.current = null;
     livePx.current = null;
     setDrag(null);
+    setDragFootprint(null);
     if (!px || !moved) {
       dropSection.current = null;
       return;
@@ -472,30 +510,30 @@ export function EditorStage({
       const contentHeight = sectionEl
         ? Math.max(0, sectionEl.clientHeight - STAGE_PADDING_X * 2)
         : 0;
+      const snapTargets = {
+        x: [...base.x, ...peersX],
+        y: [
+          { position: 0, label: "Edge" as const },
+          { position: contentHeight, label: "Edge" as const },
+          { position: contentHeight / 2, label: "Centre" as const },
+          ...peersY,
+        ],
+      };
       const snapped =
         mode.kind === "move"
-          ? snapPxBox(
-              snapPx,
-              {
-                x: [...base.x, ...peersX],
-                y: [
-                  { position: 0, label: "Edge" },
-                  { position: contentHeight, label: "Edge" },
-                  { position: contentHeight / 2, label: "Centre" },
-                  ...peersY,
-                ],
-              },
-              threshold,
-              alt,
-            )
-          : { box: px, guides: [] as DragGuide[] };
+          ? snapPxBox(snapPx, snapTargets, threshold, alt)
+          : mode.kind === "resize"
+            ? snapPxBox(px, snapTargets, threshold, alt)
+            : { box: px, guides: [] as DragGuide[] };
       px =
-        sectionDelta !== 0
-          ? {
-              ...snapped.box,
-              y: snapped.box.y - sectionDelta,
-            }
-          : snapped.box;
+        mode.kind === "resize"
+          ? snapped.box
+          : sectionDelta !== 0
+            ? {
+                ...snapped.box,
+                y: snapped.box.y - sectionDelta,
+              }
+            : snapped.box;
       px = roundPxBox(px, unitX, ROW_UNIT_PX);
       if (
         mode.kind === "move" &&
@@ -512,6 +550,11 @@ export function EditorStage({
         }
       }
       livePx.current = px;
+      const footprintSection =
+        targetSectionId || mode.sectionId || "";
+      if (mode.kind === "move" || mode.kind === "resize") {
+        setDragFootprint({ sectionId: footprintSection, px });
+      }
       const frame = frameRef.current;
       let moveToId: string | null = null;
       if (frame && mode.kind === "move" && mode.sectionId) {
@@ -627,7 +670,9 @@ export function EditorStage({
           const id = section.dataset.sectionId ?? "";
           const allowed = moveToId !== null && id === moveToId;
           section.dataset.dropTarget = allowed ? "true" : "false";
-          section.style.outline = allowed ? "1px solid var(--ink)" : "";
+          section.style.outline = allowed
+            ? `1px solid ${SNAP_BLUE}`
+            : "";
         });
         if (mode.kind === "move") dropSection.current = moveToId;
         if (moveChipRef.current) {
@@ -739,6 +784,91 @@ export function EditorStage({
               onFocus(null);
             }
           }}
+          onDragEnter={(event) => {
+            if (!onDropImageFile || !isImageDragEvent(event)) return;
+            event.preventDefault();
+            setCanvasFileDrag(true);
+          }}
+          onDragLeave={(event) => {
+            if (event.currentTarget.contains(event.relatedTarget as Node)) return;
+            setCanvasFileDrag(false);
+            setFileDropTargetId(null);
+          }}
+          onDragOver={(event) => {
+            if (!onDropImageFile || !isImageDragEvent(event)) return;
+            event.preventDefault();
+            const frame = frameRef.current;
+            if (!frame) return;
+            let imageTarget: string | null = null;
+            frame
+              .querySelectorAll<HTMLElement>('[data-element-type="image"]')
+              .forEach((node) => {
+                const rect = node.getBoundingClientRect();
+                if (
+                  event.clientX >= rect.left &&
+                  event.clientX <= rect.right &&
+                  event.clientY >= rect.top &&
+                  event.clientY <= rect.bottom
+                ) {
+                  imageTarget = node.dataset.elementId ?? null;
+                }
+              });
+            setFileDropTargetId(imageTarget);
+          }}
+          onDrop={(event) => {
+            if (!onDropImageFile || !isImageDragEvent(event)) return;
+            event.preventDefault();
+            setCanvasFileDrag(false);
+            const file = imageFileFromDataTransfer(event.dataTransfer);
+            if (!file) return;
+            const frame = frameRef.current;
+            if (!frame) return;
+            let imageId: string | null = fileDropTargetId;
+            frame
+              .querySelectorAll<HTMLElement>('[data-element-type="image"]')
+              .forEach((node) => {
+                const rect = node.getBoundingClientRect();
+                if (
+                  event.clientX >= rect.left &&
+                  event.clientX <= rect.right &&
+                  event.clientY >= rect.top &&
+                  event.clientY <= rect.bottom
+                ) {
+                  imageId = node.dataset.elementId ?? null;
+                }
+              });
+            if (imageId) {
+              onDropImageFile(file, { kind: "replace", elementId: imageId });
+              setFileDropTargetId(null);
+              return;
+            }
+            const section = sectionAtPoint(
+              frame,
+              event.clientX,
+              event.clientY,
+            );
+            if (!section?.dataset.sectionId) return;
+            const pad =
+              Number.parseFloat(getComputedStyle(section).paddingTop) || 0;
+            const rect = section.getBoundingClientRect();
+            const stageScale = layout === "desktop" ? scale : 1;
+            const localX =
+              (event.clientX - rect.left) / stageScale - STAGE_PADDING_X;
+            const localY =
+              (event.clientY - rect.top) / stageScale - pad;
+            const col = Math.min(
+              GRID_COLUMNS,
+              Math.max(1, Math.round(localX / unitX) + 1),
+            );
+            const row = Math.max(1, Math.round(localY / ROW_UNIT_PX) + 1);
+            onDropImageFile(file, {
+              kind: "insert",
+              sectionId: section.dataset.sectionId,
+              col,
+              row,
+            });
+            setFileDropTargetId(null);
+          }}
         >
           {showCompareOriginalPill ? (
             <div
@@ -748,33 +878,65 @@ export function EditorStage({
               Original
             </div>
           ) : null}
-          {orderedSectionsForPage(doc, pageId).map((section, index, sections) => (
-            <div
-              key={section.id}
-              data-section={section.name}
-              data-section-id={section.id}
-              data-site-wide={section.pageId === null ? "true" : "false"}
-              className={cn(
-                "relative grid px-8 py-4",
-                layout === "mobile" &&
-                  index < sections.length - 1 &&
-                  "mb-6",
-              )}
-              style={{
-                gridTemplateColumns: GRID_TEMPLATE,
-                gridTemplateRows: `repeat(${Math.max(
-                  8,
-                  ...elementsIn(doc, section.id).map((element) => {
-                    const item = doc.layouts.find(
-                      (layoutItem) =>
-                        layoutItem.elementId === element.id &&
-                        layoutItem.breakpoint === layout,
-                    );
-                    return item && !item.hidden ? item.row + item.rows - 1 : 0;
-                  }),
-                )}, ${ROW_UNIT_PX}px)`,
-              }}
-            >
+          {orderedSectionsForPage(doc, pageId).flatMap((section, index, sections) => {
+            const gapChrome =
+              enableDesktopChrome && index > 0 && onInsertAtSection ? (
+                <SectionGapInserter
+                  key={`gap-${section.id}`}
+                  onText={() => onInsertAtSection(section.id, "text")}
+                  onImage={() => onInsertAtSection(section.id, "image")}
+                  onSection={() =>
+                    onInsertAtSection(sections[index - 1]!.id, "section")
+                  }
+                />
+              ) : null;
+            const footprintVisible =
+              dragFootprint?.sectionId === section.id && drag !== null;
+            const footprintStyle = footprintVisible
+              ? {
+                  left: STAGE_PADDING_X + dragFootprint!.px.x,
+                  top: dragFootprint!.px.y,
+                  width: dragFootprint!.px.w,
+                  height: dragFootprint!.px.h,
+                }
+              : undefined;
+            return [
+              gapChrome,
+              <div
+                key={section.id}
+                data-section={section.name}
+                data-section-id={section.id}
+                data-site-wide={section.pageId === null ? "true" : "false"}
+                className={cn(
+                  "relative grid px-8 py-4",
+                  layout === "mobile" &&
+                    index < sections.length - 1 &&
+                    "mb-6",
+                  canvasFileDrag && "outline outline-1 outline-[rgba(10,132,255,0.25)]",
+                )}
+                style={{
+                  gridTemplateColumns: GRID_TEMPLATE,
+                  gridTemplateRows: `repeat(${Math.max(
+                    8,
+                    ...elementsIn(doc, section.id).map((element) => {
+                      const item = doc.layouts.find(
+                        (layoutItem) =>
+                          layoutItem.elementId === element.id &&
+                          layoutItem.breakpoint === layout,
+                      );
+                      return item && !item.hidden
+                        ? item.row + item.rows - 1
+                        : 0;
+                    }),
+                  )}, ${ROW_UNIT_PX}px)`,
+                }}
+              >
+                {footprintStyle ? (
+                  <DragLandingFootprint
+                    visible={Boolean(footprintVisible)}
+                    style={footprintStyle}
+                  />
+                ) : null}
               {elementsIn(doc, section.id).map((element) => {
                 const box = doc.layouts.find(
                   (item) =>
@@ -791,9 +953,26 @@ export function EditorStage({
                     selected={element.id === selectedId}
                     focused={element.id === focusedId}
                     editing={element.id === editingId}
+                    hovered={
+                      enableDesktopChrome &&
+                      hoveredId === element.id &&
+                      element.id !== selectedId &&
+                      !drag
+                    }
                     layout={layout}
                     unitX={unitX}
                     navTitles={navTitles}
+                    desktopChrome={enableDesktopChrome}
+                    onDuplicate={
+                      onDuplicate ? () => onDuplicate(element.id) : undefined
+                    }
+                    onDelete={
+                      onDelete ? () => onDelete(element.id) : undefined
+                    }
+                    onAsk={
+                      onAskElement ? () => onAskElement(element.id) : undefined
+                    }
+                    fileDropHighlight={fileDropTargetId === element.id}
                     onSelect={() => {
                       onSelect(element.id);
                       if (
@@ -867,11 +1046,15 @@ export function EditorStage({
                     dragging={drag?.elementId === element.id}
                     onMentionHover={onMentionHover}
                     onShiftMentionPick={onShiftMentionPick}
+                    onHoverChange={(active) =>
+                      setHoveredId(active ? element.id : null)
+                    }
                   />
                 );
               })}
-            </div>
-          ))}
+              </div>,
+            ];
+          })}
           {drag ? (
             <>
               <div
@@ -887,20 +1070,21 @@ export function EditorStage({
                       guideRefs.current[index] = node;
                     }}
                     hidden
-                    className="absolute bg-ink opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100"
+                    className="absolute opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100"
+                    style={{ backgroundColor: SNAP_BLUE }}
                   />
                 ))}
               </div>
               <div
                 ref={chipRef}
                 data-drag-readout=""
-                className="pointer-events-none absolute z-20 rounded bg-ink px-1.5 py-0.5 text-xs text-bg"
+                className="pointer-events-none absolute z-20 rounded-full border border-black/[0.08] bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#525252] shadow-[0_2px_8px_rgba(10,10,10,0.06)]"
               />
               <div
                 ref={moveChipRef}
                 data-move-chip=""
                 hidden
-                className="pointer-events-none absolute z-20 rounded bg-ink px-1.5 py-0.5 text-xs text-bg"
+                className="pointer-events-none absolute z-20 rounded-full border border-black/[0.08] bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#525252] shadow-[0_2px_8px_rgba(10,10,10,0.06)]"
               />
             </>
           ) : null}
@@ -963,7 +1147,7 @@ function ResizeHandle({
       onPointerDown={onPointerDown}
     >
       <span
-        className="border-ink bg-bg"
+        className="border-[#0A84FF] bg-white"
         style={{
           width: visible,
           height: visible,
@@ -999,6 +1183,13 @@ function CanvasItem({
   mentionHovered,
   composerMentionHovered,
   dragging,
+  hovered,
+  desktopChrome,
+  onDuplicate,
+  onDelete,
+  onAsk,
+  fileDropHighlight,
+  onHoverChange,
   onMentionHover,
   onShiftMentionPick,
 }: {
@@ -1032,6 +1223,13 @@ function CanvasItem({
   mentionHovered?: boolean;
   composerMentionHovered?: boolean;
   dragging?: boolean;
+  hovered?: boolean;
+  desktopChrome?: boolean;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
+  onAsk?: () => void;
+  fileDropHighlight?: boolean;
+  onHoverChange?: (active: boolean) => void;
   onMentionHover?: (id: string | null) => void;
   onShiftMentionPick?: (elementId: string) => void;
 }) {
@@ -1077,6 +1275,7 @@ function CanvasItem({
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onPointerMove = (event: ReactPointerEvent) => {
+    if (layout === "mobile" || editing) return;
     if (!moveOrigin.current || moveOrigin.current.dragging) return;
     const dx = event.clientX - moveOrigin.current.x;
     const dy = event.clientY - moveOrigin.current.y;
@@ -1100,6 +1299,7 @@ function CanvasItem({
     <div
       data-element={element.name}
       data-element-id={element.id}
+      data-element-type={element.type}
       data-col={box.col}
       data-span={box.span}
       data-row={box.row}
@@ -1108,22 +1308,35 @@ function CanvasItem({
       className={cn(
         "relative min-w-0 outline-none transition-[transform,box-shadow] duration-150",
         selected && "outline outline-[1.5px] outline-[#0A84FF]",
+        hovered &&
+          !selected &&
+          "outline outline-1 outline-[rgba(10,132,255,0.35)]",
         focused && !selected && "ring-1 ring-[#0A84FF]/35",
+        fileDropHighlight && "outline outline-2 outline-[#0A84FF]",
         dragging &&
-          "z-20 scale-[1.015] shadow-[0_8px_24px_rgba(10,10,10,0.10),0_2px_6px_rgba(10,10,10,0.06)]",
+          "z-20 cursor-grabbing scale-[1.015] shadow-[0_8px_24px_rgba(10,10,10,0.10),0_2px_6px_rgba(10,10,10,0.06)]",
+        !dragging &&
+          !editing &&
+          layout !== "mobile" &&
+          !shiftMentionMode &&
+          "cursor-grab",
+        editing && element.type === "text" && "cursor-text",
         shiftMentionMode &&
           mentionHovered &&
           "bg-[rgba(10,10,10,0.03)] outline outline-[1.5px] outline-[#0A0A0A]",
         composerMentionHovered &&
           "outline outline-1 outline-[#0A0A0A]/35",
         shiftMentionMode && "cursor-copy",
+        !editing && "select-none",
       )}
-      style={{ ...style, touchAction: "none", zIndex: style.zIndex }}
+      style={{ ...style, touchAction: layout === "mobile" ? "auto" : "none", zIndex: style.zIndex }}
       onPointerDown={onPointerDown}
       onPointerEnter={() => {
+        if (desktopChrome && !shiftMentionMode) onHoverChange?.(true);
         if (shiftMentionMode) onMentionHover?.(element.id);
       }}
       onPointerLeave={() => {
+        if (desktopChrome && !shiftMentionMode) onHoverChange?.(false);
         if (shiftMentionMode) onMentionHover?.(null);
       }}
       onPointerMove={onPointerMove}
@@ -1132,7 +1345,11 @@ function CanvasItem({
       onLostPointerCapture={() => {
         moveOrigin.current = null;
       }}
-      onDoubleClick={onEdit}
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+        if (element.type === "image") onReplace?.();
+        else if (element.type === "text") onEdit();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
@@ -1140,10 +1357,32 @@ function CanvasItem({
         }
       }}
     >
+      {hovered && desktopChrome ? (
+        <span className="pointer-events-none absolute -top-6 left-0 z-20 whitespace-nowrap rounded-full border border-black/[0.08] bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#525252] shadow-[0_2px_8px_rgba(10,10,10,0.06)]">
+          {blockHoverLabel(element)}
+        </span>
+      ) : null}
       {shiftMentionMode && mentionHovered ? (
         <span className="pointer-events-none absolute -top-7 left-0 z-10 whitespace-nowrap rounded-md border border-[#E5E5E5] bg-white px-2 py-0.5 text-[11px] text-[#525252] shadow-[0_2px_8px_rgba(10,10,10,0.06)]">
           + @{mentionLabel}
         </span>
+      ) : null}
+      {selected &&
+      desktopChrome &&
+      onDuplicate &&
+      onDelete &&
+      onAsk ? (
+        <CanvasActionPill
+          element={element}
+          blockTopPx={(box.row - 1) * ROW_UNIT_PX}
+          dragging={dragging}
+          editing={editing}
+          onEdit={onEdit}
+          onReplace={onReplace}
+          onDuplicate={onDuplicate}
+          onAsk={onAsk}
+          onDelete={onDelete}
+        />
       ) : null}
       {selected
         ? (["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const).map(
@@ -1236,23 +1475,6 @@ function CanvasItem({
             </span>
           </div>
         )
-      ) : null}
-      {selected &&
-      element.type === "image" &&
-      element.content.sample === true &&
-      onReplace ? (
-        <button
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            onReplace();
-          }}
-          className="absolute top-4 left-4 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 text-[13px] leading-4 font-medium text-ink shadow-float"
-        >
-          <Icon name="image" size={14} />
-          Replace image
-        </button>
       ) : null}
       {element.type === "nav" ? (
         <ul className="flex flex-wrap justify-end gap-x-6 text-sm text-ink-2">
