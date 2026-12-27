@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import {
   ClientsHub,
   ClientsHubHeaderActions,
 } from "@/components/sites/clients-hub";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
+import { SkeletonBlock } from "@/components/ui/route-loading-shell";
 import { isResendConfigured } from "@/lib/email/resend-config";
 import { listRoomsForSite } from "@/app/(app)/sites/[siteId]/actions/client-rooms";
 import {
@@ -39,20 +41,10 @@ export default async function SubmissionsPage({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
-  const [rows, lead, rooms] = await Promise.all([
-    listSubmissionRows(siteId, 0),
-    submissionsLead(),
-    listRoomsForSite(siteId),
-  ]);
-  const linkIds = [
-    ...new Set(
-      rows.map((r) => r.client_link_id).filter((id): id is string => !!id),
-    ),
-  ];
-  const linkNames = await loadClientLinkNames(siteId, linkIds);
+  const lead = await submissionsLead();
 
   return (
-    <PageColumn>
+    <PageColumn surface>
       <PageHead
         size="responsive"
         title={SUBMISSIONS_COPY.title}
@@ -67,14 +59,49 @@ export default async function SubmissionsPage({
           </div>
         }
       />
-      <ClientsHub
-        siteId={siteId}
-        siteName={site.name}
-        siteLive={site.status === "live"}
-        initialRows={rows}
-        linkNames={linkNames}
-        rooms={rooms}
-      />
+      <Suspense fallback={<ClientsHubSkeleton />}>
+        <ClientsHubSection siteId={siteId} site={site} />
+      </Suspense>
     </PageColumn>
+  );
+}
+
+async function ClientsHubSection({
+  siteId,
+  site,
+}: {
+  siteId: string;
+  site: Awaited<ReturnType<typeof getSite>>;
+}) {
+  const [rows, rooms] = await Promise.all([
+    listSubmissionRows(siteId, 0),
+    listRoomsForSite(siteId),
+  ]);
+  const linkIds = [
+    ...new Set(
+      rows.map((r) => r.client_link_id).filter((id): id is string => !!id),
+    ),
+  ];
+  const linkNames = await loadClientLinkNames(siteId, linkIds);
+
+  return (
+    <ClientsHub
+      siteId={siteId}
+      siteName={site.name}
+      siteLive={site.status === "live"}
+      initialRows={rows}
+      linkNames={linkNames}
+      rooms={rooms}
+    />
+  );
+}
+
+function ClientsHubSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-live="polite">
+      <SkeletonBlock className="h-10 w-48" />
+      <SkeletonBlock className="h-32 w-full" />
+      <SkeletonBlock className="h-32 w-full" />
+    </div>
   );
 }

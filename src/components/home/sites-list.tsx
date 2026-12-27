@@ -54,7 +54,7 @@ export function SitesList({
   }, [highlighted, router, pathname]);
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-2">
       {sites.map((site) => (
         <li key={site.id}>
           <SiteRow site={site} highlight={site.id === highlighted} />
@@ -88,15 +88,16 @@ function SiteRow({
   return (
     <div
       className={cn(
-        "group relative flex items-center gap-4 rounded-[14px] px-2 py-2.5 transition-colors duration-700 motion-reduce:transition-none hover:bg-[#F7F7F8] focus-within:bg-[#F7F7F8]",
-        highlight && "bg-[#F7F7F8]",
+        "pressable group relative flex items-center gap-4 rounded-[16px] border border-transparent bg-[#FFFFFF] px-2 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-16px_rgba(0,0,0,0.08)] transition-[transform,background-color,box-shadow] duration-150 motion-reduce:transition-none hover:bg-[#FFFFFF] hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_28px_-14px_rgba(0,0,0,0.1)] focus-within:border-black/[0.06]",
+        highlight && "border-black/[0.08]",
       )}
     >
       <Link
         id={`site-row-${site.id}`}
         href={siteRowHref(site.id)}
+        prefetch
         onClick={(event) => onSiteRowClick(event, site.id)}
-        className="absolute inset-0 rounded-[14px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
+        className="absolute inset-0 rounded-[16px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
       >
         <span className="sr-only">
           {site.name}, {statusLabel}, {site.address}

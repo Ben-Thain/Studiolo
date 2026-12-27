@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { StatsPanel } from "@/components/sites/stats-panel";
 import { PageColumn } from "@/components/ui/page-column";
 import { PageHead } from "@/components/ui/page-head";
+import { SkeletonBlock } from "@/components/ui/route-loading-shell";
 import { AREA_COPY } from "@/lib/sites/copy";
 import { getSite } from "@/lib/sites/data";
 import {
@@ -19,11 +21,10 @@ export default async function StatsPage({
 }) {
   const { siteId } = await params;
   const site = await getSite(siteId);
-  const supabase = await createClient();
 
   if (site.status !== "live") {
     return (
-      <PageColumn>
+      <PageColumn surface>
         <PageHead
           size="responsive"
           title={AREA_COPY.statsTitle}
@@ -36,6 +37,27 @@ export default async function StatsPage({
     );
   }
 
+  return (
+    <PageColumn className="max-w-[740px]" surface>
+      <PageHead
+        size="responsive"
+        title={AREA_COPY.statsTitle}
+        lead={
+          <>
+            {AREA_COPY.statsLead}{" "}
+            <span className="text-ink-3">Today, in grey, is still counting.</span>
+          </>
+        }
+      />
+      <Suspense fallback={<StatsPanelSkeleton />}>
+        <StatsPanelData siteId={siteId} />
+      </Suspense>
+    </PageColumn>
+  );
+}
+
+async function StatsPanelData({ siteId }: { siteId: string }) {
+  const supabase = await createClient();
   const sinceDay = lastSevenUtcDays()[0]!.key;
   const windowStart = sevenDayWindowStartUtc();
 
@@ -67,24 +89,22 @@ export default async function StatsPage({
   const submissionTotal = submissionsResult.count ?? 0;
 
   return (
-    <PageColumn className="max-w-[740px]">
-      <PageHead
-        size="responsive"
-        title={AREA_COPY.statsTitle}
-        lead={
-          <>
-            {AREA_COPY.statsLead}{" "}
-            <span className="text-ink-3">
-              Today, in grey, is still counting.
-            </span>
-          </>
-        }
-      />
-      <StatsPanel
-        visitTotal={visitTotal}
-        submissionTotal={submissionTotal}
-        days={days}
-      />
-    </PageColumn>
+    <StatsPanel
+      visitTotal={visitTotal}
+      submissionTotal={submissionTotal}
+      days={days}
+    />
+  );
+}
+
+function StatsPanelSkeleton() {
+  return (
+    <div className="space-y-10" aria-busy="true" aria-live="polite">
+      <div className="flex flex-wrap gap-16">
+        <SkeletonBlock className="h-16 w-24" />
+        <SkeletonBlock className="h-16 w-24" />
+      </div>
+      <SkeletonBlock className="h-40 w-full" />
+    </div>
   );
 }

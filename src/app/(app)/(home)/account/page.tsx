@@ -18,7 +18,7 @@ export default async function AccountPage() {
     getAccountDomainSummary(),
   ]);
   return (
-    <PageColumn className="max-w-[600px] py-8 min-[900px]:py-12">
+    <PageColumn className="max-w-[600px] py-8 min-[900px]:py-12" surface>
       <PageHead
         size="responsive"
         title={ACCOUNT_COPY.title}

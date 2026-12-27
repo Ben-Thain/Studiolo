@@ -88,20 +88,23 @@ export function SidebarSiteRow({
   href,
   as,
   initial,
+  prefetch,
 }: {
   name: string;
   status: "live" | "draft";
   href: string;
   as?: ElementType;
   initial: string;
+  prefetch?: boolean;
 }) {
   const Component = as ?? "a";
   const live = status === "live";
   return (
     <Component
       href={href}
+      prefetch={prefetch}
       title="Sites"
-      className="mb-3 flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-1 hover:bg-fill-hover focus-visible:bg-fill-hover"
+      className="mb-3 flex h-8 min-w-0 items-center gap-1.5 rounded-[14px] px-1 hover:bg-black/[0.04] focus-visible:bg-black/[0.04]"
     >
       <span className="sr-only">Back to Sites, </span>
       <span
@@ -132,6 +135,7 @@ export function SidebarRow({
   as,
   forceState,
   badge,
+  prefetch,
 }: {
   icon?: ReactNode;
   children: ReactNode;
@@ -140,12 +144,13 @@ export function SidebarRow({
   as?: ElementType;
   forceState?: "hover" | "focus" | "active";
   badge?: ReactNode;
+  prefetch?: boolean;
 }) {
   const className = cn(
-    "flex h-[34px] w-full items-center gap-2 rounded-[8px] px-2 text-left text-[13.5px] text-[#525252]",
+    "flex h-[34px] w-full items-center gap-2 rounded-[14px] px-2 text-left text-[13.5px] text-[#525252] transition-colors duration-150",
     selected
-      ? "bg-[#F4F4F3] font-medium text-[#0A0A0A]"
-      : "font-normal hover:bg-black/[0.04] active:bg-[#F4F4F3]",
+      ? "bg-black/[0.06] font-medium text-[#0A0A0A]"
+      : "font-normal hover:bg-black/[0.04] active:bg-black/[0.06]",
   );
   const content = (
     <>
@@ -173,6 +178,7 @@ export function SidebarRow({
   return (
     <Component
       href={href}
+      prefetch={prefetch}
       data-sidebar-row=""
       data-force-state={forceState}
       aria-current={selected ? "page" : undefined}

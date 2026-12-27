@@ -5,18 +5,27 @@ import { cn } from "@/lib/utils";
 export function PageColumn({
   children,
   className,
+  surface = false,
 }: {
   children: ReactNode;
   className?: string;
+  /** White elevated card on the neutral canvas. */
+  surface?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[880px] px-6 py-8 min-[768px]:px-8 min-[1024px]:px-12 min-[1024px]:py-10",
+        "animate-surface-in mx-auto w-full max-w-[880px] px-6 py-8 min-[768px]:px-8 min-[1024px]:px-12 min-[1024px]:py-10",
         className,
       )}
     >
-      {children}
+      {surface ? (
+        <div className="app-surface rounded-[20px] p-6 min-[1024px]:p-8">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 }

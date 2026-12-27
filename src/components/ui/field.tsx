@@ -16,7 +16,7 @@ const controlClass =
   "w-full rounded-control border border-[#E2E2E2] bg-bg px-3 text-ink placeholder:text-ink-3 focus-visible:border-ink disabled:bg-surface-2 disabled:text-ink-4 aria-invalid:border-error";
 
 const recessedClass =
-  "w-full rounded-[10px] border-0 bg-[#F3F3F5] px-3 text-ink placeholder:text-ink-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/20 disabled:bg-[#EFEFF1] disabled:text-ink-4 aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-error/40";
+  "w-full rounded-[14px] border border-transparent bg-[#F2F2F4] px-3 text-ink placeholder:text-ink-3 focus-visible:border-black/[0.14] focus-visible:bg-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/[0.14] disabled:bg-[#EFEFF1] disabled:text-ink-4 aria-invalid:border-error/40 aria-invalid:ring-2 aria-invalid:ring-error/30";
 
 const responsiveHeight =
   "h-12 text-base min-[900px]:h-9 min-[900px]:text-sm";

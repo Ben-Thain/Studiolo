@@ -17,12 +17,13 @@ export default async function DraftPreviewPage({
   searchParams: Promise<{ layout?: string }>;
 }) {
   noStore();
-  const { siteId, pageId } = await params;
-  const query = await searchParams;
+  const [{ siteId, pageId }, query] = await Promise.all([params, searchParams]);
   const layout = query.layout === "mobile" ? "mobile" : "desktop";
-  const site = await getSite(siteId);
-  const pages = await getSitePages(siteId);
-  const sections = await getPageCanvas(siteId, pageId);
+  const [site, pages, sections] = await Promise.all([
+    getSite(siteId),
+    getSitePages(siteId),
+    getPageCanvas(siteId, pageId),
+  ]);
   const navTitles = pages
     .filter((page) => page.inNav)
     .map((page) => page.title);

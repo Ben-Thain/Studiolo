@@ -5,8 +5,12 @@
   --bg: #ffffff;
   --fill-selected: #f4f4f4;
   --fill-hover: #fafafa;
-  --canvas: #f7f7f7;
-  --surface-2: #f7f7f7;
+  --canvas: #f7f7f8;
+  --surface-2: #f7f7f8;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-surface:
+    0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -16px rgba(0, 0, 0, 0.08);
+  --recessed: #f2f2f4;
   --ink: #111111;
   --ink-2: #555555;
   --ink-3: #737373;
@@ -107,6 +111,66 @@
 
 @utility shadow-dialog {
   box-shadow: var(--shadow-dialog);
+}
+
+@utility shadow-surface {
+  box-shadow: var(--shadow-surface);
+}
+
+@utility app-surface {
+  border-radius: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+  box-shadow: var(--shadow-surface);
+}
+
+.pressable {
+  transition: transform 150ms var(--ease-out-expo);
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-surface-in {
+  animation: surface-in 180ms var(--ease-out-expo) both;
+}
+
+.animate-modal-in {
+  animation: modal-in 180ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-surface-in,
+  .animate-modal-in {
+    animation: none;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
 }
 
 .on-ink:focus-visible,

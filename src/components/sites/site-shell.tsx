@@ -287,6 +287,7 @@ function SiteShellLayout({
             <SidebarSiteRow
               as={Link}
               href="/sites"
+              prefetch
               name={site.name}
               status={site.status}
               initial={initial}
@@ -296,6 +297,7 @@ function SiteShellLayout({
                 key={item.id}
                 as={Link}
                 href={hrefOf(item.id)}
+                prefetch
                 selected={area === item.id}
                 icon={<Icon name={item.icon} size={16} />}
                 badge={
@@ -417,10 +419,10 @@ function SiteShellLayout({
                 area === "editor"
                   ? "hidden min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0 min-[900px]:flex"
                   : area === "preview"
-                    ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                    ? "flex min-h-0 flex-col overflow-hidden bg-[#F7F7F8] p-0"
                     : pathname.match(/\/clients\/[^/]+/)
-                      ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
-                      : "",
+                      ? "flex min-h-0 flex-col overflow-hidden bg-[#F7F7F8] p-0"
+                      : "bg-[#F7F7F8]",
               )}
               style={
                 {
