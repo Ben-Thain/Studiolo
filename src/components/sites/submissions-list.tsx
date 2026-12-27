@@ -5,8 +5,6 @@ import { useState } from "react";
 import { listSubmissionRows } from "@/app/(app)/sites/[siteId]/actions/submissions";
 import { LocalDate } from "@/components/home/local-date";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
-import { submissionMetaLine } from "@/lib/forms/submission-meta";
 import { siteClientEnquiryPath } from "@/lib/sites/client-routes";
 import { SUBMISSIONS_COPY } from "@/lib/sites/copy";
 
@@ -27,20 +25,6 @@ function previewMessage(message: string): string {
   return oneLine.length > 120 ? `${oneLine.slice(0, 117)}…` : oneLine;
 }
 
-function metaFor(
-  row: SubmissionListRow,
-  linkNames: Record<string, string>,
-): string | null {
-  return submissionMetaLine({
-    created_at: row.created_at,
-    replied_at: row.replied_at,
-    client_link_label: row.client_link_label,
-    live_link_name: row.client_link_id
-      ? (linkNames[row.client_link_id] ?? null)
-      : null,
-  });
-}
-
 function UnreadDot({ unread }: { unread: boolean }) {
   if (!unread) {
     return <span className="inline-block size-2 shrink-0" aria-hidden />;
@@ -56,11 +40,10 @@ function UnreadDot({ unread }: { unread: boolean }) {
 export function SubmissionsList({
   siteId,
   initialRows,
-  linkNames,
 }: {
   siteId: string;
   initialRows: SubmissionListRow[];
-  linkNames: Record<string, string>;
+  linkNames?: Record<string, string>;
 }) {
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -84,78 +67,45 @@ export function SubmissionsList({
 
   return (
     <>
-      <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
-        <thead>
-          <tr className="h-10 border-b border-t border-black/[0.06] text-left text-xs leading-4 text-ink-3">
-            <th className="font-normal">{SUBMISSIONS_COPY.from}</th>
-            <th className="w-[160px] font-normal">
-              {SUBMISSIONS_COPY.received}
-            </th>
-            <th className="w-8 font-normal">
-              <span className="sr-only">Details</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const meta = metaFor(row, linkNames);
-            const unread = !row.read_at;
-            return (
-              <tr key={row.id} className="border-b border-black/[0.06]">
-                <td className="py-3 pr-4">
-                  <Link
-                    href={rowHref(row.id)}
-                    className="group flex min-h-14 items-start gap-3 hover:opacity-90"
-                  >
-                    <span className="mt-2">
-                      <UnreadDot unread={unread} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm leading-5 font-medium text-ink">
-                        {row.name}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs leading-4 text-ink-3">
-                        {row.email}
-                      </span>
-                      <span className="mt-0.5 block truncate text-sm leading-5 text-ink-3">
-                        {previewMessage(row.message)}
-                      </span>
-                      {meta ? (
-                        <span className="mt-0.5 block truncate text-xs leading-4 text-ink-3">
-                          {meta}
-                        </span>
-                      ) : null}
-                    </span>
-                  </Link>
-                </td>
-                <td className="py-3 text-sm leading-5 text-ink-3 tabular-nums">
-                  <Link href={rowHref(row.id)} className="block">
-                    <LocalDate iso={row.created_at} format="day-month" />
-                  </Link>
-                </td>
-                <td className="py-3 pl-2">
-                  <Link
-                    href={rowHref(row.id)}
-                    className="inline-flex size-8 items-center justify-center text-ink-3"
-                    aria-label="View submission"
-                  >
-                    <Icon name="chevron-right" size={16} aria-hidden />
-                  </Link>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <ul className="max-w-[944px] border-t border-black/[0.06] min-[900px]:hidden">
+      <ul className="hidden min-[900px]:block">
         {rows.map((row) => {
           const unread = !row.read_at;
           return (
-            <li key={row.id}>
+            <li key={row.id} className="border-b border-[#EBEBEF]">
               <Link
                 href={rowHref(row.id)}
-                className="flex min-h-11 items-start gap-2 border-b border-black/[0.06] py-3 hover:bg-fill-hover"
+                className="flex min-h-14 items-start gap-3 py-4"
+              >
+                <span className="mt-2">
+                  <UnreadDot unread={unread} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-[15px] leading-5 font-medium text-ink">
+                      {row.name}
+                    </span>
+                    <span className="shrink-0 text-[13px] leading-5 text-ink-3 tabular-nums">
+                      <LocalDate iso={row.created_at} format="day-month" />
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-[13px] leading-5 text-ink-3">
+                    {previewMessage(row.message)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <ul className="min-[900px]:hidden">
+        {rows.map((row) => {
+          const unread = !row.read_at;
+          return (
+            <li key={row.id} className="border-b border-[#EBEBEF]">
+              <Link
+                href={rowHref(row.id)}
+                className="flex min-h-11 items-start gap-2 py-3"
               >
                 <span className="mt-2">
                   <UnreadDot unread={unread} />

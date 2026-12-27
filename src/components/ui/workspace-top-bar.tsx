@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { Icon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 export function ProfilePill({
@@ -21,15 +22,14 @@ export function ProfilePill({
     <Link
       href={href}
       className={cn(
-        "inline-flex max-w-[min(100%,220px)] items-center gap-2 rounded-full bg-[#F3F3F5] py-1 pr-3 pl-1 text-[13px] leading-5 font-medium text-ink transition-colors hover:bg-[#EAEAEF]",
+        "inline-flex size-9 items-center justify-center rounded-full bg-ink text-[12px] leading-4 font-medium text-white transition-transform duration-150 active:scale-[0.97]",
         active && "ring-2 ring-ink/10 ring-offset-2 ring-offset-bg",
       )}
       aria-current={active ? "page" : undefined}
+      aria-label={name}
+      title={name}
     >
-      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs leading-4 font-medium text-bg">
-        {initials}
-      </span>
-      <span className="truncate">{name}</span>
+      {initials}
     </Link>
   );
 }
@@ -52,13 +52,26 @@ export function WorkspaceTopBar({
 }) {
   const pathname = usePathname();
   const onAccount = pathname === "/account" || pathname.startsWith("/account/");
+  const onSites = pathname === "/sites";
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-black/[0.06] bg-bg px-4 min-[390px]:px-6">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 bg-white px-6">
       <div className="flex min-w-0 flex-1 items-center gap-4">
+        {onSites ? (
+          <div className="min-[900px]:hidden">
+            <ProfilePill
+              initials={initials}
+              name={name}
+              active={onAccount}
+            />
+          </div>
+        ) : null}
         <Link
           href="/sites"
-          className="inline-flex shrink-0 items-center rounded-control"
+          className={cn(
+            "inline-flex shrink-0 items-center rounded-control",
+            onSites && "hidden min-[900px]:inline-flex",
+          )}
         >
           <BrandMark size={17} />
           <span className="sr-only">Studiolo, Sites</span>
@@ -74,11 +87,31 @@ export function WorkspaceTopBar({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {trailing}
-        <ProfilePill
-          initials={initials}
-          name={name}
-          active={onAccount}
-        />
+        {onSites ? (
+          <>
+            <Link
+              href="/sites?new=1"
+              className="pressable inline-flex size-11 items-center justify-center rounded-full border border-[#EBEBEF] bg-white text-ink min-[900px]:hidden"
+              aria-label="New site"
+            >
+              <Icon name="plus" size={18} />
+            </Link>
+            <Link
+              href="/sites/new"
+              className="pressable hidden size-9 items-center justify-center rounded-full border border-[#EBEBEF] bg-white text-ink min-[900px]:inline-flex"
+              aria-label="New site"
+            >
+              <Icon name="plus" size={16} />
+            </Link>
+          </>
+        ) : null}
+        <div className={cn(onSites && "hidden min-[900px]:block")}>
+          <ProfilePill
+            initials={initials}
+            name={name}
+            active={onAccount}
+          />
+        </div>
       </div>
     </header>
   );

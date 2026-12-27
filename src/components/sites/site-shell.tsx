@@ -17,6 +17,7 @@ import {
   TopBreadcrumb,
   type BreadcrumbSegment,
 } from "@/components/ui/breadcrumb";
+import { Settings } from "lucide-react";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { MobileNavBar } from "@/components/ui/mobile";
 import {
@@ -53,6 +54,10 @@ import {
   useEditorShellSlots,
 } from "./editor-shell-slots";
 import { useEditorHref } from "./editor-href";
+import { setAgentSiteMeta } from "@/lib/agent/site-meta";
+import { BloubAvatar } from "@/components/agent/bloub-avatar";
+import { useAgent } from "@/components/agent/agent-provider";
+import { BLOUB_COPY } from "@/lib/agent/copy";
 
 export type ShellSite = PublishSiteProps;
 
@@ -191,6 +196,26 @@ function breadcrumbSegments(
   return [];
 }
 
+function SiteMobileBloubFallback() {
+  const { open, setOpen, prefs, bloubState } = useAgent();
+  if (open) return null;
+  return (
+    <button
+      type="button"
+      aria-label={BLOUB_COPY.landmark}
+      onClick={() => setOpen(true)}
+      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 inline-flex size-12 items-center justify-center rounded-full min-[900px]:hidden"
+    >
+      <BloubAvatar
+        size={28}
+        color={prefs.color}
+        shape={prefs.shape}
+        state={bloubState}
+      />
+    </button>
+  );
+}
+
 function SiteShellLayout({
   site,
   pages,
@@ -258,6 +283,14 @@ function SiteShellLayout({
   const customDomainMobile =
     pathname === `/sites/${site.id}/settings/domain`;
 
+  useEffect(() => {
+    setAgentSiteMeta({
+      siteName: site.name,
+      unread: unreadEnquiries > 0,
+    });
+    return () => setAgentSiteMeta({});
+  }, [site.name, unreadEnquiries]);
+
   return (
     <BreadcrumbTailContext.Provider value={breadcrumbApi}>
       <div
@@ -299,7 +332,13 @@ function SiteShellLayout({
                 href={hrefOf(item.id)}
                 prefetch
                 selected={area === item.id}
-                icon={<Icon name={item.icon} size={16} />}
+                icon={
+                  item.id === "settings" ? (
+                    <Settings size={16} />
+                  ) : (
+                    <Icon name={item.icon} size={16} />
+                  )
+                }
                 badge={
                   item.id === "clients" && unreadEnquiries > 0 ? (
                     <span
@@ -419,10 +458,10 @@ function SiteShellLayout({
                 area === "editor"
                   ? "hidden min-h-0 min-w-0 flex-1 overflow-x-hidden bg-canvas p-0 min-[900px]:flex"
                   : area === "preview"
-                    ? "flex min-h-0 flex-col overflow-hidden bg-[#F7F7F8] p-0"
+                    ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
                     : pathname.match(/\/clients\/[^/]+/)
-                      ? "flex min-h-0 flex-col overflow-hidden bg-[#F7F7F8] p-0"
-                      : "bg-[#F7F7F8]",
+                      ? "flex min-h-0 flex-col overflow-hidden bg-white p-0"
+                      : "overflow-y-auto bg-white pb-36",
               )}
               style={
                 {
@@ -441,7 +480,9 @@ function SiteShellLayout({
             active={mobileTab}
             unreadEnquiries={unreadEnquiries}
           />
-        ) : null}
+        ) : (
+          <SiteMobileBloubFallback />
+        )}
       </div>
     </BreadcrumbTailContext.Provider>
   );

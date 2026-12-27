@@ -32,7 +32,8 @@ test("perf 21 cold routes: landing, auth redirects, editor ask", async ({
 
   await signIn(page);
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toBeVisible({
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  await expect(page.getByRole("form", { name: "Ask Bloub" })).toBeVisible({
     timeout: 30_000,
   });
 });

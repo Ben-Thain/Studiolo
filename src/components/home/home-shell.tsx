@@ -39,12 +39,10 @@ export function HomeShell({
 }) {
   const pathname = usePathname();
   const back = workspaceBack(pathname);
-  const onSites =
-    pathname === "/sites" || pathname.startsWith("/sites?");
   const onDeleted = pathname === "/sites/deleted";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F7F7F8]">
+    <div className="flex min-h-dvh flex-col bg-white">
       <WorkspaceTopBar initials={initials} name={name} back={back} />
 
       {onDeleted ? (
@@ -60,7 +58,7 @@ export function HomeShell({
       ) : null}
 
       <ToastRegion id="home" offset={64} className="flex min-w-0 flex-1">
-        <main className="mx-auto w-full min-w-0 flex-1">{children}</main>
+        <main className="mx-auto w-full min-w-0 flex-1 pb-28">{children}</main>
       </ToastRegion>
     </div>
   );

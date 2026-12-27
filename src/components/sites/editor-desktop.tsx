@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -59,11 +58,8 @@ import {
   shouldHandleCanvasKeyboard,
 } from "@/lib/editor/interactions";
 
-const AskEditorShell = dynamic(
-  () =>
-    import("./ask/ask-editor-shell").then((module) => module.AskEditorShell),
-);
-
+import { fetchEditorDoc } from "@/app/(app)/sites/[siteId]/(areas)/editor/actions";
+import { openBloub } from "@/components/agent/agent-chrome";
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
 import { prepareImage } from "@/lib/images/prepare";
 import { cn } from "@/lib/utils";
@@ -238,8 +234,17 @@ export function EditorDesktop({
         setDoc(next);
       });
     registerEditorFlush(() => handle.flush());
+    const onAgentMutated = () => {
+      void fetchEditorDoc(siteId).then((next) => {
+        if (!active) return;
+        docRef.current = next;
+        setDoc(next);
+      });
+    };
+    window.addEventListener("studiolo-agent-mutated", onAgentMutated);
     return () => {
       active = false;
+      window.removeEventListener("studiolo-agent-mutated", onAgentMutated);
       void handle.flush().catch(() => undefined);
       unsub();
       handle.dispose();
@@ -368,8 +373,7 @@ export function EditorDesktop({
     (elementId: string) => {
       const label = mentionLabelById(docRef.current, elementId);
       if (!label) return;
-      askComposerRef.current?.insertMention(elementId, label);
-      askComposerRef.current?.focus();
+      openBloub();
     },
     [],
   );
@@ -763,7 +767,7 @@ export function EditorDesktop({
       const meta = event.metaKey || event.ctrlKey;
       if (meta && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        askComposerRef.current?.focus();
+        openBloub();
         return;
       }
       if (inField) {
@@ -1318,7 +1322,7 @@ export function EditorDesktop({
           onDelete={() => deleteSelected()}
           onAskElement={(elementId) => {
             selectCanvasElement(elementId);
-            askComposerRef.current?.focus();
+            openBloub();
           }}
           onDropImageFile={handleDropImageFile}
           onInsertAtSection={insertAtSection}
@@ -1369,37 +1373,7 @@ export function EditorDesktop({
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[35] h-32 bg-gradient-to-t from-[#F7F7F5]/95 via-[#F7F7F5]/60 to-transparent"
           />
         ) : null}
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-40 flex justify-center px-6 pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="pointer-events-auto w-full max-w-[520px]">
-            <AskEditorShell
-              getDoc={() => docRef.current}
-              siteId={siteId}
-              pageId={pageId}
-              view={layout}
-              doc={doc}
-              selection={askScopeId}
-              showSelectionChip={Boolean(askScopeElement)}
-              selectionLabel={askScopeElement?.name}
-              onClearSelection={() => {
-                if (selectedId) setChipDismissedFor(selectedId);
-              }}
-              targetRect={handTarget}
-              reducedMotion={reducedMotion}
-              getSaveStatus={getSaveStatus}
-              runCommands={runCommands}
-              beginUndoGroup={beginUndoGroup}
-              endUndoGroup={endUndoGroup}
-              undoLastGroup={undoLastGroup}
-              canUndoLastGroup={undoEnabled}
-              composerRef={askComposerRef}
-              shiftMentionHintActive={shiftHeld}
-              onCompareCanvas={setAskCompareCanvas}
-              onAskActivityChange={setAskActivity}
-              onComposerMentionHover={setComposerMentionHoverId}
-              pinAskDockExpanded={askDockPinExpanded}
-            />
-          </div>
-        </div>
+        <div className="h-20" aria-hidden />
       {selected ? (
         <EditorInspector
           doc={doc}

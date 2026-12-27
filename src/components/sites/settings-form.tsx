@@ -306,7 +306,7 @@ export function SettingsForm(props: SettingsFormProps) {
     : null;
 
   return (
-    <PageColumn className="max-w-[660px]">
+    <PageColumn className="max-w-[640px] pb-40">
       <form
         className="min-w-0 w-full max-w-full"
         data-gate-version={gateVersion}

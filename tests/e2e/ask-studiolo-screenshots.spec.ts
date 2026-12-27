@@ -15,13 +15,15 @@ test("17b limit dialog and mobile Ask tab screenshots", async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toBeVisible({
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  await expect(page.getByRole("form", { name: "Ask Bloub" })).toBeVisible({
     timeout: 30_000,
   });
 
   await page.request.post("/api/e2e/ask-usage", { data: { used: 20 } });
   await page.reload();
-  const form = page.getByRole("form", { name: "Ask Studiolo" });
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  const form = page.getByRole("form", { name: "Ask Bloub" });
   await form.locator("textarea").fill("make warmer");
   await form.getByRole("button", { name: "Send" }).click();
   await expect(
@@ -31,6 +33,6 @@ test("17b limit dialog and mobile Ask tab screenshots", async ({ page }) => {
 
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(`/sites/${RIVERTON_SITE}`);
-  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Ask Bloub" })).toHaveCount(0);
   await page.screenshot({ path: `${ART}/17b-ask-tab-mobile.png`, fullPage: false });
 });

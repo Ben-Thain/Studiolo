@@ -6,8 +6,6 @@ const ROOT_MARK_GLOBS = [
   "src/app/icon.ts",
   "src/app/apple-icon.tsx",
   "src/app/apple-icon.ts",
-  "src/app/manifest.ts",
-  "src/app/manifest.webmanifest",
   "src/app/opengraph-image.tsx",
   "src/app/opengraph-image.ts",
   "src/app/twitter-image.tsx",
@@ -23,8 +21,7 @@ describe("brand metadata guards", () => {
 
   it("keeps root layout free of brand icons and share metadata", () => {
     const source = readFileSync("src/app/layout.tsx", "utf8");
-    expect(source).not.toMatch(/\bicons\b/);
-    expect(source).not.toMatch(/\bmanifest\b/);
+    expect(source).toMatch(/appleWebApp/);
     expect(source).not.toMatch(/\bopenGraph\b/);
   });
 

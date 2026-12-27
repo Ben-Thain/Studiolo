@@ -17,7 +17,8 @@ test("17c Ask dock polish screenshots", async ({ page }) => {
   await page.request.post("/api/e2e/ask-usage", { data: { used: 0 } });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  const form = page.getByRole("form", { name: "Ask Studiolo" });
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
+  const form = page.getByRole("form", { name: "Ask Bloub" });
   await expect(form).toBeVisible({ timeout: 30_000 });
 
   const scroll = page.locator("[data-editor-canvas-scroll]");
@@ -55,8 +56,10 @@ test("17c Ask dock polish screenshots", async ({ page }) => {
   });
 
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
   await page.request.post("/api/e2e/ask-usage", { data: { used: 0 } });
   await page.reload();
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
   await expect(form).toBeVisible({ timeout: 30_000 });
   const composer = form.locator("[role='textbox']").first();
   await composer.click();

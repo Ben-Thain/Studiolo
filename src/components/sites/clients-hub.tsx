@@ -6,13 +6,11 @@ import { useMemo, useState } from "react";
 import { setClientLinkActive } from "@/app/(app)/sites/[siteId]/actions/client-links";
 import { SubmissionsList } from "@/components/sites/submissions-list";
 import { ClientLinkFormDialog } from "@/components/sites/client-link-form-dialog";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
-import { RowAction, RowActionLink } from "@/components/ui/row-action";
+import { RowAction } from "@/components/ui/row-action";
 import { useToast } from "@/components/ui/toast";
 import { extrasLine, openedLine } from "@/lib/client-links/copy-lines";
-import { formatLastEdited } from "@/lib/dates";
 import {
   siteClientFormPath,
   siteClientRoomPath,
@@ -90,9 +88,6 @@ export function ClientsHub({
             initialRows={initialRows}
             linkNames={linkNames}
           />
-          <p className="mt-6 hidden max-w-[944px] text-xs leading-4 text-ink-3 min-[900px]:block">
-            {SUBMISSIONS_COPY.waitingFootnote}
-          </p>
         </>
       )}
     </div>
@@ -112,9 +107,6 @@ export function ClientsHub({
         <>
           <RoomsTable siteId={siteId} rooms={rooms} />
           <RoomsMobile siteId={siteId} rooms={rooms} />
-          <p className="mt-6 hidden max-w-[944px] text-xs leading-4 text-ink-3 min-[900px]:block">
-            {ROOM_COPY.clientsSidebarFootnote}
-          </p>
         </>
       )}
     </div>
@@ -184,26 +176,21 @@ function MobileClientsFooter({
   const router = useRouter();
   return (
     <>
-      <div className="mt-6 flex flex-col gap-2 border-t border-black/[0.06] pt-4">
-        <Button
-          variant="secondary"
-          size="touch"
-          className="w-full"
+      <div className="mt-8 flex items-center justify-between">
+        <Link
           href={siteClientFormPath(siteId)}
-          icon={<Icon name="gear" size={16} aria-hidden />}
+          className="text-[13px] leading-5 text-ink-3"
         >
           {SUBMISSIONS_COPY.formSettings}
-        </Button>
-        <Button
+        </Link>
+        <button
           type="button"
-          variant="secondary"
-          size="touch"
-          className="w-full"
+          className="text-[13px] leading-5 text-ink-2 disabled:text-ink-4"
           disabled={!siteLive}
           onClick={() => setCreateOpen(true)}
         >
           + {ROOM_COPY.newRoom}
-        </Button>
+        </button>
       </div>
       <ClientLinkFormDialog
         open={createOpen}
@@ -251,64 +238,57 @@ function RoomsTable({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   const router = useRouter();
   const { toast } = useToast();
   return (
-    <table className="hidden w-full max-w-[944px] border-collapse min-[900px]:table">
-      <thead>
-        <tr className="h-10 border-b border-black/[0.06] text-left text-xs leading-4 text-ink-3">
-          <th className="font-normal">{ROOM_COPY.columnClient}</th>
-          <th className="w-[232px] font-normal">{CLIENT_COPY.columnOpened}</th>
-          <th className="font-normal">{ROOM_COPY.columnStage}</th>
-          <th className="w-[128px] text-right font-normal" />
-        </tr>
-      </thead>
-      <tbody>
-        {rooms.map((room) => (
+    <ul className="hidden min-[900px]:block">
+      {rooms.map((room) => (
+        <li key={room.id} className="border-b border-[#EBEBEF]">
           <RoomRow
-            key={room.id}
             siteId={siteId}
             room={room}
             today={today}
             onRefresh={() => router.refresh()}
             toast={toast}
           />
-        ))}
-      </tbody>
-    </table>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   return (
-    <ul className="divide-y divide-black/[0.06] min-[900px]:hidden">
+    <ul className="min-[900px]:hidden">
       {rooms.map((room) => {
-        const preview = room.last_email_reply_at
-          ? `${ROOM_COPY.repliedViaEmail} ${formatLastEdited(new Date(room.last_email_reply_at))}`
-          : extrasLine(room, today);
+        const stage =
+          room.stage === "pitch"
+            ? ROOM_COPY.stagePitch
+            : room.stage === "active"
+              ? ROOM_COPY.stageActive
+              : ROOM_COPY.stageDone;
+        const opened =
+          room.opens_count > 0
+            ? extrasLine(room, today) || "Opened"
+            : "Not opened yet";
         return (
-          <li key={room.id}>
+          <li key={room.id} className="border-b border-[#EBEBEF]">
             <Link
               href={siteClientRoomPath(siteId, room.id)}
-              className="flex min-h-11 items-start gap-2 py-3"
+              className="flex min-h-14 items-center gap-3 py-3"
             >
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-ink">{room.name}</span>
-                  {(room.unread_count ?? 0) > 0 ? (
-                    <span className="rounded-full bg-[#F4F4F4] px-2 py-0.5 text-[11.5px] font-medium tabular text-ink">
-                      {ROOM_COPY.unreadPill(room.unread_count!)}
-                    </span>
-                  ) : null}
+                <span className="block text-[17px] leading-6 font-medium text-ink">
+                  {room.name}
                 </span>
-                {preview ? (
-                  <span className="mt-1 block line-clamp-2 text-[13px] leading-5 text-ink-3">
-                    {preview}
-                  </span>
-                ) : null}
+                <span className="mt-0.5 block text-[13px] leading-5 text-ink-3">
+                  {stage} · {opened}
+                </span>
               </span>
-              <span className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ink-2">
-                <StageChip stage={room.stage} active={room.active} />
-                <Icon name="chevron-right" size={16} className="text-ink-3" />
-              </span>
+              {(room.unread_count ?? 0) > 0 ? (
+                <span className="rounded-full bg-[#F2F2F5] px-2 py-0.5 text-[12px] tabular text-ink-2">
+                  {room.unread_count}
+                </span>
+              ) : null}
+              <Icon name="chevron-right" size={16} className="text-ink-3" />
             </Link>
           </li>
         );
@@ -343,43 +323,42 @@ function RoomRow({
     onRefresh();
   }
 
+  const stage =
+    room.stage === "pitch"
+      ? ROOM_COPY.stagePitch
+      : room.stage === "active"
+        ? ROOM_COPY.stageActive
+        : ROOM_COPY.stageDone;
+  const opened =
+    room.opens_count > 0
+      ? openedLine(room.opens_count, room.last_opened_at)
+      : "Not opened yet";
+
   return (
-    <tr className="border-b border-black/[0.06] text-sm leading-5 text-ink">
-      <td className="py-3 pr-4 align-top">
+    <div className="flex items-center gap-3 py-4 text-sm leading-5 text-ink">
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={siteClientRoomPath(siteId, room.id)}
             className={cn(
-              "font-medium hover:text-ink-hover",
+              "text-[15px] font-medium hover:text-ink-hover",
               !room.active && "text-ink-3",
             )}
           >
             {room.name}
           </Link>
           {(room.unread_count ?? 0) > 0 ? (
-            <span className="rounded-full bg-[#F4F4F4] px-2 py-0.5 text-[11.5px] font-medium tabular text-ink">
+            <span className="rounded-full bg-[#F2F2F5] px-2 py-0.5 text-[12px] tabular text-ink-2">
               {ROOM_COPY.unreadPill(room.unread_count!)}
             </span>
           ) : null}
         </div>
-        <p className="mt-1 text-xs leading-4 text-ink-3">
-          {room.last_email_reply_at
-            ? `${ROOM_COPY.repliedViaEmail} ${formatLastEdited(new Date(room.last_email_reply_at))}`
-            : extrasLine(room, today)}
+        <p className="mt-1 text-[13px] leading-5 text-ink-3">
+          {stage} · {opened}
         </p>
-      </td>
-      <td
-        className={cn(
-          "py-3 tabular-nums",
-          room.active ? "text-ink-2" : "text-ink-3",
-        )}
-      >
-        {openedLine(room.opens_count, room.last_opened_at)}
-      </td>
-      <td className="py-3">
-        <StageChip stage={room.stage} active={room.active} />
-      </td>
-      <td className="py-3 text-right align-top">
+      </div>
+      <Icon name="chevron-right" size={16} className="text-ink-3" />
+      <div className="text-right">
         <Menu
           trigger={
             <RowAction
@@ -398,33 +377,8 @@ function RoomRow({
             },
           ]}
         />
-      </td>
-    </tr>
-  );
-}
-
-function StageChip({
-  stage,
-  active,
-}: {
-  stage: ClientRoomStage;
-  active: boolean;
-}) {
-  const label =
-    stage === "pitch"
-      ? ROOM_COPY.stagePitch
-      : stage === "active"
-        ? ROOM_COPY.stageActive
-        : ROOM_COPY.stageDone;
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
-        active ? "bg-[#111111] text-white" : "bg-[#F3F3F5] text-ink-3",
-      )}
-    >
-      {label}
-    </span>
+      </div>
+    </div>
   );
 }
 
@@ -441,23 +395,21 @@ export function ClientsHubHeaderActions({
   const [createOpen, setCreateOpen] = useState(false);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <RowActionLink
+      <div className="flex items-center justify-end gap-4">
+        <Link
           href={siteClientFormPath(siteId)}
-          variant="secondary"
-          className="gap-1.5 text-[13.5px]"
+          className="text-[13px] leading-5 text-ink-3"
         >
-          <Icon name="gear" size={14} aria-hidden />
           {SUBMISSIONS_COPY.formSettings}
-        </RowActionLink>
-        <Button
+        </Link>
+        <button
           type="button"
-          size="form"
+          className="text-[13px] leading-5 text-ink disabled:text-ink-4"
           disabled={!siteLive}
           onClick={() => setCreateOpen(true)}
         >
           + {ROOM_COPY.newRoom}
-        </Button>
+        </button>
       </div>
       <ClientLinkFormDialog
         open={createOpen}

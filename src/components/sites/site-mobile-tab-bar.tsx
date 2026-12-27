@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { Settings } from "lucide-react";
+import { BloubAvatar } from "@/components/agent/bloub-avatar";
+import { useAgent } from "@/components/agent/agent-provider";
 import { Icon, type IconName } from "@/components/ui/icons";
+import { BLOUB_COPY } from "@/lib/agent/copy";
 import { cn } from "@/lib/utils";
 import { SITES_COPY } from "@/lib/sites/copy";
 
@@ -28,13 +33,12 @@ export function SiteMobileTabBar({
   className?: string;
 }) {
   const pathname = usePathname();
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (pendingHref && pathname === pendingHref) {
-      setPendingHref(null);
-    }
-  }, [pathname, pendingHref]);
+  const reduce = useReducedMotion();
+  const { setOpen, prefs, bloubState } = useAgent();
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(
+    null,
+  );
+  const navigating = pending !== null && pathname === pending.from;
 
   const hrefOf = (id: SiteMobileTabId) => {
     if (id === "preview") return `/sites/${siteId}`;
@@ -50,36 +54,52 @@ export function SiteMobileTabBar({
         className,
       )}
     >
-      <div className="pointer-events-auto flex w-full max-w-md items-stretch rounded-full border border-black/[0.06] bg-white/90 p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-16px_rgba(0,0,0,0.08)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/85">
+      <div className="pointer-events-auto flex w-full max-w-md items-end gap-2">
+      <div className="bloub-frost flex min-w-0 flex-1 items-stretch rounded-full p-1">
         {TABS.map((tab) => {
           const href = hrefOf(tab.id);
-          const isCurrent =
-            active === tab.id ||
-            (pendingHref !== null && pendingHref === href);
+          const isCurrent = navigating
+            ? pending.href === href
+            : active === tab.id;
 
           return (
             <Link
               key={tab.id}
               href={href}
               prefetch
-              onClick={() => setPendingHref(href)}
+              onClick={() => setPending({ href, from: pathname })}
               aria-current={active === tab.id ? "page" : undefined}
               className={cn(
                 "pressable relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 pt-0.5 text-[11px] leading-[14px] transition-colors duration-150",
-                isCurrent
-                  ? "bg-black/[0.06] text-[#0A0A0A]"
-                  : "text-[#6E6E73] hover:bg-black/[0.04]",
+                isCurrent ? "text-[#111111]" : "text-[#6E6E73]",
               )}
             >
-              <span className="relative inline-flex">
-                <Icon
-                  name={tab.icon}
-                  size={22}
-                  className={cn(
-                    "shrink-0",
-                    isCurrent ? "text-[#0A0A0A]" : "text-[#6E6E73]",
-                  )}
+              {isCurrent ? (
+                <motion.span
+                  layoutId={reduce ? undefined : "site-tab-indicator"}
+                  className="absolute inset-0 rounded-full bg-[#F2F2F5]"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
                 />
+              ) : null}
+              <span className="relative z-[1] inline-flex">
+                {tab.id === "settings" ? (
+                  <Settings
+                    size={22}
+                    className={cn(
+                      "shrink-0",
+                      isCurrent ? "text-[#111111]" : "text-[#6E6E73]",
+                    )}
+                  />
+                ) : (
+                  <Icon
+                    name={tab.icon}
+                    size={22}
+                    className={cn(
+                      "shrink-0",
+                      isCurrent ? "text-[#111111]" : "text-[#6E6E73]",
+                    )}
+                  />
+                )}
                 {tab.id === "clients" && unreadEnquiries > 0 ? (
                   <span
                     className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-[#111111]"
@@ -87,10 +107,24 @@ export function SiteMobileTabBar({
                   />
                 ) : null}
               </span>
-              <span className="max-w-full truncate">{tab.label}</span>
+              <span className="relative z-[1] max-w-full truncate">{tab.label}</span>
             </Link>
           );
         })}
+      </div>
+      <button
+        type="button"
+        aria-label={BLOUB_COPY.landmark}
+        onClick={() => setOpen(true)}
+        className="bloub-frost inline-flex size-12 shrink-0 items-center justify-center rounded-full"
+      >
+        <BloubAvatar
+          size={28}
+          color={prefs.color}
+          shape={prefs.shape}
+          state={bloubState}
+        />
+      </button>
       </div>
     </nav>
   );

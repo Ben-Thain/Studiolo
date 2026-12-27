@@ -119,7 +119,7 @@ export function SiteMobilePreview({
           </div>
         </div>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F7F7F8] px-3 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-white px-3 py-4">
         <div className="mx-auto w-full max-w-[393px] overflow-hidden rounded-[12px] border border-black/[0.08] bg-[#FFFFFF]">
           <CanvasPreview
             key={activePageId}

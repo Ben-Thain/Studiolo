@@ -24,12 +24,8 @@ export default async function StatsPage({
 
   if (site.status !== "live") {
     return (
-      <PageColumn surface>
-        <PageHead
-          size="responsive"
-          title={AREA_COPY.statsTitle}
-          lead={AREA_COPY.statsLead}
-        />
+      <PageColumn className="max-w-[640px] pb-32" surface>
+        <PageHead size="responsive" title={AREA_COPY.statsTitle} />
         <p className="text-sm leading-5 text-ink-3">
           {AREA_COPY.statsNeverPublished}
         </p>
@@ -38,17 +34,8 @@ export default async function StatsPage({
   }
 
   return (
-    <PageColumn className="max-w-[740px]" surface>
-      <PageHead
-        size="responsive"
-        title={AREA_COPY.statsTitle}
-        lead={
-          <>
-            {AREA_COPY.statsLead}{" "}
-            <span className="text-ink-3">Today, in grey, is still counting.</span>
-          </>
-        }
-      />
+    <PageColumn className="max-w-[640px] pb-32" surface>
+      <PageHead size="responsive" title={AREA_COPY.statsTitle} />
       <Suspense fallback={<StatsPanelSkeleton />}>
         <StatsPanelData siteId={siteId} />
       </Suspense>

@@ -17,8 +17,9 @@ test("niche 22: Ask dismiss, second turn, manual undo preserved", async ({
   await signIn(page);
   await page.request.post("/api/e2e/ask-usage", { data: { used: 0 } });
   await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
+  await page.getByRole("button", { name: "Ask Bloub" }).click();
 
-  const form = page.getByRole("form", { name: "Ask Studiolo" });
+  const form = page.getByRole("form", { name: "Ask Bloub" });
   await expect(form).toBeVisible({ timeout: 30_000 });
 
   const composer = form.locator("[role='textbox']").first();
