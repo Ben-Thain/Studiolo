@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { ToastRegion } from "@/components/ui/toast";
+import { MobileInteractiveSwipeBack } from "@/components/ui/mobile-interactive-swipe-back";
 import {
   WorkspaceTopBar,
 } from "@/components/ui/workspace-top-bar";
+import { homeMobileSwipeBackHref } from "@/lib/navigation/mobile-back";
 import { SITES_COPY } from "@/lib/sites/copy";
 
 function workspaceBack(pathname: string): { label: string } | undefined {
@@ -39,6 +41,7 @@ export function HomeShell({
 }) {
   const pathname = usePathname();
   const back = workspaceBack(pathname);
+  const swipeBackHref = homeMobileSwipeBackHref(pathname);
   const onDeleted = pathname === "/sites/deleted";
 
   return (
@@ -58,9 +61,14 @@ export function HomeShell({
       ) : null}
 
       <ToastRegion id="home" offset={64} className="flex min-w-0 flex-1">
-        <main className="mx-auto w-full min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
-          {children}
-        </main>
+        <MobileInteractiveSwipeBack
+          backHref={swipeBackHref}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+        >
+          <main className="mx-auto w-full min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
+            {children}
+          </main>
+        </MobileInteractiveSwipeBack>
       </ToastRegion>
     </div>
   );

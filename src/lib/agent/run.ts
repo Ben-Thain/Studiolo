@@ -83,10 +83,11 @@ export async function runAgentTurn(args: {
       .trim();
 
     if (calls.length === 0) {
-      if (texts) {
-        assistantText = texts;
-        args.emit(sse({ t: "text", text: texts }));
-      }
+      const reply =
+        texts ||
+        "Hey — I’m here. Ask me to list sites, edit copy, check clients, or publish.";
+      assistantText = reply;
+      args.emit(sse({ t: "text", text: reply }));
       break;
     }
 

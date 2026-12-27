@@ -17,6 +17,8 @@ import {
   useMainScrollRef,
 } from "@/components/ui/mobile-scroll-root";
 import { MobileRouteTransition } from "@/components/ui/mobile-route-transition";
+import { MobileInteractiveSwipeBack } from "@/components/ui/mobile-interactive-swipe-back";
+import { siteMobileSwipeBackHref } from "@/lib/navigation/mobile-back";
 import { Button } from "@/components/ui/button";
 import {
   TopBreadcrumb,
@@ -60,9 +62,8 @@ import {
 } from "./editor-shell-slots";
 import { useEditorHref } from "./editor-href";
 import { setAgentSiteMeta } from "@/lib/agent/site-meta";
-import { BloubAvatar } from "@/components/agent/bloub-avatar";
+import { BloubPressTrigger } from "@/components/agent/bloub-press-trigger";
 import { useAgent } from "@/components/agent/agent-provider";
-import { BLOUB_COPY } from "@/lib/agent/copy";
 
 export type ShellSite = PublishSiteProps;
 
@@ -202,22 +203,14 @@ function breadcrumbSegments(
 }
 
 function SiteMobileBloubFallback() {
-  const { open, setOpen, prefs, bloubState } = useAgent();
+  const { open, setOpen } = useAgent();
   if (open) return null;
   return (
-    <button
-      type="button"
-      aria-label={BLOUB_COPY.landmark}
-      onClick={() => setOpen(true)}
-      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 inline-flex size-12 items-center justify-center rounded-full min-[900px]:hidden"
-    >
-      <BloubAvatar
-        size={28}
-        color={prefs.color}
-        shape={prefs.shape}
-        state={bloubState}
-      />
-    </button>
+    <BloubPressTrigger
+      size={28}
+      onTap={() => setOpen(true)}
+      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 size-12 rounded-full min-[900px]:hidden"
+    />
   );
 }
 
@@ -288,6 +281,7 @@ function SiteShellLayout({
   const publishTone = area === "editor" ? "primary" : "outlined";
   const customDomainMobile =
     pathname === `/sites/${site.id}/settings/domain`;
+  const swipeBackHref = siteMobileSwipeBackHref(pathname, site.id);
 
   useEffect(() => {
     setAgentSiteMeta({
@@ -363,7 +357,10 @@ function SiteShellLayout({
           </SidebarShell>
         </aside>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <MobileInteractiveSwipeBack
+          backHref={swipeBackHref}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+        >
           <div
             className={cn(
               "sticky top-0 z-20 hidden min-[900px]:block",
@@ -481,7 +478,7 @@ function SiteShellLayout({
               </main>
             </MobileScrollRootProvider>
           </ToastRegion>
-        </div>
+        </MobileInteractiveSwipeBack>
 
         {tabBarVisible ? (
           <SiteMobileTabBar

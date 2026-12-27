@@ -7,15 +7,19 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { IOS_SHEET_SPRING, iosTapHaptic } from "@/lib/motion/ios";
+import { mobileHaptic } from "@/lib/motion/haptics";
 import { Palette, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useClientMounted } from "@/hooks/use-client-mounted";
 import { AskLimitDialog } from "@/components/sites/ask/ask-limit-dialog";
 import { BLOUB_COLORS, BLOUB_COPY, BLOUB_SHAPES } from "@/lib/agent/copy";
 import { usePhoneViewport } from "@/hooks/use-phone-viewport";
 import { cn } from "@/lib/utils";
 import { useAgent } from "./agent-provider";
+import { BloubCustomiserSheet } from "./bloub-customiser-sheet";
+import { BloubPressTrigger } from "./bloub-press-trigger";
 import { BloubAvatar } from "./bloub-avatar";
 
 function Composer({
@@ -49,7 +53,7 @@ function Composer({
         placeholder={
           compact ? BLOUB_COPY.placeholderShort : BLOUB_COPY.placeholder
         }
-        className="max-h-24 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-3 text-[15px] leading-5 text-ink outline-none placeholder:text-ink-3"
+        className="max-h-24 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-3 text-[16px] leading-5 text-ink outline-none placeholder:text-ink-3 min-[900px]:text-[15px]"
       />
       <button
         type="submit"
@@ -95,7 +99,10 @@ function Stream() {
                   initial={reduce ? false : { opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   disabled={message.undoState === "undone"}
-                  onClick={() => void undo(message.id)}
+                  onClick={() => {
+                    mobileHaptic(10);
+                    void undo(message.id);
+                  }}
                   className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#F2F2F5] px-3 text-[13px] text-ink-2"
                 >
                   ↩ {message.undoState === "undone" ? BLOUB_COPY.undone : BLOUB_COPY.undo}
@@ -124,7 +131,10 @@ function Stream() {
                     <div className="mt-4 flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => void confirm(message.id)}
+                        onClick={() => {
+                          mobileHaptic(10);
+                          void confirm(message.id);
+                        }}
                         className="pressable inline-flex min-h-11 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-white"
                       >
                         {message.confirm.primaryLabel}
@@ -169,10 +179,10 @@ function Stream() {
   );
 }
 
-function Customiser({ alwaysDots = false }: { alwaysDots?: boolean }) {
-  const { prefs, setPrefs, customiserOpen } = useAgent();
+function Customiser() {
+  const { prefs, setPrefs, customiserOpen, setCustomiserOpen } = useAgent();
   const reduce = useReducedMotion();
-  const show = customiserOpen || alwaysDots;
+  const show = customiserOpen;
   return (
     <AnimatePresence>
       {show ? (
@@ -202,7 +212,10 @@ function Customiser({ alwaysDots = false }: { alwaysDots?: boolean }) {
                 key={color}
                 type="button"
                 aria-label={`Colour ${color}`}
-                onClick={() => setPrefs({ ...prefs, color })}
+                onClick={() => {
+                  mobileHaptic(8);
+                  setPrefs({ ...prefs, color });
+                }}
                 className={cn(
                   "pressable size-5 rounded-full border",
                   prefs.color.toUpperCase() === color
@@ -213,25 +226,33 @@ function Customiser({ alwaysDots = false }: { alwaysDots?: boolean }) {
               />
             ))}
           </div>
-          {customiserOpen ? (
-            <div className="flex flex-wrap justify-center gap-2">
-              {BLOUB_SHAPES.map((shape) => (
-                <button
-                  key={shape}
-                  type="button"
-                  onClick={() => setPrefs({ ...prefs, shape })}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[12px]",
-                    prefs.shape === shape
-                      ? "bg-[#F2F2F5] text-ink"
-                      : "text-ink-3",
-                  )}
-                >
-                  {shape}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap justify-center gap-2">
+            {BLOUB_SHAPES.map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                onClick={() => {
+                  mobileHaptic(8);
+                  setPrefs({ ...prefs, shape });
+                }}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[12px]",
+                  prefs.shape === shape
+                    ? "bg-[#F2F2F5] text-ink"
+                    : "text-ink-3",
+                )}
+              >
+                {shape}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCustomiserOpen(false)}
+            className="pressable text-[13px] text-ink-3"
+          >
+            Done
+          </button>
         </motion.div>
       ) : null}
     </AnimatePresence>
@@ -241,19 +262,16 @@ function Customiser({ alwaysDots = false }: { alwaysDots?: boolean }) {
 function BloubMobileSheet({
   reduce,
   subtitle,
-  customiserOpen,
   setCustomiserOpen,
   onClose,
 }: {
   reduce: boolean;
   subtitle: string;
-  customiserOpen: boolean;
   setCustomiserOpen: (open: boolean) => void;
   onClose: () => void;
 }) {
   const dragControls = useDragControls();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useClientMounted();
   if (!mounted) return null;
 
   const sheet = (
@@ -288,9 +306,11 @@ function BloubMobileSheet({
         animate={{ y: 0 }}
         exit={reduce ? undefined : { y: "100%" }}
         transition={IOS_SHEET_SPRING}
+        data-no-swipe-back=""
         className="relative flex h-[94dvh] max-h-[94dvh] w-full shrink-0 flex-col overflow-hidden rounded-t-[24px] bg-white shadow-dialog"
       >
         <div
+          data-no-swipe-back=""
           className="shrink-0 cursor-grab touch-none px-4 pt-3 pb-1 active:cursor-grabbing"
           style={{ touchAction: "none" }}
           onPointerDown={(event) => dragControls.start(event)}
@@ -306,8 +326,9 @@ function BloubMobileSheet({
           >
             <X size={20} />
           </button>
-          <div className="min-w-0 flex-1 text-center">
-            <p className="pointer-events-none text-[16px] font-medium text-ink">
+          <div className="pointer-events-auto flex min-w-0 flex-1 flex-col items-center justify-center">
+            <BloubPressTrigger size={32} />
+            <p className="pointer-events-none mt-0.5 text-[16px] font-medium text-ink">
               {BLOUB_COPY.name}
             </p>
             <p className="pointer-events-none text-[12px] text-ink-3">{subtitle}</p>
@@ -315,14 +336,16 @@ function BloubMobileSheet({
           <button
             type="button"
             aria-label={BLOUB_COPY.palette}
-            onClick={() => setCustomiserOpen(!customiserOpen)}
+            onClick={() => {
+              mobileHaptic(8);
+              setCustomiserOpen(true);
+            }}
             className="pressable pointer-events-auto inline-flex size-11 items-center justify-center"
           >
             <Palette size={18} />
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-3">
-          <Customiser alwaysDots />
           <Stream />
         </div>
         <div className="shrink-0 px-4 pt-1 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
@@ -388,12 +411,12 @@ export function AgentChrome() {
 
   useEffect(() => {
     const html = document.documentElement;
-    if (open && phone) html.dataset.bloubSheet = "1";
+    if ((open || customiserOpen) && phone) html.dataset.bloubSheet = "1";
     else delete html.dataset.bloubSheet;
     return () => {
       delete html.dataset.bloubSheet;
     };
-  }, [open, phone]);
+  }, [open, phone, customiserOpen]);
 
   if (hide) return null;
 
@@ -423,22 +446,14 @@ export function AgentChrome() {
 
       {!open && phone && !inSite ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex items-end gap-2 px-6">
-          <button
-            type="button"
-            aria-label={BLOUB_COPY.landmark}
-            onClick={() => {
+          <BloubPressTrigger
+            size={28}
+            className="bloub-frost pointer-events-auto size-12 rounded-full"
+            onTap={() => {
               iosTapHaptic();
               setOpen(true);
             }}
-            className="pressable bloub-frost pointer-events-auto inline-flex size-12 items-center justify-center rounded-full touch-manipulation"
-          >
-            <BloubAvatar
-              size={28}
-              color={prefs.color}
-              shape={prefs.shape}
-              state={bloubState}
-            />
-          </button>
+          />
           <button
             type="button"
             onClick={() => {
@@ -506,12 +521,13 @@ export function AgentChrome() {
           <BloubMobileSheet
             reduce={reduce ?? false}
             subtitle={subtitle}
-            customiserOpen={customiserOpen}
             setCustomiserOpen={setCustomiserOpen}
             onClose={() => setOpen(false)}
           />
         ) : null}
       </AnimatePresence>
+
+      <BloubCustomiserSheet />
 
       <AskLimitDialog
         open={limitOpen}
