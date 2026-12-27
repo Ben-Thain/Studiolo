@@ -35,11 +35,10 @@ test("14b mobile site areas and desktop regression", async ({ browser, page }) =
 
   await page.goto(`/sites/${RIVERTON}/pages`);
   await expect(page.getByRole("heading", { name: "Pages", exact: true })).toBeVisible();
+  await expect(page.getByText("Add or edit pages on desktop.")).toBeVisible();
   await assertNoHorizontalOverflow(page);
-  await page.getByRole("button", { name: /Menu for/i }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Rename" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /Home/i }).first().click();
+  await expect(page).toHaveURL(`/sites/${RIVERTON}`);
   await page.screenshot({ path: `${OUT}/393-mobile-pages.png` });
 
   await page.goto(`/sites/${RIVERTON}/clients`);

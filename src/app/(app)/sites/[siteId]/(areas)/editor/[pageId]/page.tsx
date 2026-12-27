@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EditorDesktop } from "@/components/sites/editor-desktop";
+import { PhoneEditorRedirect } from "@/components/sites/phone-editor-redirect";
 import { RememberLastPage } from "@/components/sites/editor-href";
 import { loadEditorDoc } from "@/lib/editor/load";
 import { getSite, requireSitePage } from "@/lib/sites/data";
@@ -22,6 +23,7 @@ export default async function EditorPage({
   ]);
   return (
     <>
+      <PhoneEditorRedirect siteId={siteId} />
       <RememberLastPage siteId={siteId} pageId={page.id} />
       <h1 className="sr-only">
         {site.name}: {page.title}

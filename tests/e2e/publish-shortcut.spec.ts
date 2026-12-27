@@ -32,11 +32,10 @@ test("Ctrl+Enter opens one publish panel, and only in the editor", async ({
   await expect(dialogs).toHaveCount(0);
 
   await page.setViewportSize({ width: 393, height: 852 });
+  await page.reload();
+  await expect(page).not.toHaveURL(/\/editor\//);
   await page.keyboard.press("Control+Enter");
-  await expect(page.getByRole("dialog")).toHaveCount(1);
-  await expect(page.locator("[data-sheet-handle]")).toBeVisible();
-
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto(page.url().replace(/\/editor\/[^?]+/, "/settings"));
   await page.keyboard.press("Control+Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);

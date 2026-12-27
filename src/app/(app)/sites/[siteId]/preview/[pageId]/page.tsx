@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { unstable_noStore as noStore } from "next/cache";
 import { DraftPreview } from "@/components/sites/draft-preview";
 import { getPageCanvas, getSite, getSitePages } from "@/lib/sites/data";
+import { loadPreviewAssetUrls } from "@/lib/sites/preview-asset-urls";
 
 export const metadata: Metadata = {
   title: "Preview · Studiolo",
@@ -26,7 +27,7 @@ export default async function DraftPreviewPage({
     .filter((page) => page.inNav)
     .map((page) => page.title);
 
-  const assetUrls = await loadAssetUrls(siteId, sections);
+  const assetUrls = await loadPreviewAssetUrls(siteId, sections);
 
   return (
     <DraftPreview
@@ -52,41 +53,4 @@ export default async function DraftPreviewPage({
       assetUrls={Object.fromEntries(assetUrls)}
     />
   );
-}
-
-async function loadAssetUrls(
-  siteId: string,
-  sections: Awaited<ReturnType<typeof getPageCanvas>>,
-) {
-  const { createClient } = await import("@/lib/supabase/server");
-  const supabase = await createClient();
-  const ids = new Set<string>();
-  for (const section of sections) {
-    for (const element of section.elements) {
-      if (element.type !== "image") continue;
-      const id = element.content.assetId;
-      if (typeof id === "string") ids.add(id);
-    }
-  }
-  const map = new Map<string, string>();
-  if (!ids.size) return map;
-  const { data } = await supabase
-    .from("assets")
-    .select("id, path")
-    .eq("site_id", siteId)
-    .in("id", [...ids]);
-  const { createAdminClient } = await import("@/lib/supabase/admin");
-  let admin;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return map;
-  }
-  for (const row of data ?? []) {
-    const signed = await admin.storage
-      .from("site-assets")
-      .createSignedUrl(row.path, 3600);
-    if (signed.data?.signedUrl) map.set(row.id, signed.data.signedUrl);
-  }
-  return map;
 }

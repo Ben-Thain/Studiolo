@@ -42,9 +42,8 @@ test("18 visual polish screenshots", async ({ page }) => {
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await page.getByRole("button", { name: "Ask" }).click();
-  await expect(form).toBeVisible();
-  await expect(page.getByText("+ click to mention")).not.toBeVisible();
+  await page.goto(`/sites/${RIVERTON_SITE}`);
+  await expect(page.getByText("Edit layout & design on desktop.")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ask Studiolo" })).toHaveCount(0);
   await page.screenshot({ path: `${ART}/18-polish-ask-mobile.png` });
 });

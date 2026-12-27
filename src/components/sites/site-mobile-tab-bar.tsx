@@ -5,12 +5,11 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { SITES_COPY } from "@/lib/sites/copy";
 
-export type SiteTabId = "editor" | "pages" | "clients" | "stats" | "settings";
+export type SiteMobileTabId = "clients" | "preview" | "stats" | "settings";
 
-const TABS: { id: SiteTabId; label: string; icon: IconName }[] = [
-  { id: "editor", label: SITES_COPY.nav.editor, icon: "pencil" },
-  { id: "pages", label: SITES_COPY.nav.pages, icon: "document" },
+const TABS: { id: SiteMobileTabId; label: string; icon: IconName }[] = [
   { id: "clients", label: SITES_COPY.nav.clients, icon: "mail" },
+  { id: "preview", label: SITES_COPY.nav.preview, icon: "eye" },
   { id: "stats", label: SITES_COPY.nav.stats, icon: "chart" },
   { id: "settings", label: SITES_COPY.nav.settings, icon: "gear" },
 ];
@@ -18,18 +17,16 @@ const TABS: { id: SiteTabId; label: string; icon: IconName }[] = [
 export function SiteMobileTabBar({
   siteId,
   active,
-  editorHref,
   unreadEnquiries,
   className,
 }: {
   siteId: string;
-  active: SiteTabId;
-  editorHref: string;
+  active: SiteMobileTabId;
   unreadEnquiries: number;
   className?: string;
 }) {
-  const hrefOf = (id: SiteTabId) => {
-    if (id === "editor") return editorHref;
+  const hrefOf = (id: SiteMobileTabId) => {
+    if (id === "preview") return `/sites/${siteId}`;
     if (id === "clients") return `/sites/${siteId}/clients`;
     return `/sites/${siteId}/${id}`;
   };

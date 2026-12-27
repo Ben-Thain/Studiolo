@@ -71,9 +71,7 @@ test("17c Ask dock polish screenshots", async ({ page }) => {
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto(`/sites/${RIVERTON_SITE}/editor/${RIVERTON_HOME}`);
-  await page.getByRole("button", { name: "Ask" }).click();
-  await expect(form).toBeVisible();
-  await expect(form.getByRole("button", { name: "Send" })).toBeInViewport();
+  await page.goto(`/sites/${RIVERTON_SITE}`);
+  await expect(page.getByRole("navigation", { name: "Site" })).toBeVisible();
   await page.screenshot({ path: `${ART}/17c-ask-tab-mobile.png` });
 });

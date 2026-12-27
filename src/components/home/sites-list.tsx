@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/ui/icons";
 import { StatusDot } from "@/components/ui/top-bar";
 import { HOME_COPY } from "@/lib/home/copy";
@@ -64,6 +64,18 @@ export function SitesList({
   );
 }
 
+function siteRowHref(siteId: string): string {
+  return `/sites/${siteId}`;
+}
+
+function onSiteRowClick(event: MouseEvent<HTMLAnchorElement>, siteId: string) {
+  if (typeof window === "undefined") return;
+  if (window.matchMedia("(min-width: 900px)").matches) return;
+  event.preventDefault();
+  event.currentTarget.blur();
+  window.location.assign(`/sites/${siteId}/clients`);
+}
+
 function SiteRow({
   site,
   highlight,
@@ -82,7 +94,8 @@ function SiteRow({
     >
       <Link
         id={`site-row-${site.id}`}
-        href={`/sites/${site.id}`}
+        href={siteRowHref(site.id)}
+        onClick={(event) => onSiteRowClick(event, site.id)}
         className="absolute inset-0 rounded-[14px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
       >
         <span className="sr-only">

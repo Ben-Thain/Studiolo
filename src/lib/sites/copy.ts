@@ -67,10 +67,17 @@ export const SITES_COPY = {
   nav: {
     editor: "Editor",
     pages: "Pages",
+    preview: "Preview",
     clients: "Clients",
     submissions: "Submissions",
     stats: "Stats",
     settings: "Settings",
+  },
+  companion: {
+    editOnDesktop: "Edit layout & design on desktop.",
+    editPagesOnDesktop: "Add or edit pages on desktop.",
+    share: "Share",
+    open: "Open",
   },
   sidebar: {
     site: "Site",
