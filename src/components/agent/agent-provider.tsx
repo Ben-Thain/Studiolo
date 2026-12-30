@@ -6,12 +6,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ExpressionId, ShapeId, StateId } from "@meowsora/bloub";
+import { BLOUB_STORAGE_KEY } from "@/lib/agent/copy";
 import { resolveBloubPresence } from "@/lib/agent/bloub-presence";
 import {
   getBloubPrefsServerSnapshot,
@@ -92,10 +94,13 @@ function parseRoute(pathname: string): AgentUiContext {
 export function AgentProvider({
   children,
   seedMessages,
+  initialPrefs,
 }: {
   children: ReactNode;
   /** Dev/preview only — initial transcript without hitting the API. */
   seedMessages?: AgentMessage[];
+  /** Server-loaded Bloub appearance for hydration (account metadata). */
+  initialPrefs?: BloubPrefs;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -117,7 +122,7 @@ export function AgentProvider({
   const prefs = useSyncExternalStore(
     subscribeBloubPrefs,
     getBloubPrefsSnapshot,
-    getBloubPrefsServerSnapshot,
+    () => initialPrefs ?? getBloubPrefsServerSnapshot(),
   );
   const testingOverride = useSyncExternalStore(
     subscribeTestingOverride,
@@ -127,18 +132,35 @@ export function AgentProvider({
   const [customiserOpen, setCustomiserOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const setOpen = useCallback((next: boolean) => {
-    setOpenState(next);
-    if (next) {
-      setSheetPop(true);
-      window.setTimeout(() => setSheetPop(false), 700);
+  const sheetPopTimer = useRef<number | null>(null);
+  const triggerSheetPop = useCallback(() => {
+    if (sheetPopTimer.current) {
+      window.clearTimeout(sheetPopTimer.current);
     }
+    setSheetPop(true);
+    sheetPopTimer.current = window.setTimeout(() => {
+      setSheetPop(false);
+      sheetPopTimer.current = null;
+    }, 700);
   }, []);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setOpenState((prev) => {
+        if (next && !prev) triggerSheetPop();
+        if (!next) setSheetPop(false);
+        return next;
+      });
+    },
+    [triggerSheetPop],
+  );
   const pendingConfirm = messages.some(
     (message) => message.confirm?.state === "pending",
   );
 
   useEffect(() => {
+    if (initialPrefs && !window.localStorage.getItem(BLOUB_STORAGE_KEY)) {
+      writeBloubPrefsToStorage(initialPrefs);
+    }
     void fetch("/api/agent/preferences", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -146,7 +168,14 @@ export function AgentProvider({
         writeBloubPrefsToStorage(normalizeBloubPrefs(data));
       })
       .catch(() => undefined);
-  }, []);
+  }, [initialPrefs]);
+
+  useEffect(
+    () => () => {
+      if (sheetPopTimer.current) window.clearTimeout(sheetPopTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -154,17 +183,15 @@ export function AgentProvider({
         event.preventDefault();
         setOpenState((value) => {
           const next = !value;
-          if (next) {
-            setSheetPop(true);
-            window.setTimeout(() => setSheetPop(false), 700);
-          }
+          if (next && !value) triggerSheetPop();
+          if (!next) setSheetPop(false);
           return next;
         });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [triggerSheetPop]);
 
   const setPrefs = useCallback((next: BloubPrefs) => {
     const normalized = normalizeBloubPrefs(next);
@@ -180,7 +207,10 @@ export function AgentProvider({
     async (text: string) => {
       const request = text.trim();
       if (!request || sending) return;
-      setOpen(true);
+      setOpenState((prev) => {
+        if (!prev) triggerSheetPop();
+        return true;
+      });
       setSending(true);
       setDraft("");
       const userMessage: AgentMessage = {
@@ -362,7 +392,7 @@ export function AgentProvider({
         setSending(false);
       }
     },
-    [context, messages, router, sending, testingOverride],
+    [context, messages, router, sending, testingOverride, triggerSheetPop],
   );
 
   const undo = useCallback(
@@ -425,10 +455,30 @@ export function AgentProvider({
     sending,
     happy,
     unreadHint,
+    chatOpen: open,
     composerFocused,
     composerTyping: draft.trim().length > 0,
     sheetPop,
   });
+
+  const bloubPresence = useMemo(
+    () => ({
+      bloubState: presence.state,
+      bloubExpression: presence.expression,
+      sheetPop,
+    }),
+    [presence.expression, presence.state, sheetPop],
+  );
+
+  const draftValue = useMemo(
+    () => ({
+      draft,
+      setDraft,
+      composerFocused,
+      setComposerFocused,
+    }),
+    [composerFocused, draft],
+  );
 
   const value: AgentContextValue = {
     open,
@@ -436,17 +486,17 @@ export function AgentProvider({
     toggle: () => setOpen(!open),
     messages,
     sending,
-    bloubState: presence.state,
-    bloubExpression: presence.expression,
-    composerFocused,
-    setComposerFocused,
-    sheetPop,
+    bloubState: bloubPresence.bloubState,
+    bloubExpression: bloubPresence.bloubExpression,
+    composerFocused: draftValue.composerFocused,
+    setComposerFocused: draftValue.setComposerFocused,
+    sheetPop: bloubPresence.sheetPop,
     prefs,
     setPrefs,
     customiserOpen,
     setCustomiserOpen,
-    draft,
-    setDraft,
+    draft: draftValue.draft,
+    setDraft: draftValue.setDraft,
     send,
     undo,
     confirm,

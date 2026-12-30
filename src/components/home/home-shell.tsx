@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { ToastRegion } from "@/components/ui/toast";
 import { MobileInteractiveSwipeBack } from "@/components/ui/mobile-interactive-swipe-back";
+import { MobileRouteTransition } from "@/components/ui/mobile-route-transition";
 import {
   WorkspaceTopBar,
 } from "@/components/ui/workspace-top-bar";
@@ -65,8 +66,8 @@ export function HomeShell({
           backHref={swipeBackHref}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <main className="mx-auto w-full min-w-0 flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
-            {children}
+          <main className="mx-auto flex w-full min-w-0 flex-1 flex-col pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
+            <MobileRouteTransition mode="push">{children}</MobileRouteTransition>
           </main>
         </MobileInteractiveSwipeBack>
       </ToastRegion>

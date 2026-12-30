@@ -55,7 +55,7 @@ export function SiteMobileTabBar({
       )}
     >
       <div className="pointer-events-auto flex w-full max-w-md items-end gap-2">
-      <div className="bloub-frost flex min-w-0 flex-1 items-stretch rounded-full p-1">
+      <div className="bloub-frost relative flex min-w-0 flex-1 items-stretch rounded-full p-1">
         {TABS.map((tab) => {
           const href = hrefOf(tab.id);
           const isCurrent = navigating
@@ -68,12 +68,13 @@ export function SiteMobileTabBar({
               href={href}
               prefetch
               onClick={() => {
-                if (!isCurrent) iosTapHaptic(8);
+                if (isCurrent) return;
+                iosTapHaptic(8);
                 setPending({ href, from: pathname });
               }}
               aria-current={active === tab.id ? "page" : undefined}
-              className={cn(
-                "pressable relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 pt-0.5 text-[11px] leading-[14px] transition-colors duration-150",
+                className={cn(
+                "pressable relative z-[1] flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 pt-0.5 text-[11px] leading-[14px] transition-[color] duration-150",
                 isCurrent ? "text-[#111111]" : "text-[#6E6E73]",
               )}
             >
@@ -124,12 +125,13 @@ export function SiteMobileTabBar({
         })}
       </div>
       <BloubPressTrigger
-        size={28}
+        size={30}
+        buttonSize={48}
         onTap={() => {
           iosTapHaptic();
           setOpen(true);
         }}
-        className="bloub-frost size-12 shrink-0 rounded-full [-webkit-tap-highlight-color:transparent]"
+        className="bloub-frost shrink-0 rounded-full [-webkit-tap-highlight-color:transparent]"
       />
       </div>
     </nav>

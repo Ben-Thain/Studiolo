@@ -48,7 +48,7 @@ export function SitesList({
         <motion.li
           key={site.id}
           className="border-b border-[#EBEBEF] last:border-b-0"
-          {...mobileListStagger(index, reduce)}
+          {...mobileListStagger(index, reduce, { listKey: "home-sites" })}
         >
           <SiteRow site={site} highlight={site.id === highlighted} />
         </motion.li>

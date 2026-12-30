@@ -155,7 +155,7 @@
 
 #app-root {
   transform-origin: top center;
-  transition: transform 320ms var(--ease-out-expo);
+  transition: transform 350ms var(--ease-out-expo);
 }
 
 html[data-bloub-sheet="1"] #app-root,

@@ -109,7 +109,7 @@ export function SubmissionsList({
             <motion.li
               key={row.id}
               className="border-b border-[#EBEBEF]"
-              {...mobileListStagger(index, reduce)}
+              {...mobileListStagger(index, reduce, { listKey: "submissions" })}
             >
               <Link
                 href={rowHref(row.id)}

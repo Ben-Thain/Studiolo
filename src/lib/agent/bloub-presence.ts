@@ -4,6 +4,7 @@ export type BloubPresenceInput = {
   sending: boolean;
   happy: boolean;
   unreadHint: boolean;
+  chatOpen: boolean;
   composerFocused: boolean;
   composerTyping: boolean;
   sheetPop: boolean;
@@ -22,9 +23,6 @@ export function resolveBloubPresence(input: BloubPresenceInput): BloubPresence {
   if (input.sending) {
     return { state: "thinking", expression: "curious" };
   }
-  if (input.unreadHint) {
-    return { state: "notify", expression: "attentive" };
-  }
   if (input.sheetPop) {
     return { state: "play", expression: "excited" };
   }
@@ -33,6 +31,9 @@ export function resolveBloubPresence(input: BloubPresenceInput): BloubPresence {
   }
   if (input.composerFocused) {
     return { state: "wide", expression: "attentive" };
+  }
+  if (input.unreadHint && !input.chatOpen) {
+    return { state: "notify", expression: "attentive" };
   }
   return { state: "idle", expression: "neutral" };
 }

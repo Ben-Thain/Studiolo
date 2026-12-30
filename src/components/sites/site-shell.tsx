@@ -207,9 +207,10 @@ function SiteMobileBloubFallback() {
   if (open) return null;
   return (
     <BloubPressTrigger
-      size={28}
+      size={30}
+      buttonSize={48}
       onTap={() => setOpen(true)}
-      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 size-12 rounded-full min-[900px]:hidden"
+      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 rounded-full min-[900px]:hidden"
     />
   );
 }
