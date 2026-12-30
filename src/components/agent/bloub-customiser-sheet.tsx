@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import { useClientMounted } from "@/hooks/use-client-mounted";
 import { BLOUB_COLORS, BLOUB_COPY, BLOUB_SHAPES } from "@/lib/agent/copy";
-import { IOS_SHEET_SPRING } from "@/lib/motion/ios";
+import { MOTION_MS, SHEET_SPRING } from "@/lib/motion/ios";
 import { mobileHaptic } from "@/lib/motion/haptics";
 import { cn } from "@/lib/utils";
 import { useAgent } from "./agent-provider";
@@ -39,7 +39,7 @@ export function BloubCustomiserSheet() {
             initial={reduce ? false : { y: "100%" }}
             animate={{ y: 0 }}
             exit={reduce ? undefined : { y: "100%" }}
-            transition={IOS_SHEET_SPRING}
+            transition={SHEET_SPRING}
             className="relative mt-auto flex h-[100dvh] w-full flex-col bg-white"
           >
             <header className="flex h-14 shrink-0 items-center justify-end px-4 pt-[max(0px,env(safe-area-inset-top))]">
@@ -53,13 +53,12 @@ export function BloubCustomiserSheet() {
             </header>
             <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pb-[max(24px,env(safe-area-inset-bottom))]">
               <motion.div
-                key={`${prefs.color}-${prefs.shape}`}
-                initial={reduce ? false : { scale: 0.94, opacity: 0.7 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={IOS_SHEET_SPRING}
+                initial={false}
+                animate={{ opacity: 1 }}
+                transition={{ duration: MOTION_MS.fadeIn }}
               >
                 <BloubAvatar
-                  size={132}
+                  size={120}
                   color={prefs.color}
                   shape={prefs.shape}
                   state="idle"
@@ -97,7 +96,7 @@ export function BloubCustomiserSheet() {
               <div
                 role="radiogroup"
                 aria-label="Bloub shape"
-                className="flex flex-wrap justify-center gap-2"
+                className="flex w-full max-w-[390px] flex-nowrap justify-center gap-1 overflow-x-auto px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {BLOUB_SHAPES.map((shape) => (
                   <button
@@ -110,7 +109,7 @@ export function BloubCustomiserSheet() {
                       setPrefs({ ...prefs, shape });
                     }}
                     className={cn(
-                      "pressable rounded-full px-4 py-2 text-[14px] capitalize touch-manipulation select-none",
+                      "pressable shrink-0 rounded-full px-3 py-2 text-[13px] capitalize touch-manipulation select-none",
                       prefs.shape === shape
                         ? "bg-[#F2F2F5] text-ink"
                         : "text-ink-3",

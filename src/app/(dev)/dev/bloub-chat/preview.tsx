@@ -22,7 +22,7 @@ function OpenBloub() {
   return null;
 }
 
-export type BloubPreviewVariant = "empty" | "chat" | "customiser";
+export type BloubPreviewVariant = "empty" | "chat" | "customiser" | "dock";
 
 export function BloubMobilePreview({
   variant = "empty",
@@ -37,7 +37,7 @@ export function BloubMobilePreview({
       seedMessages={variant === "chat" ? SAMPLE_MESSAGES : undefined}
     >
       <div className="min-h-dvh bg-white">
-        <OpenBloub />
+        {variant === "chat" || variant === "empty" ? <OpenBloub /> : null}
         <AgentChrome />
         {variant === "customiser" ? <CustomiserAutoOpen /> : null}
       </div>

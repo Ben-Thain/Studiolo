@@ -36,7 +36,12 @@ export function iosSelectionHaptic() {
   }
 }
 
+let lastHapticAt = 0;
+
 export function mobileHaptic(ms = 10) {
+  const now = Date.now();
+  if (now - lastHapticAt < 80) return;
+  lastHapticAt = now;
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     try {
       navigator.vibrate(ms);

@@ -279,7 +279,7 @@ function RoomsMobile({ siteId, rooms }: { siteId: string; rooms: RoomRow[] }) {
           <motion.li
             key={room.id}
             className="border-b border-[#EBEBEF]"
-            {...mobileListStagger(index, reduce)}
+            {...mobileListStagger(index, reduce, { listKey: "clients-hub" })}
           >
             <Link
               href={siteClientRoomPath(siteId, room.id)}

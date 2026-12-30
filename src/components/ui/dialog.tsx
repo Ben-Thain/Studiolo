@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { MOTION_MS, SHEET_SPRING } from "@/lib/motion/ios";
 import { cn } from "@/lib/utils";
 import { focusableElements, trapTab } from "./focus";
 import { useClient } from "./use-client";
@@ -54,7 +56,7 @@ function DialogPanel({
       aria-describedby={lead ? descriptionId : undefined}
       data-inline={inline ? "dialog" : undefined}
       className={cn(
-        "animate-modal-in relative w-[440px] max-w-full rounded-[22px] bg-bg p-6 shadow-dialog max-[479px]:w-[calc(100vw-32px)]",
+        "relative w-[440px] max-w-full rounded-[22px] bg-bg p-6 shadow-dialog max-[479px]:w-[calc(100vw-32px)]",
         panelClassName,
       )}
     >
@@ -92,10 +94,11 @@ export function Dialog({
   const onCloseRef = useRef(onClose);
   const returnFocusRef = useRef(returnFocus);
   const titleId = useId();
-  // Portals only exist in the browser; opening on first render (/sites?new=1)
-  // must hydrate as "closed" and then open, or React reports a mismatch.
   const client = useClient();
+  const reduce = useReducedMotion();
   const shown = open && client;
+  const [exitHold, setExitHold] = useState(false);
+  const present = shown || exitHold;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -103,7 +106,18 @@ export function Dialog({
   });
 
   useEffect(() => {
-    if (!shown || inline) return;
+    // Keep the portal mounted through exit animations after `shown` becomes false.
+    if (shown) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- exit latch while open
+      setExitHold(true);
+    } else if (reduce) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- skip exit when reduced motion
+      setExitHold(false);
+    }
+  }, [shown, reduce]);
+
+  useEffect(() => {
+    if (!shown || !present || inline) return;
     const panel = panelRef.current;
     const root = document.getElementById("app-root");
     const previously = document.activeElement as HTMLElement | null;
@@ -136,7 +150,7 @@ export function Dialog({
           : returnFocusRef.current?.();
       back?.focus();
     };
-  }, [shown, inline]);
+  }, [shown, present, inline]);
 
   if (inline) {
     return (
@@ -152,32 +166,51 @@ export function Dialog({
     );
   }
 
-  if (!shown) return null;
+  if (!present) return null;
 
   return createPortal(
-    // Centred; on desktop-sized screens the panel's top sits 200px down
-    // (d-new-site.png, d-delete-site.png), so it doesn't jump as it grows.
-    <div
-      className={cn(
-        "fixed inset-0 z-40 flex items-center justify-center p-4 [@media(min-width:900px)_and_(min-height:720px)]:items-start",
-        topClassName,
-      )}
-    >
-      <div
-        className="absolute inset-0 bg-[var(--scrim)]"
-        onMouseDown={() => onClose?.()}
-      />
-      <DialogPanel
-        title={title}
-        lead={lead}
-        labelledBy={titleId}
-        actions={actions}
-        panelRef={panelRef}
-        panelClassName={panelClassName}
-      >
-        {children}
-      </DialogPanel>
-    </div>,
+    <AnimatePresence onExitComplete={() => !shown && setExitHold(false)}>
+      {shown ? (
+        <motion.div
+          key="dialog-layer"
+          className={cn(
+            "fixed inset-0 z-40 flex items-center justify-center p-4 [@media(min-width:900px)_and_(min-height:720px)]:items-start",
+            topClassName,
+          )}
+          initial={reduce ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduce ? undefined : { opacity: 0 }}
+          transition={{ duration: MOTION_MS.fadeIn }}
+        >
+          <motion.div
+            aria-hidden
+            className="absolute inset-0 bg-[var(--scrim)]"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? undefined : { opacity: 0 }}
+            transition={{ duration: MOTION_MS.fadeIn }}
+            onMouseDown={() => onClose?.()}
+          />
+          <motion.div
+            initial={reduce ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, scale: 0.98 }}
+            transition={SHEET_SPRING}
+          >
+            <DialogPanel
+              title={title}
+              lead={lead}
+              labelledBy={titleId}
+              actions={actions}
+              panelRef={panelRef}
+              panelClassName={panelClassName}
+            >
+              {children}
+            </DialogPanel>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
     document.body,
   );
 }

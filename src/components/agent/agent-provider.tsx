@@ -6,12 +6,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ExpressionId, ShapeId, StateId } from "@meowsora/bloub";
+import { BLOUB_STORAGE_KEY } from "@/lib/agent/copy";
 import { resolveBloubPresence } from "@/lib/agent/bloub-presence";
 import {
   getBloubPrefsServerSnapshot,
@@ -75,6 +77,20 @@ type AgentContextValue = {
 
 const AgentContext = createContext<AgentContextValue | null>(null);
 
+type AgentComposerContextValue = {
+  draft: string;
+  setDraft: (value: string) => void;
+  composerFocused: boolean;
+  setComposerFocused: (focused: boolean) => void;
+};
+
+type AgentCoreContextValue = Omit<AgentContextValue, keyof AgentComposerContextValue>;
+
+const AgentComposerContext = createContext<AgentComposerContextValue | null>(
+  null,
+);
+const AgentCoreContext = createContext<AgentCoreContextValue | null>(null);
+
 function parseRoute(pathname: string): AgentUiContext {
   const site = pathname.match(/^\/sites\/([0-9a-f-]{36})(?:\/(.*))?$/i);
   if (!site) return { route: pathname };
@@ -92,10 +108,13 @@ function parseRoute(pathname: string): AgentUiContext {
 export function AgentProvider({
   children,
   seedMessages,
+  initialPrefs,
 }: {
   children: ReactNode;
   /** Dev/preview only — initial transcript without hitting the API. */
   seedMessages?: AgentMessage[];
+  /** Server-loaded Bloub appearance for hydration (account metadata). */
+  initialPrefs?: BloubPrefs;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -117,7 +136,7 @@ export function AgentProvider({
   const prefs = useSyncExternalStore(
     subscribeBloubPrefs,
     getBloubPrefsSnapshot,
-    getBloubPrefsServerSnapshot,
+    () => initialPrefs ?? getBloubPrefsServerSnapshot(),
   );
   const testingOverride = useSyncExternalStore(
     subscribeTestingOverride,
@@ -127,18 +146,35 @@ export function AgentProvider({
   const [customiserOpen, setCustomiserOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const setOpen = useCallback((next: boolean) => {
-    setOpenState(next);
-    if (next) {
-      setSheetPop(true);
-      window.setTimeout(() => setSheetPop(false), 700);
+  const sheetPopTimer = useRef<number | null>(null);
+  const triggerSheetPop = useCallback(() => {
+    if (sheetPopTimer.current) {
+      window.clearTimeout(sheetPopTimer.current);
     }
+    setSheetPop(true);
+    sheetPopTimer.current = window.setTimeout(() => {
+      setSheetPop(false);
+      sheetPopTimer.current = null;
+    }, 700);
   }, []);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      setOpenState((prev) => {
+        if (next && !prev) triggerSheetPop();
+        if (!next) setSheetPop(false);
+        return next;
+      });
+    },
+    [triggerSheetPop],
+  );
   const pendingConfirm = messages.some(
     (message) => message.confirm?.state === "pending",
   );
 
   useEffect(() => {
+    if (initialPrefs && !window.localStorage.getItem(BLOUB_STORAGE_KEY)) {
+      writeBloubPrefsToStorage(initialPrefs);
+    }
     void fetch("/api/agent/preferences", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -146,7 +182,14 @@ export function AgentProvider({
         writeBloubPrefsToStorage(normalizeBloubPrefs(data));
       })
       .catch(() => undefined);
-  }, []);
+  }, [initialPrefs]);
+
+  useEffect(
+    () => () => {
+      if (sheetPopTimer.current) window.clearTimeout(sheetPopTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -154,17 +197,15 @@ export function AgentProvider({
         event.preventDefault();
         setOpenState((value) => {
           const next = !value;
-          if (next) {
-            setSheetPop(true);
-            window.setTimeout(() => setSheetPop(false), 700);
-          }
+          if (next && !value) triggerSheetPop();
+          if (!next) setSheetPop(false);
           return next;
         });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [triggerSheetPop]);
 
   const setPrefs = useCallback((next: BloubPrefs) => {
     const normalized = normalizeBloubPrefs(next);
@@ -180,7 +221,10 @@ export function AgentProvider({
     async (text: string) => {
       const request = text.trim();
       if (!request || sending) return;
-      setOpen(true);
+      setOpenState((prev) => {
+        if (!prev) triggerSheetPop();
+        return true;
+      });
       setSending(true);
       setDraft("");
       const userMessage: AgentMessage = {
@@ -362,7 +406,7 @@ export function AgentProvider({
         setSending(false);
       }
     },
-    [context, messages, router, sending, testingOverride],
+    [context, messages, router, sending, testingOverride, triggerSheetPop],
   );
 
   const undo = useCallback(
@@ -425,42 +469,113 @@ export function AgentProvider({
     sending,
     happy,
     unreadHint,
+    chatOpen: open,
     composerFocused,
     composerTyping: draft.trim().length > 0,
     sheetPop,
   });
 
-  const value: AgentContextValue = {
-    open,
-    setOpen,
-    toggle: () => setOpen(!open),
-    messages,
-    sending,
-    bloubState: presence.state,
-    bloubExpression: presence.expression,
-    composerFocused,
-    setComposerFocused,
-    sheetPop,
-    prefs,
-    setPrefs,
-    customiserOpen,
-    setCustomiserOpen,
-    draft,
-    setDraft,
-    send,
-    undo,
-    confirm,
-    context,
-    unreadHint,
-    limitOpen,
-    setLimitOpen,
-    testingOverride,
-    enableTestingOverride: () => {
-      writeTestingOverride();
-    },
-  };
+  const bloubPresence = useMemo(
+    () => ({
+      bloubState: presence.state,
+      bloubExpression: presence.expression,
+      sheetPop,
+    }),
+    [presence.expression, presence.state, sheetPop],
+  );
 
-  return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>;
+  const composerValue = useMemo<AgentComposerContextValue>(
+    () => ({
+      draft,
+      setDraft,
+      composerFocused,
+      setComposerFocused,
+    }),
+    [composerFocused, draft],
+  );
+
+  const coreValue = useMemo<AgentCoreContextValue>(
+    () => ({
+      open,
+      setOpen,
+      toggle: () => setOpen(!open),
+      messages,
+      sending,
+      bloubState: bloubPresence.bloubState,
+      bloubExpression: bloubPresence.bloubExpression,
+      sheetPop: bloubPresence.sheetPop,
+      prefs,
+      setPrefs,
+      customiserOpen,
+      setCustomiserOpen,
+      send,
+      undo,
+      confirm,
+      context,
+      unreadHint,
+      limitOpen,
+      setLimitOpen,
+      testingOverride,
+      enableTestingOverride: () => {
+        writeTestingOverride();
+      },
+    }),
+    [
+      bloubPresence.bloubExpression,
+      bloubPresence.bloubState,
+      bloubPresence.sheetPop,
+      confirm,
+      context,
+      customiserOpen,
+      limitOpen,
+      messages,
+      open,
+      prefs,
+      send,
+      sending,
+      setOpen,
+      setPrefs,
+      testingOverride,
+      undo,
+      unreadHint,
+    ],
+  );
+
+  const value = useMemo<AgentContextValue>(
+    () => ({ ...coreValue, ...composerValue }),
+    [composerValue, coreValue],
+  );
+
+  return (
+    <AgentCoreContext.Provider value={coreValue}>
+      <AgentComposerContext.Provider value={composerValue}>
+        <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
+      </AgentComposerContext.Provider>
+    </AgentCoreContext.Provider>
+  );
+}
+
+export function useAgentStream() {
+  const core = useContext(AgentCoreContext);
+  if (!core) throw new Error("useAgentStream must be used within AgentProvider");
+  return useMemo(
+    () => ({
+      messages: core.messages,
+      sending: core.sending,
+      undo: core.undo,
+      confirm: core.confirm,
+      setOpen: core.setOpen,
+    }),
+    [core.confirm, core.messages, core.sending, core.setOpen, core.undo],
+  );
+}
+
+export function useAgentComposerState() {
+  const ctx = useContext(AgentComposerContext);
+  if (!ctx) {
+    throw new Error("useAgentComposerState must be used within AgentProvider");
+  }
+  return ctx;
 }
 
 export function useAgent() {

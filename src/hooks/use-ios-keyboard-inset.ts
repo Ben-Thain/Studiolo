@@ -25,13 +25,22 @@ export function useIosKeyboardInset(active = true): IosVisualViewportMetrics {
     if (!viewport) return;
 
     let frame = 0;
+    let previous = INITIAL;
 
     const measure = () => {
       const keyboardInset = Math.max(
         0,
         window.innerHeight - viewport.height - viewport.offsetTop,
       );
-      setMetrics({ keyboardInset, offsetTop: viewport.offsetTop });
+      const next = { keyboardInset, offsetTop: viewport.offsetTop };
+      if (
+        next.keyboardInset === previous.keyboardInset &&
+        next.offsetTop === previous.offsetTop
+      ) {
+        return;
+      }
+      previous = next;
+      setMetrics(next);
     };
 
     const schedule = () => {

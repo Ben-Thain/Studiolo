@@ -1,8 +1,51 @@
 // @vitest-environment jsdom
+/* eslint-disable react/display-name, @typescript-eslint/no-unused-vars */
 
+import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("motion/react", async () => {
+  const actual = await vi.importActual<typeof import("motion/react")>(
+    "motion/react",
+  );
+  const strip = ({
+    initial,
+    animate,
+    exit,
+    transition,
+    ...rest
+  }: Record<string, unknown>) => rest;
+  const tag =
+    (name: string) =>
+    ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) =>
+      React.createElement(name, strip(props), children);
+  const MockPresence = ({
+    children,
+    onExitComplete,
+  }: {
+    children: React.ReactNode;
+    onExitComplete?: () => void;
+  }) => {
+    const had = React.useRef(false);
+    React.useEffect(() => {
+      const has = Boolean(children);
+      if (had.current && !has) onExitComplete?.();
+      had.current = has;
+    }, [children, onExitComplete]);
+    return children;
+  };
+  return {
+    ...actual,
+    AnimatePresence: MockPresence,
+    motion: {
+      div: tag("div"),
+    },
+    useReducedMotion: () => false,
+  };
+});
+
 import { Menu } from "@/components/ui/menu";
 import { placeFloating } from "@/components/ui/position";
 

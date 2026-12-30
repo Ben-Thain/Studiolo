@@ -14,7 +14,9 @@ export default async function DevBloubChatPage({
 
   const { variant: raw } = await searchParams;
   const variant: BloubPreviewVariant =
-    raw === "chat" || raw === "customiser" ? raw : "empty";
+    raw === "chat" || raw === "customiser" || raw === "dock"
+      ? raw
+      : "empty";
 
   return <BloubMobilePreview variant={variant} />;
 }

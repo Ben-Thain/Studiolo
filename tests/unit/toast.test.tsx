@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+/* eslint-disable react/display-name, @typescript-eslint/no-unused-vars */
 
+import React from "react";
 import {
   act,
   cleanup,
@@ -8,6 +10,32 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("motion/react", async () => {
+  const actual = await vi.importActual<typeof import("motion/react")>(
+    "motion/react",
+  );
+  const strip = ({
+    initial,
+    animate,
+    exit,
+    transition,
+    ...rest
+  }: Record<string, unknown>) => rest;
+  const tag =
+    (name: string) =>
+    ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) =>
+      React.createElement(name, strip(props), children);
+  return {
+    ...actual,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
+    motion: {
+      div: tag("div"),
+    },
+    useReducedMotion: () => false,
+  };
+});
+
 import { ToastProvider, ToastRegion, useToast } from "@/components/ui/toast";
 
 afterEach(() => {

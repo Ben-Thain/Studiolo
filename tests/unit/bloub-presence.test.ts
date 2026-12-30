@@ -8,6 +8,7 @@ describe("resolveBloubPresence", () => {
         sending: true,
         happy: true,
         unreadHint: false,
+        chatOpen: false,
         composerFocused: false,
         composerTyping: false,
         sheetPop: false,
@@ -20,6 +21,7 @@ describe("resolveBloubPresence", () => {
       sending: false,
       happy: false,
       unreadHint: false,
+      chatOpen: true,
       composerFocused: true,
       composerTyping: false,
       sheetPop: false,
@@ -34,10 +36,25 @@ describe("resolveBloubPresence", () => {
         sending: true,
         happy: false,
         unreadHint: false,
+        chatOpen: false,
         composerFocused: false,
         composerTyping: false,
         sheetPop: false,
       }).state,
     ).toBe("thinking");
+  });
+
+  it("defers unread notify while the chat sheet is open", () => {
+    expect(
+      resolveBloubPresence({
+        sending: false,
+        happy: false,
+        unreadHint: true,
+        chatOpen: true,
+        composerFocused: true,
+        composerTyping: true,
+        sheetPop: false,
+      }),
+    ).toEqual({ state: "alert", expression: "attentive" });
   });
 });

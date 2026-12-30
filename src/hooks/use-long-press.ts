@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { mobileHaptic } from "@/lib/motion/haptics";
 
 export function useLongPress(
   onLongPress: () => void,
@@ -34,6 +35,7 @@ export function useLongPress(
       clear();
       timer.current = window.setTimeout(() => {
         fired.current = true;
+        mobileHaptic(12);
         onLongPress();
       }, delayMs);
     },

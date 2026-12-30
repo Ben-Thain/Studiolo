@@ -5,7 +5,7 @@ import { useAgent } from "./agent-provider";
 import { BloubAvatar } from "./bloub-avatar";
 
 export function AccountBloubSettings() {
-  const { prefs, setPrefs, bloubState } = useAgent();
+  const { prefs, setPrefs, bloubState, bloubExpression } = useAgent();
   return (
     <section className="mt-10 border-t border-[#EBEBEF] pt-8">
       <h2 className="text-[15px] font-medium text-ink">{BLOUB_COPY.name}</h2>
@@ -14,10 +14,11 @@ export function AccountBloubSettings() {
       </p>
       <div className="mt-4 flex items-center gap-4">
         <BloubAvatar
-          size={56}
+          size={48}
           color={prefs.color}
           shape={prefs.shape}
           state={bloubState}
+          expression={bloubExpression}
         />
         <div className="flex flex-wrap gap-2">
           {BLOUB_COLORS.map((color) => (

@@ -6,11 +6,16 @@ import {
   useDragControls,
   useReducedMotion,
 } from "motion/react";
-import { IOS_SHEET_SPRING, iosTapHaptic } from "@/lib/motion/ios";
+import {
+  MOTION_MS,
+  SHEET_SPRING,
+  iosTapHaptic,
+} from "@/lib/motion/ios";
 import { mobileHaptic } from "@/lib/motion/haptics";
 import { ArrowUp, ChevronDown, Palette, Undo2, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
+  memo,
   useCallback,
   useEffect,
   useRef,
@@ -25,9 +30,12 @@ import {
 } from "@/hooks/use-ios-keyboard-inset";
 import { AskLimitDialog } from "@/components/sites/ask/ask-limit-dialog";
 import { BLOUB_COLORS, BLOUB_COPY, BLOUB_SHAPES } from "@/lib/agent/copy";
-import { usePhoneViewport } from "@/hooks/use-phone-viewport";
 import { cn } from "@/lib/utils";
-import { useAgent } from "./agent-provider";
+import {
+  useAgent,
+  useAgentComposerState,
+  useAgentStream,
+} from "./agent-provider";
 import { BloubCustomiserSheet } from "./bloub-customiser-sheet";
 import { BloubPressTrigger } from "./bloub-press-trigger";
 import { BloubAvatar } from "./bloub-avatar";
@@ -39,7 +47,8 @@ function Composer({
   compact?: boolean;
   autoFocus?: boolean;
 }) {
-  const { send, sending, draft, setDraft, setComposerFocused } = useAgent();
+  const { send, sending } = useAgent();
+  const { draft, setDraft, setComposerFocused } = useAgentComposerState();
   return (
     <form
       aria-label={BLOUB_COPY.landmark}
@@ -79,8 +88,9 @@ function Composer({
   );
 }
 
-function Stream({ mobile = false }: { mobile?: boolean }) {
-  const { messages, undo, confirm, sending, setDraft, setOpen } = useAgent();
+const Stream = memo(function Stream({ mobile = false }: { mobile?: boolean }) {
+  const { messages, undo, confirm, sending, setOpen } = useAgentStream();
+  const { setDraft } = useAgentComposerState();
   const reduce = useReducedMotion();
   if (messages.length === 0) {
     return (
@@ -96,6 +106,7 @@ function Stream({ mobile = false }: { mobile?: boolean }) {
   }
   return (
     <div className="flex flex-col gap-3">
+      <AnimatePresence initial={false}>
       {messages.map((message) => (
         <motion.div
           key={message.id}
@@ -107,7 +118,7 @@ function Stream({ mobile = false }: { mobile?: boolean }) {
             <div
               className={cn(
                 "rounded-[20px] bg-[#F2F2F5] px-4 py-[14px] text-[16px] leading-[1.45] text-[#111111]",
-                mobile ? "ml-10" : "ml-8",
+                mobile ? "ml-auto max-w-[92%]" : "ml-8",
               )}
             >
               {message.text}
@@ -118,7 +129,7 @@ function Stream({ mobile = false }: { mobile?: boolean }) {
                 <div
                   className={cn(
                     mobile
-                      ? "rounded-[20px] bg-[#F2F2F5] px-4 py-[14px] text-[16px] leading-[1.45] text-[#111111]"
+                      ? "w-full text-[16px] leading-[1.45] text-[#111111]"
                       : "text-[15px] leading-6 text-ink",
                   )}
                 >
@@ -205,12 +216,13 @@ function Stream({ mobile = false }: { mobile?: boolean }) {
           )}
         </motion.div>
       ))}
+      </AnimatePresence>
       {sending ? (
         <p className="text-[13px] text-ink-3">{BLOUB_COPY.thinking}</p>
       ) : null}
     </div>
   );
-}
+});
 
 function Customiser() {
   const { prefs, setPrefs, customiserOpen, setCustomiserOpen } = useAgent();
@@ -226,13 +238,11 @@ function Customiser() {
           className="flex flex-col items-center gap-3 pb-2"
         >
           <motion.div
-            key={`${prefs.color}-${prefs.shape}`}
-            initial={reduce ? false : { scale: 0.92, opacity: 0.6 }}
+            initial={false}
             animate={{ scale: 1, opacity: 1 }}
-            transition={IOS_SHEET_SPRING}
           >
             <BloubAvatar
-              size={88}
+              size={120}
               color={prefs.color}
               shape={prefs.shape}
               state="idle"
@@ -307,7 +317,7 @@ function FrostIconButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="pressable pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
+      className="pressable pointer-events-auto inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-black/[0.06] bg-white text-ink"
     >
       {children}
     </button>
@@ -315,11 +325,13 @@ function FrostIconButton({
 }
 
 function BloubMobileSheet({
+  open,
   reduce,
   subtitle,
   setCustomiserOpen,
   onClose,
 }: {
+  open: boolean;
   reduce: boolean;
   subtitle: string;
   setCustomiserOpen: (open: boolean) => void;
@@ -330,11 +342,12 @@ function BloubMobileSheet({
   const { keyboardInset, offsetTop } = useIosKeyboardInset(true);
   useBodyScrollLock(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const openedOnce = useRef(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const composerPad = 112;
-  const safeBottom = "max(12px, env(safe-area-inset-bottom, 0px))";
-  const composerBottom = `calc(${safeBottom} + ${keyboardInset}px)`;
-  const scrollChevronBottom = `calc(${safeBottom} + ${keyboardInset}px + 72px)`;
+  const keyboardOpen = keyboardInset > 0;
+  const composerLift = keyboardOpen ? keyboardInset : 0;
+  const composerPad =
+    (keyboardOpen ? 8 : 12) + composerLift + 88;
 
   const updateScrollHint = useCallback(() => {
     const node = scrollRef.current;
@@ -343,7 +356,7 @@ function BloubMobileSheet({
     setShowScrollDown(distance > 72);
   }, []);
 
-  const { messages } = useAgent();
+  const { messages } = useAgentStream();
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -356,25 +369,43 @@ function BloubMobileSheet({
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
-    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+    if (!openedOnce.current) {
+      openedOnce.current = true;
+      node.scrollTop = node.scrollHeight;
+      return;
+    }
+    const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+    if (distance > 72) return;
+    node.scrollTop = node.scrollHeight;
+  }, [messages]);
 
   const scrollToBottom = () => {
     const node = scrollRef.current;
     if (!node) return;
-    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+    node.scrollTo({
+      top: node.scrollHeight,
+      behavior: reduce ? "auto" : "smooth",
+    });
   };
 
   if (!mounted) return null;
 
   const sheet = (
-    <motion.div
-      className="fixed inset-0 z-50 overflow-hidden bg-white min-[900px]:hidden"
-      initial={reduce ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={reduce ? undefined : { opacity: 0 }}
+    <AnimatePresence>
+      {open ? (
+    <div
+      key="bloub-mobile-sheet"
+      className="fixed inset-0 z-50 overflow-hidden max-[899px]:block min-[900px]:hidden"
       data-no-swipe-back=""
     >
+      <motion.div
+        aria-hidden
+        className="absolute inset-0 bg-black"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 0.22 }}
+        exit={reduce ? undefined : { opacity: 0 }}
+        transition={{ duration: MOTION_MS.fadeIn }}
+      />
       <motion.div
         role="dialog"
         aria-modal
@@ -382,18 +413,18 @@ function BloubMobileSheet({
         drag={reduce ? false : "y"}
         dragControls={dragControls}
         dragListener={false}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0.02, bottom: 0.18 }}
+        dragConstraints={{ top: 0, bottom: 480 }}
+        dragElastic={{ top: 0.08, bottom: 0 }}
         onDragEnd={(_, info) => {
-          if (info.offset.y > 120 || info.velocity.y > 520) {
+          if (info.offset.y > 120 || info.velocity.y > 500) {
             iosTapHaptic(8);
             onClose();
           }
         }}
-        initial={reduce ? false : { y: 24, opacity: 0.98 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={reduce ? undefined : { y: "100%" }}
-        transition={IOS_SHEET_SPRING}
+        initial={reduce ? false : { y: "100%" }}
+        animate={{ y: 0 }}
+        exit={reduce ? undefined : { y: "100%", transition: { duration: MOTION_MS.reducedFade } }}
+        transition={SHEET_SPRING}
         className="relative flex h-full w-full flex-col overflow-hidden bg-white"
       >
         <header
@@ -414,14 +445,13 @@ function BloubMobileSheet({
           <div className="pointer-events-auto flex min-w-0 max-w-[58%] flex-1 flex-col items-center gap-1 px-2">
             <motion.div
               data-no-swipe-back=""
-              className="bloub-frost flex max-w-full shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4"
+              className="bloub-frost flex max-w-full shrink-0 items-center gap-2 rounded-full py-1.5 pl-2 pr-4"
             >
-              <span className="inline-flex shrink-0 items-center justify-center overflow-visible">
-                <BloubPressTrigger
-                  size={28}
-                  className="pointer-events-auto !size-9 shrink-0"
-                />
-              </span>
+              <BloubPressTrigger
+                size={28}
+                buttonSize={32}
+                className="pointer-events-auto shrink-0"
+              />
               <span className="truncate text-[16px] font-medium leading-none text-ink">
                 {BLOUB_COPY.name}
               </span>
@@ -449,41 +479,54 @@ function BloubMobileSheet({
           <Stream mobile />
         </div>
 
-        {showScrollDown ? (
-          <button
-            type="button"
-            aria-label="Scroll to latest"
-            onClick={scrollToBottom}
-            className="pressable pointer-events-auto fixed right-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-black/[0.06] bg-white/80 text-ink backdrop-blur-md"
-            style={{
-              bottom: scrollChevronBottom,
-              transition: "bottom 180ms ease-out",
-            }}
-          >
-            <ChevronDown size={20} />
-          </button>
-        ) : null}
+        <AnimatePresence>
+          {showScrollDown ? (
+            <motion.button
+              type="button"
+              initial={reduce ? false : { opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduce ? undefined : { opacity: 0, scale: 0.9 }}
+              transition={{ duration: MOTION_MS.fadeIn }}
+              aria-label="Scroll to latest"
+              onClick={scrollToBottom}
+              className="pressable pointer-events-auto fixed right-5 z-30 inline-flex size-11 items-center justify-center rounded-full border border-black/[0.06] bg-white/95 text-ink"
+              style={{
+                bottom: (keyboardOpen ? 8 : 12) + 72,
+                transform: composerLift
+                  ? `translate3d(0, ${-composerLift}px, 0)`
+                  : undefined,
+              }}
+            >
+              <ChevronDown size={20} />
+            </motion.button>
+          ) : null}
+        </AnimatePresence>
 
         <div
           className="pointer-events-none fixed inset-x-0 z-30 px-4"
           style={{
-            bottom: composerBottom,
-            transition: "bottom 180ms ease-out",
+            bottom: keyboardOpen
+              ? 8
+              : "max(12px, env(safe-area-inset-bottom, 0px))",
+            transform: composerLift
+              ? `translate3d(0, ${-composerLift}px, 0)`
+              : undefined,
           }}
         >
-          <div className="pointer-events-auto rounded-[24px] border border-black/[0.08] bg-white/90 px-4 shadow-[0_8px_32px_-12px_rgba(17,17,17,0.22)] backdrop-blur-md">
+          <div className="pointer-events-auto rounded-[24px] border border-black/[0.08] bg-white px-4 shadow-[0_8px_32px_-12px_rgba(17,17,17,0.22)]">
             <Composer compact autoFocus />
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </div>
+      ) : null}
+    </AnimatePresence>
   );
 
   return createPortal(sheet, document.body);
 }
 
 export function AgentChrome() {
-  const phone = usePhoneViewport();
   const pathname = usePathname();
   const reduce = useReducedMotion();
   const {
@@ -525,29 +568,47 @@ export function AgentChrome() {
   }, [setDraft, setOpen]);
 
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const root = document.documentElement;
-    if (open && !phone) root.dataset.bloubOpen = "1";
-    else delete root.dataset.bloubOpen;
+    const mq = window.matchMedia("(min-width: 900px)");
+    const sync = () => {
+      if (open && mq.matches) root.dataset.bloubOpen = "1";
+      else delete root.dataset.bloubOpen;
+    };
+    sync();
+    mq.addEventListener("change", sync);
     return () => {
+      mq.removeEventListener("change", sync);
       delete root.dataset.bloubOpen;
     };
-  }, [open, phone]);
+  }, [open]);
 
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const html = document.documentElement;
-    if ((open || customiserOpen) && phone) html.dataset.bloubSheet = "1";
-    else delete html.dataset.bloubSheet;
+    const mq = window.matchMedia("(max-width: 899px)");
+    const sync = () => {
+      if ((open || customiserOpen) && mq.matches) html.dataset.bloubSheet = "1";
+      else delete html.dataset.bloubSheet;
+    };
+    sync();
+    mq.addEventListener("change", sync);
     return () => {
+      mq.removeEventListener("change", sync);
       delete html.dataset.bloubSheet;
     };
-  }, [open, phone, customiserOpen]);
+  }, [open, customiserOpen]);
 
   if (hide) return null;
 
   return (
     <>
-      {!open && !phone ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-6">
+      <div
+        className={cn(
+          "pointer-events-none fixed inset-x-0 bottom-6 z-40 hidden justify-center px-6 min-[900px]:flex",
+          open && "min-[900px]:!hidden",
+        )}
+      >
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -566,40 +627,43 @@ export function AgentChrome() {
             </span>
             <span className="text-[12px] text-ink-3">Cmd+K</span>
           </button>
-        </div>
-      ) : null}
+      </div>
 
-      {!open && phone && !inSite ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 flex items-end gap-2.5 px-5">
-          <BloubPressTrigger
-            size={26}
-            className="bloub-frost pointer-events-auto size-12 shrink-0 items-center justify-center overflow-visible rounded-full"
-            onTap={() => {
-              iosTapHaptic();
-              setOpen(true);
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              iosTapHaptic();
-              setOpen(true);
-            }}
-            className="pressable bloub-frost pointer-events-auto flex h-12 min-w-0 flex-1 items-center rounded-full px-4 text-left text-[16px] text-ink-3 touch-manipulation"
-          >
+      <div
+        className={cn(
+          "agent-home-mobile-dock pointer-events-none fixed inset-x-0 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 hidden max-[899px]:flex items-end gap-2.5 px-5",
+          (open || inSite) && "max-[899px]:!pointer-events-none max-[899px]:!hidden",
+        )}
+      >
+            <BloubPressTrigger
+              size={30}
+              buttonSize={48}
+              className="bloub-frost pointer-events-auto shrink-0 overflow-visible rounded-full"
+              onTap={() => {
+                iosTapHaptic();
+                setOpen(true);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                iosTapHaptic();
+                setOpen(true);
+              }}
+              className="pressable bloub-frost pointer-events-auto flex h-12 min-w-0 flex-1 items-center rounded-full px-4 text-left text-[16px] text-ink-3 touch-manipulation"
+            >
             {BLOUB_COPY.placeholderCompact}
           </button>
-        </div>
-      ) : null}
+      </div>
 
       <AnimatePresence>
-        {open && !phone ? (
+        {open ? (
           <motion.aside
             initial={reduce ? false : { x: 28, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={reduce ? undefined : { x: 28, opacity: 0 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-[400px] flex-col border-l border-[#EBEBEF] bg-white"
+            className="fixed inset-y-0 right-0 z-50 hidden w-[400px] flex-col border-l border-[#EBEBEF] bg-white min-[900px]:flex"
           >
             <header className="flex h-14 items-center gap-2 px-4">
               <BloubAvatar
@@ -643,16 +707,13 @@ export function AgentChrome() {
         ) : null}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {open && phone ? (
-          <BloubMobileSheet
-            reduce={reduce ?? false}
-            subtitle={subtitle}
-            setCustomiserOpen={setCustomiserOpen}
-            onClose={() => setOpen(false)}
-          />
-        ) : null}
-      </AnimatePresence>
+      <BloubMobileSheet
+        open={open}
+        reduce={reduce ?? false}
+        subtitle={subtitle}
+        setCustomiserOpen={setCustomiserOpen}
+        onClose={() => setOpen(false)}
+      />
 
       <BloubCustomiserSheet />
 
