@@ -11,7 +11,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
+import { MOTION_MS } from "@/lib/motion/ios";
 import { cn } from "@/lib/utils";
 import { useClient } from "./use-client";
 
@@ -147,9 +149,17 @@ function ToastCard({
 }) {
   const { dismiss, pause, resume } = useToast();
   return (
-    <div
+    <motion.div
       data-toast=""
       data-toast-size={size}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{
+        opacity: 0,
+        y: 8,
+        transition: { duration: MOTION_MS.fadeOut },
+      }}
+      transition={{ duration: MOTION_MS.fadeIn }}
       onMouseEnter={() => pause(item.id)}
       onMouseLeave={() => resume(item.id)}
       onFocus={(event) => {
@@ -185,7 +195,7 @@ function ToastCard({
           {item.action.label}
         </button>
       ) : null}
-    </div>
+    </motion.div>
   );
 }
 
@@ -236,9 +246,11 @@ export function ToastRegion({
 
   const cards = (
     <div className="flex w-full flex-col items-center gap-2">
-      {mine.map((item) => (
-        <ToastCard key={item.id} toast={item} size={size} />
-      ))}
+      <AnimatePresence initial={false}>
+        {mine.map((item) => (
+          <ToastCard key={item.id} toast={item} size={size} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 

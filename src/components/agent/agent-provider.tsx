@@ -77,6 +77,20 @@ type AgentContextValue = {
 
 const AgentContext = createContext<AgentContextValue | null>(null);
 
+type AgentComposerContextValue = {
+  draft: string;
+  setDraft: (value: string) => void;
+  composerFocused: boolean;
+  setComposerFocused: (focused: boolean) => void;
+};
+
+type AgentCoreContextValue = Omit<AgentContextValue, keyof AgentComposerContextValue>;
+
+const AgentComposerContext = createContext<AgentComposerContextValue | null>(
+  null,
+);
+const AgentCoreContext = createContext<AgentCoreContextValue | null>(null);
+
 function parseRoute(pathname: string): AgentUiContext {
   const site = pathname.match(/^\/sites\/([0-9a-f-]{36})(?:\/(.*))?$/i);
   if (!site) return { route: pathname };
@@ -470,7 +484,7 @@ export function AgentProvider({
     [presence.expression, presence.state, sheetPop],
   );
 
-  const draftValue = useMemo(
+  const composerValue = useMemo<AgentComposerContextValue>(
     () => ({
       draft,
       setDraft,
@@ -480,37 +494,88 @@ export function AgentProvider({
     [composerFocused, draft],
   );
 
-  const value: AgentContextValue = {
-    open,
-    setOpen,
-    toggle: () => setOpen(!open),
-    messages,
-    sending,
-    bloubState: bloubPresence.bloubState,
-    bloubExpression: bloubPresence.bloubExpression,
-    composerFocused: draftValue.composerFocused,
-    setComposerFocused: draftValue.setComposerFocused,
-    sheetPop: bloubPresence.sheetPop,
-    prefs,
-    setPrefs,
-    customiserOpen,
-    setCustomiserOpen,
-    draft: draftValue.draft,
-    setDraft: draftValue.setDraft,
-    send,
-    undo,
-    confirm,
-    context,
-    unreadHint,
-    limitOpen,
-    setLimitOpen,
-    testingOverride,
-    enableTestingOverride: () => {
-      writeTestingOverride();
-    },
-  };
+  const coreValue = useMemo<AgentCoreContextValue>(
+    () => ({
+      open,
+      setOpen,
+      toggle: () => setOpen(!open),
+      messages,
+      sending,
+      bloubState: bloubPresence.bloubState,
+      bloubExpression: bloubPresence.bloubExpression,
+      sheetPop: bloubPresence.sheetPop,
+      prefs,
+      setPrefs,
+      customiserOpen,
+      setCustomiserOpen,
+      send,
+      undo,
+      confirm,
+      context,
+      unreadHint,
+      limitOpen,
+      setLimitOpen,
+      testingOverride,
+      enableTestingOverride: () => {
+        writeTestingOverride();
+      },
+    }),
+    [
+      bloubPresence.bloubExpression,
+      bloubPresence.bloubState,
+      bloubPresence.sheetPop,
+      confirm,
+      context,
+      customiserOpen,
+      limitOpen,
+      messages,
+      open,
+      prefs,
+      send,
+      sending,
+      setOpen,
+      setPrefs,
+      testingOverride,
+      undo,
+      unreadHint,
+    ],
+  );
 
-  return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>;
+  const value = useMemo<AgentContextValue>(
+    () => ({ ...coreValue, ...composerValue }),
+    [composerValue, coreValue],
+  );
+
+  return (
+    <AgentCoreContext.Provider value={coreValue}>
+      <AgentComposerContext.Provider value={composerValue}>
+        <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
+      </AgentComposerContext.Provider>
+    </AgentCoreContext.Provider>
+  );
+}
+
+export function useAgentStream() {
+  const core = useContext(AgentCoreContext);
+  if (!core) throw new Error("useAgentStream must be used within AgentProvider");
+  return useMemo(
+    () => ({
+      messages: core.messages,
+      sending: core.sending,
+      undo: core.undo,
+      confirm: core.confirm,
+      setOpen: core.setOpen,
+    }),
+    [core.confirm, core.messages, core.sending, core.setOpen, core.undo],
+  );
+}
+
+export function useAgentComposerState() {
+  const ctx = useContext(AgentComposerContext);
+  if (!ctx) {
+    throw new Error("useAgentComposerState must be used within AgentProvider");
+  }
+  return ctx;
 }
 
 export function useAgent() {

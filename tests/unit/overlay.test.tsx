@@ -1,9 +1,61 @@
 // @vitest-environment jsdom
+/* eslint-disable react/display-name, @typescript-eslint/no-unused-vars */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("motion/react", async () => {
+  const actual = await vi.importActual<typeof import("motion/react")>(
+    "motion/react",
+  );
+  const strip = ({
+    initial,
+    animate,
+    exit,
+    transition,
+    ...rest
+  }: Record<string, unknown>) => rest;
+  const tag =
+    (name: string) =>
+    ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) =>
+      React.createElement(name, strip(props), children);
+  const MockPresence = ({
+    children,
+    onExitComplete,
+  }: {
+    children: React.ReactNode;
+    onExitComplete?: () => void;
+  }) => {
+    const had = React.useRef(false);
+    React.useEffect(() => {
+      const has = Boolean(children);
+      if (had.current && !has) onExitComplete?.();
+      had.current = has;
+    }, [children, onExitComplete]);
+    return children;
+  };
+  return {
+    ...actual,
+    AnimatePresence: MockPresence,
+    MotionConfig: ({ children }: { children: React.ReactNode }) => children,
+    motion: {
+      div: tag("div"),
+      button: tag("button"),
+    },
+    useMotionValue: (value: number) => ({ get: () => value, set: vi.fn() }),
+    useReducedMotion: () => false,
+  };
+});
+
 import { Dialog } from "@/components/ui/dialog";
 import { Sheet } from "@/components/ui/sheet";
 
@@ -83,7 +135,7 @@ describe("Dialog", () => {
     expect(document.activeElement).toBe(name);
 
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(open);
   });
 
@@ -119,7 +171,7 @@ describe("Sheet", () => {
       screen.getByRole("dialog", { name: "Publish Riverton House" }),
     ).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });
 

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("motion/react", async () => {
@@ -64,13 +64,18 @@ describe("AgentChrome icons", () => {
       </AgentProvider>,
     );
 
-    screen.getByRole("button", { name: "Ask Bloub" }).click();
+    const ask =
+      screen.getByText("Cmd+K").closest("button") ??
+      screen.getAllByRole("button", { name: "Ask Bloub" })[0];
+    ask?.click();
 
-    const undo = await screen.findByRole("button", { name: /undo/i });
+    const aside = document.querySelector("aside");
+    if (!aside) throw new Error("desktop Bloub aside missing");
+    const undo = await within(aside).findByRole("button", { name: /undo/i });
     expect(undo.querySelector("svg")).not.toBeNull();
     expect(undo.textContent).not.toMatch(/↩/);
 
-    const send = screen.getByRole("button", { name: /send/i });
+    const send = within(aside).getByRole("button", { name: /send/i });
     expect(send.querySelector("svg")).not.toBeNull();
     expect(send.textContent).not.toMatch(/↑/);
   });

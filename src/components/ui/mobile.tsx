@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { MOBILE_CHROME_HEADER, MOBILE_CHROME_HEADER_ROW } from "@/lib/site-shell/mobile-header";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName } from "./icons";
 
@@ -32,7 +33,13 @@ export function MobileNavBar({
 }) {
   if (variant === "home") {
     return (
-      <header className="flex h-11 items-center justify-between gap-2 bg-bg pr-5 pl-6">
+      <header
+        className={cn(
+          "flex items-center justify-between gap-2 bg-bg pr-5 pl-6",
+          MOBILE_CHROME_HEADER,
+          MOBILE_CHROME_HEADER_ROW,
+        )}
+      >
         <div className="flex min-w-0 items-center">{leading}</div>
         {action ? <div className="flex items-center">{action}</div> : null}
       </header>
@@ -60,7 +67,8 @@ export function MobileNavBar({
     <header
       className={cn(
         "relative flex items-center border-b border-line bg-bg px-1",
-        subtitle ? "min-h-14" : "h-11",
+        MOBILE_CHROME_HEADER,
+        subtitle ? "min-h-14" : MOBILE_CHROME_HEADER_ROW,
       )}
     >
       {backHref ? (

@@ -13,7 +13,9 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
+import { MOTION_MS } from "@/lib/motion/ios";
 import { cn } from "@/lib/utils";
 import { focusableElements } from "./focus";
 import { placeFloating, type FloatingBox } from "./position";
@@ -250,10 +252,18 @@ export function Menu({
   });
 
   const panel = (
-    <div
+    <motion.div
       ref={menuRef}
       id={menuId}
       role="menu"
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{
+        opacity: 0,
+        scale: 0.98,
+        transition: { duration: 0.1 },
+      }}
+      transition={{ duration: MOTION_MS.fadeIn }}
       data-inline={inline ? "menu" : undefined}
       aria-orientation="vertical"
       aria-labelledby={triggerId}
@@ -274,7 +284,6 @@ export function Menu({
       className={cn(
         "z-40 min-w-[180px] rounded-pop border border-line bg-bg p-1 shadow-pop",
         inline && "w-max",
-        open && !inline && "studio-popover-enter",
         panelClassName,
       )}
     >
@@ -337,14 +346,21 @@ export function Menu({
           </button>
         ),
       )}
-    </div>
+    </motion.div>
   );
 
   return (
     <div ref={rootRef} className="relative">
       {triggerNode}
       {open && inline ? panel : null}
-      {open && !inline && mounted ? createPortal(panel, document.body) : null}
+      {mounted
+        ? createPortal(
+            <AnimatePresence>
+              {open && !inline ? panel : null}
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

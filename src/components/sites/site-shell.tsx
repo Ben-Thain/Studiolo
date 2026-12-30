@@ -62,8 +62,6 @@ import {
 } from "./editor-shell-slots";
 import { useEditorHref } from "./editor-href";
 import { setAgentSiteMeta } from "@/lib/agent/site-meta";
-import { BloubPressTrigger } from "@/components/agent/bloub-press-trigger";
-import { useAgent } from "@/components/agent/agent-provider";
 
 export type ShellSite = PublishSiteProps;
 
@@ -202,19 +200,6 @@ function breadcrumbSegments(
   return [];
 }
 
-function SiteMobileBloubFallback() {
-  const { open, setOpen } = useAgent();
-  if (open) return null;
-  return (
-    <BloubPressTrigger
-      size={30}
-      buttonSize={48}
-      onTap={() => setOpen(true)}
-      className="bloub-frost fixed right-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 rounded-full min-[900px]:hidden"
-    />
-  );
-}
-
 function SiteShellLayout({
   site,
   pages,
@@ -295,6 +280,7 @@ function SiteShellLayout({
   return (
     <BreadcrumbTailContext.Provider value={breadcrumbApi}>
       <div
+        data-site-shell=""
         className={cn(
           "flex min-h-dvh flex-col min-[900px]:h-dvh min-[900px]:max-h-dvh min-[900px]:flex-row min-[900px]:overflow-hidden",
           area === "editor" && "h-dvh max-h-dvh overflow-hidden min-[900px]:flex",
@@ -413,7 +399,7 @@ function SiteShellLayout({
 
           <div className="sticky top-0 z-20 min-[900px]:hidden">
             {customDomainMobile ? (
-              <header className="flex h-11 items-center border-b border-line bg-bg px-1">
+              <header className="flex min-h-14 items-center border-b border-line bg-bg px-1 pt-[max(0px,env(safe-area-inset-top,0px))]">
                 <Link
                   href={`/sites/${site.id}/settings`}
                   className="inline-flex h-11 items-center gap-0.5 px-2 text-base leading-6 text-ink"
@@ -481,15 +467,12 @@ function SiteShellLayout({
           </ToastRegion>
         </MobileInteractiveSwipeBack>
 
-        {tabBarVisible ? (
-          <SiteMobileTabBar
-            siteId={site.id}
-            active={mobileTab}
-            unreadEnquiries={unreadEnquiries}
-          />
-        ) : (
-          <SiteMobileBloubFallback />
-        )}
+        <SiteMobileTabBar
+          siteId={site.id}
+          active={mobileTab}
+          unreadEnquiries={unreadEnquiries}
+          tabsVisible={tabBarVisible}
+        />
       </div>
     </BreadcrumbTailContext.Provider>
   );
@@ -529,13 +512,11 @@ export function SiteShell({
       {children}
     </SiteShellLayout>
   );
-  const body = (
-    <SiteShellChromeProvider>{layout}</SiteShellChromeProvider>
+  return (
+    <EditorShellSlotsProvider>
+      <SiteShellChromeProvider>{layout}</SiteShellChromeProvider>
+    </EditorShellSlotsProvider>
   );
-  if (area === "editor") {
-    return <EditorShellSlotsProvider>{body}</EditorShellSlotsProvider>;
-  }
-  return body;
 }
 
 /** Lets a sub-page set the trailing breadcrumb label (e.g. enquiry name). */

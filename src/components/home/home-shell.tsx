@@ -67,7 +67,7 @@ export function HomeShell({
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <main className="mx-auto flex w-full min-w-0 flex-1 flex-col pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
-            <MobileRouteTransition mode="push">{children}</MobileRouteTransition>
+            <MobileRouteTransition>{children}</MobileRouteTransition>
           </main>
         </MobileInteractiveSwipeBack>
       </ToastRegion>

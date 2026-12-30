@@ -9,6 +9,10 @@ import type { PublishSiteProps } from "@/components/sites/publish-control";
 import { SITES_COPY } from "@/lib/sites/copy";
 import { shareOrCopyUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/toast";
+import {
+  MOBILE_CHROME_HEADER,
+  MOBILE_CHROME_HEADER_ROW,
+} from "@/lib/site-shell/mobile-header";
 import { cn } from "@/lib/utils";
 
 export function SiteMobilePreviewHeader({ site }: { site: PublishSiteProps }) {
@@ -30,7 +34,13 @@ export function SiteMobilePreviewHeader({ site }: { site: PublishSiteProps }) {
   };
 
   return (
-    <header className="flex h-11 items-center gap-1 border-b border-black/[0.06] bg-[#FFFFFF] px-1 min-[900px]:hidden">
+    <header
+      className={cn(
+        "flex items-center gap-1 border-b border-black/[0.06] bg-[#FFFFFF] px-1 min-[900px]:hidden",
+        MOBILE_CHROME_HEADER,
+        MOBILE_CHROME_HEADER_ROW,
+      )}
+    >
       <Link
         href="/sites"
         className="inline-flex size-11 shrink-0 items-center justify-center text-ink"

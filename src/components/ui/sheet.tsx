@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
+import {
   useEffect,
   useId,
   useRef,
@@ -9,7 +16,7 @@ import {
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/lib/utils";
+import { MOTION_MS, SHEET_SPRING } from "@/lib/motion/ios";
 import { focusableElements, trapTab } from "./focus";
 
 type SheetProps = {
@@ -23,13 +30,6 @@ type SheetProps = {
   initialFocus?: "title" | "auto";
 };
 
-function reducedMotion() {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 function SheetPanel({
   title,
   meta,
@@ -38,8 +38,6 @@ function SheetPanel({
   inline,
   panelRef,
   handleRef,
-  offset,
-  snapping,
   focusTitle,
 }: {
   title: ReactNode;
@@ -49,8 +47,6 @@ function SheetPanel({
   inline?: boolean;
   panelRef?: Ref<HTMLDivElement>;
   handleRef?: Ref<HTMLDivElement>;
-  offset?: number;
-  snapping?: boolean;
   focusTitle?: boolean;
 }) {
   return (
@@ -60,12 +56,7 @@ function SheetPanel({
       aria-modal={inline ? undefined : true}
       aria-labelledby={labelledBy}
       data-inline={inline ? "sheet" : undefined}
-      style={{ transform: offset ? `translateY(${offset}px)` : undefined }}
-      className={cn(
-        "flex max-h-[calc(100dvh-24px)] flex-col overflow-hidden rounded-t-sheet bg-bg shadow-dialog",
-        snapping &&
-          "transition-transform duration-200 motion-reduce:transition-none",
-      )}
+      className="flex max-h-[calc(100dvh-24px)] flex-col overflow-hidden rounded-t-sheet bg-bg shadow-dialog"
     >
       <div
         ref={handleRef}
@@ -114,8 +105,10 @@ export function Sheet({
   const drag = useRef<{ y: number; time: number; pointer: number } | null>(
     null,
   );
-  const [offset, setOffset] = useState(0);
-  const [snapping, setSnapping] = useState(false);
+  const y = useMotionValue(0);
+  const reduce = useReducedMotion();
+  const [exitHold, setExitHold] = useState(false);
+  const present = open || exitHold;
   const titleId = useId();
 
   useEffect(() => {
@@ -123,7 +116,21 @@ export function Sheet({
   });
 
   useEffect(() => {
-    if (!open || inline) return;
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- exit latch while open
+      setExitHold(true);
+    } else if (reduce) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- skip exit when reduced motion
+      setExitHold(false);
+    }
+  }, [open, reduce]);
+
+  useEffect(() => {
+    if (!open) y.set(0);
+  }, [open, y]);
+
+  useEffect(() => {
+    if (!open || !present || inline) return;
     const panel = panelRef.current;
     const root = document.getElementById("app-root");
     const previously = document.activeElement as HTMLElement | null;
@@ -157,31 +164,28 @@ export function Sheet({
       root?.removeAttribute("inert");
       previously?.focus();
     };
-  }, [open, inline]);
+  }, [open, present, inline]);
 
   useEffect(() => {
-    if (!open || inline) return;
+    if (!open || !present || inline) return;
     const handle = handleRef.current;
-    const panel = panelRef.current;
-    if (!handle || !panel) return;
+    if (!handle) return;
 
     function finish(dy: number, dt: number) {
-      const height = panel?.offsetHeight ?? 0;
+      const height = panelRef.current?.offsetHeight ?? 0;
       const velocity = dt > 0 ? dy / dt : 0;
       const shouldClose =
         dy > 96 || (height > 0 && dy > height * 0.25) || velocity > 0.5;
       if (shouldClose) {
         onCloseRef.current?.();
-        setOffset(0);
+        y.set(0);
         return;
       }
-      if (reducedMotion()) {
-        setOffset(0);
+      if (reduce) {
+        y.set(0);
         return;
       }
-      setSnapping(true);
-      setOffset(0);
-      window.setTimeout(() => setSnapping(false), 200);
+      animate(y, 0, SHEET_SPRING);
     }
 
     function stop() {
@@ -201,7 +205,6 @@ export function Sheet({
         time: event.timeStamp,
         pointer: event.pointerId,
       };
-      setSnapping(false);
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onCancel);
@@ -209,7 +212,7 @@ export function Sheet({
     function onMove(event: PointerEvent) {
       if (!drag.current || drag.current.pointer !== event.pointerId) return;
       const raw = event.clientY - drag.current.y;
-      setOffset(raw > 0 ? raw : raw * 0.18);
+      y.set(raw > 0 ? raw : raw * 0.18);
     }
     function onUp(event: PointerEvent) {
       if (!drag.current || drag.current.pointer !== event.pointerId) return;
@@ -231,7 +234,7 @@ export function Sheet({
       handle.removeEventListener("pointerdown", onDown);
       stop();
     };
-  }, [open, inline]);
+  }, [open, inline, reduce, y]);
 
   const panel = (
     <SheetPanel
@@ -241,8 +244,6 @@ export function Sheet({
       inline={inline}
       panelRef={inline ? undefined : panelRef}
       handleRef={inline ? undefined : handleRef}
-      offset={offset}
-      snapping={snapping}
       focusTitle={initialFocus === "title"}
     >
       {children}
@@ -250,16 +251,35 @@ export function Sheet({
   );
 
   if (inline) return panel;
-  if (!open || typeof document === "undefined") return null;
+  if (!present || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-y-0 left-0 z-40 flex w-screen max-w-[100vw] items-end overflow-x-hidden">
-      <div
-        className="absolute inset-0 bg-[var(--scrim)]"
-        onMouseDown={() => onClose?.()}
-      />
-      <div className="relative w-full max-w-[100vw] min-w-0">{panel}</div>
-    </div>,
+    <AnimatePresence onExitComplete={() => !open && setExitHold(false)}>
+      {open ? (
+        <div className="fixed inset-y-0 left-0 z-40 flex w-screen max-w-[100vw] items-end overflow-x-hidden">
+          <motion.div
+            aria-hidden
+            className="absolute inset-0 bg-[var(--scrim)]"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? undefined : { opacity: 0 }}
+            transition={{ duration: MOTION_MS.fadeIn }}
+            onMouseDown={() => onClose?.()}
+          />
+          <div className="relative w-full max-w-[100vw] min-w-0">
+            <motion.div
+              style={{ y }}
+              initial={reduce ? false : { y: "100%" }}
+              animate={{ y: 0 }}
+              exit={reduce ? undefined : { y: "100%" }}
+              transition={SHEET_SPRING}
+            >
+              {panel}
+            </motion.div>
+          </div>
+        </div>
+      ) : null}
+    </AnimatePresence>,
     document.body,
   );
 }

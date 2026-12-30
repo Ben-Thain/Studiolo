@@ -96,7 +96,7 @@ export function BloubCustomiserSheet() {
               <div
                 role="radiogroup"
                 aria-label="Bloub shape"
-                className="flex flex-wrap justify-center gap-2"
+                className="flex w-full max-w-[390px] flex-nowrap justify-center gap-1 overflow-x-auto px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {BLOUB_SHAPES.map((shape) => (
                   <button
@@ -109,7 +109,7 @@ export function BloubCustomiserSheet() {
                       setPrefs({ ...prefs, shape });
                     }}
                     className={cn(
-                      "pressable rounded-full px-4 py-2 text-[14px] capitalize touch-manipulation select-none",
+                      "pressable shrink-0 rounded-full px-3 py-2 text-[13px] capitalize touch-manipulation select-none",
                       prefs.shape === shape
                         ? "bg-[#F2F2F5] text-ink"
                         : "text-ink-3",
